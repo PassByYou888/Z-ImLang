@@ -26,7 +26,7 @@ interface
 uses
   SysUtils, Classes, Math,
   Z.Core, Z.Geometry2D, Z.MemoryRaster,
-  Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog;
+  Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog, Z.ImLang.Export;
 
 type
   TImRunOptions = record
@@ -94,6 +94,7 @@ type
     function ResolveOut(const Path: string): string;
     function EnsureCanvas(W, H: Integer): Boolean;
     procedure SaveCanvas(const Path: string);
+    procedure SaveCanvasEx(const Path, Format: string; Quality: Integer; const Matte: TImRGBA);
     function AutoSave: Boolean;
 
     procedure ExecScript(const Script: TImScript; var Stopped: Boolean);
@@ -131,7 +132,7 @@ end;
 
 function ImLangVersion: string;
 begin
-  Result := '1.0.0';
+  Result := '1.1.0';
 end;
 
 { --------------------------------------------------------------------------- }
@@ -504,16 +505,22 @@ begin
 end;
 
 procedure TInterp.SaveCanvas(const Path: string);
+begin
+  SaveCanvasEx(Path, '', 92, ImRGBA(255, 255, 255, 255));
+end;
+
+procedure TInterp.SaveCanvasEx(const Path, Format: string; Quality: Integer; const Matte: TImRGBA);
 var
   P: string;
+  R: TImExportResult;
 begin
-  if FSurface = nil then
+  if (FSurface = nil) or (Path = '') then
       Exit;
   P := ResolveOut(Path);
   if P = '' then
       Exit;
   ForceDirectories(ExtractFileDir(P));
-  FSurface.SaveToFile(P);
+  FSurface.SaveToFileEx(P, Format, Quality, Matte, R);
   FSaved := True;
   AddOut(P);
 end;
@@ -1334,8 +1341,11 @@ procedure TInterp.ExecStmt(const St: TImStmt; var Stopped: Boolean);
 var
   LSt: TImStmt;
   A: TImArgs;
-  I: Integer;
-  K, V, OutS, StyleS: string;
+  I, J, Q: Integer;
+  K, V, OutS, StyleS, FmtS: string;
+  Matte: TImRGBA;
+  ExpFiles: TImStringArray;
+  ExpRes: TImExportResult;
   OK: Boolean;
 begin
   { expand $variables in every argument value }
@@ -1365,10 +1375,55 @@ begin
       OutS := PosS(A, 0, 'file', ImArg(A, 'out', ''));
       if OutS = '' then
           OutS := FDefaultOut;
-      if OutS <> '' then
-          SaveCanvas(OutS)
+      FmtS := ImArg(A, 'format', ImArg(A, 'as', ''));
+      Q := ImArgInt(A, 'quality', 92);
+      Matte := ParseColor(ImArg(A, 'matte', ImArg(A, 'bg', '')), ImRGBA(255, 255, 255, 255));
+      if OutS = '' then
+          AddDiag(LSt, 'save: no output path (use out "file.png")', False)
       else
-          AddDiag(LSt, 'save: no output path (use out "file.png")', False);
+        begin
+          if (FmtS <> '') and (ExtractFileExt(OutS) = '') then
+              OutS := OutS + '.' + ImExportNormalizeFormat(FmtS);
+          SaveCanvasEx(OutS, FmtS, Q, Matte);
+        end;
+    end
+  else if (K = 'export') or (K = 'exportall') then
+    begin
+      OutS := PosS(A, 0, 'file', ImArg(A, 'out', ImArg(A, 'to', '')));
+      FmtS := ImArg(A, 'format', ImArg(A, 'as', ''));
+      Q := ImArgInt(A, 'quality', 92);
+      Matte := ParseColor(ImArg(A, 'matte', ImArg(A, 'bg', '')), ImRGBA(255, 255, 255, 255));
+      if FSurface = nil then
+          AddDiag(LSt, K + ': nothing to export (draw on canvas first)', False)
+      else if OutS = '' then
+          AddDiag(LSt, K + ': no output path (export "card.webp")', False)
+      else if K = 'exportall' then
+        begin
+          OutS := ResolveOut(OutS);
+          ForceDirectories(ExtractFileDir(OutS));
+          J := ImExportAll(FSurface.Ras, ChangeFileExt(OutS, ''), Q, Matte, ExpFiles);
+          for I := 0 to High(ExpFiles) do
+              AddOut(ExpFiles[I]);
+          FSaved := True;
+          if J = 0 then
+              AddDiag(LSt, 'exportall: no formats written', False);
+        end
+      else
+        begin
+          FmtS := ImExportNormalizeFormat(FmtS);
+          if FmtS = '' then
+              FmtS := ImExportNormalizeFormat(ExtractFileExt(OutS));
+          if FmtS = '' then
+              FmtS := 'png';
+          if ExtractFileExt(OutS) = '' then
+              OutS := OutS + '.' + FmtS;
+          OutS := ResolveOut(OutS);
+          ForceDirectories(ExtractFileDir(OutS));
+          if not FSurface.SaveToFileEx(OutS, FmtS, Q, Matte, ExpRes) then
+              AddDiag(LSt, 'export failed: ' + ExpRes.Note, False);
+          FSaved := True;
+          AddOut(OutS);
+        end;
     end
   else if (K = 'let') or (K = 'var') or (K = 'set') then
     begin

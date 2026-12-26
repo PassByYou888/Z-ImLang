@@ -420,6 +420,11 @@ end;
 { --------------------------------------------------------------------------- }
 { 1. hero - bold gradient hero card                                            }
 { --------------------------------------------------------------------------- }
+function CardBgOn(const P: TImPalette): Boolean; inline;
+begin
+  Result := P.Bg1.A > 0;
+end;
+
 procedure StyleHero(S: TImSurface; const F: TImCardFields; const P: TImPalette);
 var
   W, H, M, U, SZ, PY: Single;
@@ -429,8 +434,11 @@ begin
   H := S.H;
   U := ScaledU(S);
   M := W * 0.065;
-  S.RoundRect(0, 0, W, H, 0, P.Accent1, P.Accent2, True, 135, 1, 0);
-  S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg1, False, 0, 0.25, 0);
+  if CardBgOn(P) then
+    begin
+      S.RoundRect(0, 0, W, H, 0, P.Accent1, P.Accent2, True, 135, 1, 0);
+      S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg1, False, 0, 0.25, 0);
+    end;
   SoftCircle(S, W * 0.86, H * 0.18, W * 0.24, ImRGBA(255, 255, 255, 255), 0.10);
   SoftCircle(S, W * 0.08, H * 0.95, W * 0.22, ImRGBA(0, 0, 0, 255), 0.16);
   S.Rings(W * 0.86, H * 0.22, W * 0.10, W * 0.05, 4, ImRGBA(255, 255, 255, 255), 2, 0.18);
@@ -718,7 +726,8 @@ begin
   H := S.H;
   U := ScaledU(S);
   M := W * 0.055;
-  S.RoundRect(0, 0, W, H, 0, P.Accent1, P.Accent2, True, 135, 1, 0);
+  if CardBgOn(P) then
+      S.RoundRect(0, 0, W, H, 0, P.Accent1, P.Accent2, True, 135, 1, 0);
   SoftCircle(S, W * 0.9, H * 0.9, W * 0.3, ImRGBA(255, 255, 255, 255), 0.10);
   S.RoundRect(M, M, W - M * 2, H - M * 2, 34 * U, ImRGBA(255, 255, 255, 250), ImRGBA(255, 255, 255, 250), False, 0, 1, 0);
   LightBg := True;
@@ -848,7 +857,8 @@ begin
   M := W * 0.08;
   S.Clear(P.Bg1);
   S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 140, 1, 0);
-  S.RoundRect(0, 0, W, H, 0, P.Accent1, P.Accent2, True, 140, 0.22, 0);
+  if CardBgOn(P) then
+      S.RoundRect(0, 0, W, H, 0, P.Accent1, P.Accent2, True, 140, 0.22, 0);
   SoftCircle(S, W * 0.85, H * 0.15, W * 0.2, ImRGBA(255, 255, 255, 255), 0.16);
   S.RoundRect(M, H * 0.2, W - M * 2, H * 0.6, 40 * U, ImRGBA(255, 255, 255, 246), ImRGBA(255, 255, 255, 246), False, 0, 1, 0);
   if F.Tag <> '' then
@@ -948,8 +958,13 @@ begin
   H := S.H;
   U := ScaledU(S);
   M := W * 0.055;
-  S.Clear(ImRGBA(5, 8, 16, 255));
-  S.RoundRect(0, 0, W, H, 0, ImRGBA(8, 12, 24, 255), ImRGBA(20, 12, 40, 255), True, 135, 1, 0);
+  if CardBgOn(P) then
+    begin
+      S.Clear(ImRGBA(5, 8, 16, 255));
+      S.RoundRect(0, 0, W, H, 0, ImRGBA(8, 12, 24, 255), ImRGBA(20, 12, 40, 255), True, 135, 1, 0);
+    end
+  else
+      S.Clear(ImRGBA(0, 0, 0, 0));
   SoftCircle(S, W * 0.86, H * 0.1, W * 0.2, P.Accent1, 0.14);
   S.RoundRect(M, M, W - M * 2, H - M * 2, 22 * U, ImRGBA(13, 17, 28, 250), ImRGBA(13, 17, 28, 250), False, 0, 1, 0);
   S.StrokeRoundRect(M, M, W - M * 2, H - M * 2, 22 * U, ImRGBA(255, 255, 255, 40), 2, 1);
@@ -1012,8 +1027,13 @@ begin
   H := S.H;
   U := ScaledU(S);
   M := W * 0.05;
-  S.Clear(ImRGBA(10, 14, 24, 255));
-  S.RoundRect(0, 0, W, H, 0, ImRGBA(15, 23, 42, 255), ImRGBA(30, 27, 75, 255), True, 135, 1, 0);
+  if CardBgOn(P) then
+    begin
+      S.Clear(ImRGBA(10, 14, 24, 255));
+      S.RoundRect(0, 0, W, H, 0, ImRGBA(15, 23, 42, 255), ImRGBA(30, 27, 75, 255), True, 135, 1, 0);
+    end
+  else
+      S.Clear(ImRGBA(0, 0, 0, 0));
   S.RoundRect(M, M, W - M * 2, H - M * 2, 22 * U, ImRGBA(12, 17, 30, 250), ImRGBA(12, 17, 30, 250), False, 0, 1, 0);
   S.StrokeRoundRect(M, M, W - M * 2, H - M * 2, 22 * U, ImRGBA(148, 163, 184, 70), 2, 1);
   BarH := 54 * U;
@@ -1066,7 +1086,10 @@ begin
   Paper := ImRGBA(252, 250, 244, 255);
   Ink := ImRGBA(23, 23, 23, 255);
   Sub := ImRGBA(82, 82, 82, 255);
-  S.Clear(Paper);
+  if CardBgOn(P) then
+      S.Clear(Paper)
+  else
+      S.Clear(ImRGBA(0, 0, 0, 0));
   S.FillRect(0, 0, W, 14 * U, P.Accent1, 1);
   S.FillRect(0, 14 * U, W * 0.55, 6 * U, P.Accent2, 1);
   if F.Tag <> '' then
@@ -1491,8 +1514,13 @@ begin
   H := S.H;
   U := ScaledU(S);
   M := W * 0.07;
-  S.Clear(ImRGBA(24, 24, 27, 255));
-  S.RoundRect(0, 0, W, H, 0, ImRGBA(39, 39, 42, 255), ImRGBA(24, 24, 27, 255), True, 135, 1, 0);
+  if CardBgOn(P) then
+    begin
+      S.Clear(ImRGBA(24, 24, 27, 255));
+      S.RoundRect(0, 0, W, H, 0, ImRGBA(39, 39, 42, 255), ImRGBA(24, 24, 27, 255), True, 135, 1, 0);
+    end
+  else
+      S.Clear(ImRGBA(0, 0, 0, 0));
   S.Grid(0, 0, W, H, 40 * U, ImRGBA(255, 255, 255, 255), 1, 0.04);
   NW := W * 0.66;
   NH := H * 0.68;
@@ -1672,7 +1700,8 @@ begin
       Sub := ImRGBA(51, 65, 85, 255);
     end;
   S.Clear(P.Bg1);
-  S.RoundRect(0, 0, W, H, 0, P.Accent1, P.Accent2, True, 120, 1, 0);
+  if CardBgOn(P) then
+      S.RoundRect(0, 0, W, H, 0, P.Accent1, P.Accent2, True, 120, 1, 0);
   SoftCircle(S, HalfW * 0.3, H * 0.25, HalfW * 0.5, ImRGBA(255, 255, 255, 255), 0.10);
   S.RoundRect(0, 0, HalfW, H, 0, ImRGBA(255, 255, 255, 250), ImRGBA(255, 255, 255, 250), False, 0, 1, 0);
   if F.Image <> '' then
@@ -1971,10 +2000,23 @@ begin
       if ImHex(Bg, C) or ImNamedColor(Bg, C) then
         begin
           Result.Bg1 := C;
-          Result.Bg2 := ImMix(C, ImRGBA(255, 255, 255, 255), 0.10);
-          Result.CardC := ImMix(C, ImRGBA(255, 255, 255, 255), 0.09);
-          Result.StrokeC := ImMix(C, ImRGBA(255, 255, 255, 255), 0.22);
-          Result.Dark := ImIsDark(C);
+          if C.A = 0 then
+            begin
+              { transparent card: keep foreground, make every painted
+                background layer transparent so the alpha channel survives }
+              Result.Bg1 := ImRGBA(0, 0, 0, 0);
+              Result.Bg2 := ImRGBA(0, 0, 0, 0);
+              Result.CardC := ImRGBA(0, 0, 0, 0);
+              Result.StrokeC := ImRGBA(0, 0, 0, 0);
+              Result.Dark := True;
+            end
+          else
+            begin
+              Result.Bg2 := ImMix(C, ImRGBA(255, 255, 255, 255), 0.10);
+              Result.CardC := ImMix(C, ImRGBA(255, 255, 255, 255), 0.09);
+              Result.StrokeC := ImMix(C, ImRGBA(255, 255, 255, 255), 0.22);
+              Result.Dark := ImIsDark(C);
+            end;
         end;
     end;
   if A1 <> '' then
