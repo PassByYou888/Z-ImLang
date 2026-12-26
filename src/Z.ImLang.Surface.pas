@@ -28,7 +28,7 @@ interface
 uses
   SysUtils, Math, Classes,
   Z.Core, Z.Geometry2D, Z.MemoryRaster, Z.Agg, Z.Agg.Basics, Z.Agg.PixelFormat, Z.PascalStrings,
-  Z.ImLang.Types;
+  Z.ImLang.Types, Z.ImLang.Export;
 
 type
   TImBlendMode = (ibmNormal, ibmMultiply, ibmScreen, ibmOverlay, ibmSoftLight,
@@ -92,6 +92,8 @@ type
     function FitBlockSize(const S: string; MaxW, MaxH, PrefSize, MinSize: Single): Single;
 
     procedure SaveToFile(const FileName: string);
+    function SaveToFileEx(const FileName, Format: string; Quality: Integer;
+      const Matte: TImRGBA; out ExportRes: TImExportResult): Boolean;
   end;
 
 var
@@ -350,8 +352,16 @@ begin
 end;
 
 procedure TImSurface.SaveToFile(const FileName: string);
+var
+  Res: TImExportResult;
 begin
-  Ras.SaveToFile(FileName);
+  ImExportRaster(Ras, FileName, '', 92, ImRGBA(255, 255, 255, 255), Res);
+end;
+
+function TImSurface.SaveToFileEx(const FileName, Format: string; Quality: Integer;
+  const Matte: TImRGBA; out ExportRes: TImExportResult): Boolean;
+begin
+  Result := ImExportRaster(Ras, FileName, Format, Quality, Matte, ExportRes);
 end;
 
 procedure TImSurface.FillRect(X, Y, RW, RH: Single; const C: TImRGBA; Opacity: Single);

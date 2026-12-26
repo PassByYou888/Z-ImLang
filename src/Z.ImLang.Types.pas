@@ -214,7 +214,7 @@ begin
   Result := False;
   C := ImRGBA(0, 0, 0, 255);
   N := LowerCase(ImTrim(Name));
-  if N = 'transparent' then
+  if (N = 'transparent') or (N = 'none') or (N = 'alpha') or (N = 'clear') then
     begin
       C := ImRGBA(0, 0, 0, 0);
       Exit(True);
