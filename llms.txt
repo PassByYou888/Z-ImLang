@@ -1,0 +1,45 @@
+# Z-ImLang
+
+Z-ImLang is a pure Object Pascal image generation language (Object Pascal, GPL-3.0-or-later) built on the Z rendering stack. It turns plain one-line text statements into finished cards, card packs, posters, infographics and fused multi-image collages.
+
+## Links
+
+- Repository: https://gitee.com/passbyyou888/Z-ImLang
+- Chinese README: https://gitee.com/passbyyou888/Z-ImLang/blob/main/README.md
+- English README: https://gitee.com/passbyyou888/Z-ImLang/blob/main/README_en.md
+- Language reference: docs/LANGUAGE_REFERENCE.md
+- API reference: docs/API.md
+- Platform compatibility: PLATFORM_COMPATIBILITY.md
+
+## Capabilities
+
+- 29 built-in card styles: hero, blog, minimal, quote, stat, magazine, product, event, social, profile, terminal, code, newsletter, changelog, checklist, podcast, promo, pricing, steps, note, tweet, art, split, emblem, video, launch, glass, banner, end
+- 15 built-in palettes: dark, ocean, sunset, forest, candy, mono, gold, cyber, pastel, crimson, mint, ink, sand, lavender, plum
+- Card packs: pack + item + endpack emits numbered PNG cards and inherits theme, author, tag and size
+- Multi-image fusion: fuse with layout=grid, row, column, hero, mosaic or overlay; plus single-image frame mode
+- Canvas primitives: rect, roundrect, ellipse, circle, line, polyline, polygon, star, text, para, pill, image
+- Effects: vignette, noise, blur, stripes, grid, dots, rings, fade, shadow, gradients, opacity, eight blend modes
+- Scripts: let/var/set variables, $name, ${name}, ${name|default}, $(name), include, theme, echo, end
+- Output: PNG files via card, pack, fuse or canvas save; relative paths resolve against the output directory
+
+## Library units (src/)
+
+- Z.ImLang.Types.pas
+- Z.ImLang.Syntax.pas
+- Z.ImLang.Surface.pas
+- Z.ImLang.Catalog.pas
+- Z.ImLang.Engine.pas
+- Z.ImLang.pas (facade: ImRunText, ImRunScriptFile, ImLanguageReference, ImCheatSheet, ImStyleListText, ImPaletteListText, ZImLangVersion)
+
+## Demos (demos/lazarus/)
+
+- _337_ImLangCLI: console interpreter
+- _338_ImLangStudio: GUI card studio
+- _339_ImLangPack: GUI pack factory
+- _340_ImLangFusion: GUI fusion lab
+- _341_ImLangBatch: console batch packs
+- _342_ImLangAPI: console facade API demo
+
+## License
+
+GPL-3.0-or-later. Third-party notices in THIRD_PARTY_NOTICES.md and LICENSES/.

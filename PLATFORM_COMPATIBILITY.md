@@ -1,0 +1,52 @@
+# Z-ImLang 平台、编译器与兼容性统一规范
+
+> 适用项目：`Z-ImLang`（Gitee：`passbyyou888/Z-ImLang`）
+> 规范版本：Z 系 Gitee 开源项目《平台与编译器兼容性统一规范》v1.0（2026-12-21）
+> 整理基线：`main` 分支 `v1.0.0` 首发版本
+
+## 1. 规范摘要
+
+- 项目定位：Object Pascal 图片生成语言基础库 + Lazarus/FPC 演示套件
+- 实现语言：Object Pascal（FPC 3.2.2 / Lazarus 4.8 编译）
+- 已验证平台与编译器：见第 3 节（只列仓库有记录者）。
+- 源码设计或可移植目标：见第 4 节。
+- 明确不支持或未实测：见第 4 节。
+- 统一结论：Windows x64 上 Lazarus 4.8 / FPC 3.2.2 6/6 演示编译通过并逐一运行验证；Linux、macOS 与 Delphi 未验证。
+
+## 2. 兼容性分级图例
+
+- L1 运行级验证：已在目标 OS/CPU 上编译并实际运行测试、演示或自测通过。
+- L2 编译级验证：已在目标 OS/CPU 上编译链接通过，但未运行或仅少量运行。
+- L3 源码可用、未记录实测：源码或构建脚本面向该目标，但仓库内没有可核实的构建/运行记录；对外不宣称已支持。
+- L4 明确不支持/不适用：编译期拒绝、文档明确不支持或不在项目职责范围。
+
+## 3. 已验证环境
+
+- Windows x64：Lazarus 4.8 / FPC 3.2.2，6/6 演示在仓库内相对路径下编译通过。
+- 运行验证：`_337_ImLangCLI` 实测 `--version`、`--cheatsheet`、`--ref`、`-f` 运行五个示例脚本并出图；`_341_ImLangBatch` 实测输出 15 个卡包与联系表；`_342_ImLangAPI` 实测调用门面出图；`_338_ImLangStudio`、`_339_ImLangPack`、`_340_ImLangFusion` 三个 LCL 图形界面实测启动、交互与截图。
+- 输出验证：29 套样式全部渲染并做视觉复检；多图融合 grid / row / column / hero / mosaic / overlay 六种布局实跑；hero 布局按 16:9 单元计算，右侧单列不裁切。
+- 渲染方式：全部演示走纯软件光栅即可出图，不依赖 GPU。
+
+## 4. 源码设计目标、未验证平台与不支持项
+
+源码设计或可移植目标：
+
+- `Z.ImLang.*` 六个基础库单元只依赖 Z 渲染栈与 FPC RTL，不直接调用 Windows 专用 API；控制台演示（CLI / Batch / API）为纯 Pascal，可在具备 Z 渲染闭包的目标上移植。
+- 三个图形界面演示使用 LCL 与 Windows GDI 文字宿主（`demos/lazarus/Common/ZUIDemo.*`），仅面向 Windows LCL。
+
+未验证或明确不支持：
+
+- Linux、macOS：未验证，未在仓库内记录编译或运行结果，不宣称支持。
+- Delphi：未验证（本轮仅按 Lazarus 4.8 / FPC 3.2.2 验证）。
+- 中文文字渲染依赖宿主 GDI 文字光栅；纯控制台模式内置字体为拉丁字形，中文文案请使用图形界面演示或自行注入文字渲染器。
+
+## 5. 编译器、语言模式与构建链
+
+- 编译器：FPC 3.2.2（Lazarus 4.8 调用），`-MObjFPC -Scghi -O2`。
+- 依赖包：LCL + LazOpenGLContext（图形界面演示）；控制台演示只依赖 RTL。
+- 构建入口：`lazbuild demos\lazarus\<demo>\<demo>.lpi`，单元搜索路径为相对路径 `..\Common;..\..\..\src;..\..\..\dep`。
+- 构建产物：`demos/lazarus/Binary/`（可执行文件）与 `demos/lazarus/Temp/`（中间文件），均由 `.gitignore` 忽略，不入库。
+
+## 6. 变更记录
+
+- 2026-12-26：首发 v1.0.0。Windows x64 Lazarus 4.8 / FPC 3.2.2 六个演示编译与运行验证；Linux、macOS、Delphi 标记未验证。

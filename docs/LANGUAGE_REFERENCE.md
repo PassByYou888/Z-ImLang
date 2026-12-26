@@ -1,0 +1,118 @@
+# Z.ImLang 语言参考（v1.0.0）
+
+Z.ImLang 是一种面向程序制图的文本语言：一行一条语句，直接用简单字符串描述画布、图形、图片、卡片、卡包与多图融合。本页是语言手册；也可以运行 `_337_ImLangCLI.exe --ref` 或 `--cheatsheet` 查看内置版本。
+
+## 1. 语法约定
+
+- 每行一条语句，也可以用分号 `;` 分隔多条语句。
+- `#` 与 `//` 开始单行注释。
+- 参数可以是位置参数，也可以是 `key=value` 形式，顺序不限。
+- 字符串可以用双引号 `"..."`、单引号 `'...'` 或全角引号包裹；支持 `\n`、`\t`、`\\` 转义。含逗号、空格或中文的字符串建议加引号。
+- 颜色接受 `#rgb`、`#rrggbb`、`#rrggbbaa` 与颜色名（white、black、slate、ocean 等）。
+- 相对文件路径相对于输出目录（`-d` 指定）解析；脚本本身的相对路径相对于脚本所在目录解析。
+
+## 2. 变量与插值
+
+```text
+let product = "Z.ImLang"
+let version = "1.0"
+let title = "$product $version"
+text "$title" 80 90 size=64 color=#ffffff
+```
+
+- `let name = "value"` 定义变量；`var` 与 `set` 更新变量。
+- 任意字符串内支持 `$name`、`${name}`、`$(name)` 插值；`$$` 表示字面量 `$`。
+- `${name|default}` 在变量缺失时使用默认文本。
+- 注意：紧邻逗号等字符的变量建议写成 `${name}` 形式，例如 `grad="${accent},#7c3aed"`。
+
+## 3. 文档与输出
+
+- `canvas WxH [bg=color] [grad=c1,c2] [angle=deg] [vignette=f] [noise=n] [grid=g]`：创建或重置画布；画布尺寸也可写 `w=` `h=`。
+- `out FILE`：设置默认输出文件；`save [FILE]`：把当前画布写成 PNG。
+- `theme NAME`：设置 `card` / `item` / `fuse` 的默认调色板。
+- `echo TEXT`：打印文本（`-q` 静默模式下不输出）。
+- `include FILE`：内联另一个脚本片段，最多嵌套 8 层。
+- `end` 或 `stop`：停止执行后续语句。
+
+## 4. 图形原语
+
+- `rect|box X Y W H [fill=] [grad="c1,c2"] [angle=] [opacity=] [stroke=] [strokew=] [shadow=] [shadowcolor=] [shadowdx=] [shadowdy=] [rotate=]`
+- `roundrect|rrect|panel ... r=R`：参数同 `rect`，带圆角；`grad` 含逗号时请整体加引号。
+- `ellipse CX CY RX RY [fill=] [grad=] [stroke=] [opacity=] [shadow=]`
+- `circle CX CY R ...`
+- `line X1 Y1 X2 Y2 [color=] [lw=2] [opacity=] [round=true]`
+- `polyline|polygon pts="x,y x,y ..." [fill=] [grad=] [stroke=] [lw=] [opacity=]`
+- `star CX CY R1 [r2=] [n=5] [rot=0] [color=] [opacity=]`
+
+## 5. 图片与合成
+
+```text
+image|photo|img FILE X Y W H [fit=cover|contain|stretch] [radius=] [circle=true]
+      [opacity=] [blend=normal|multiply|screen|overlay|softlight|plus|darken|lighten|difference]
+      [gray=true] [tint=color] [focus=x,y]
+```
+
+- `fit=cover` 等比铺满并裁剪，`contain` 完整显示，`stretch` 拉伸。
+- `blend` 支持 8 种混合模式；`gray=true` 灰度；`tint` 着色；`focus=x,y` 指定裁剪焦点。
+
+## 6. 文字与装饰
+
+- `text "..." X Y [size=48] [color=] [align=0|1|2] [opacity=] [shadow=true] [shadowopacity=] [shadowdx=] [shadowdy=] [maxw=] [minsize=]`
+- `para|paragraph|block "..." X Y [w=] [size=] [lh=1.5] [color=] [align=] [opacity=] [shadow=] [maxh=]`：自动换行段落；`lh` 为行高倍数。
+- `pill|badge|chip "..." X Y [size=] [fill=] [textcolor=] [align=0|1|2]`：圆角标签。
+- `vignette [strength]`：暗角；`noise [amount] [seed=]`：噪点；`blur [sigma]`：模糊。
+- `stripes X Y W H [gap=] [thick=] [angle=] [color=] [opacity=]`：斜纹。
+- `grid X Y W H [step=] [color=] [lw=] [opacity=]`：网格。
+- `dots X Y W H [gap=] [radius=] [color=] [opacity=]`：点阵。
+- `rings CX CY [r0=] [rstep=] [count=] [color=] [lw=] [opacity=]`：同心圆环。
+- `fade X Y W H [color=] [opacity=]`：渐隐遮罩。
+
+完整画布示例见 [`demos/examples/canvas_shapes.ims`](../demos/examples/canvas_shapes.ims)。
+
+## 7. 卡片与卡包
+
+```text
+card style=hero title="..." subtitle="..." body="..." tag="..." author="..."
+     date="..." footer="..." number="..." quote="..." image="cover.png"
+     avatar="me.png" theme=ocean w=1200 h=630 out="hero.png" [bg=] [accent=] [accent2=]
+```
+
+- `card`（别名 `poster`）根据 `style` 选择版式，把字段填入模板并输出 PNG；默认输出 `card_<style>.png`。
+- `body` 中以 `- ` 或圆点开头的行会绘制成项目符号列表。
+- 29 套样式：`hero`、`blog`、`minimal`、`quote`、`stat`、`magazine`、`product`、`event`、`social`、`profile`、`terminal`、`code`、`newsletter`、`changelog`、`checklist`、`podcast`、`promo`、`pricing`、`steps`、`note`、`tweet`、`art`、`split`、`emblem`、`video`、`launch`、`glass`、`banner`、`end`。
+- 15 套调色板：`dark`、`ocean`、`sunset`、`forest`、`candy`、`mono`、`gold`、`cyber`、`pastel`、`crimson`、`mint`、`ink`、`sand`、`lavender`、`plum`。
+
+卡包：
+
+```text
+pack [dir=cards] [theme=] [author=] [prefix=] [tag=] [w=] [h=]
+  item style=hero title="..." subtitle="..." tag="..." footer="..."
+  item style=stat title="..." number="42" subtitle="..."
+endpack
+```
+
+每个 `item` 输出为 `<dir>/<prefix><NN>_<slug>.png`，并继承卡包的 `theme`、`author`、`tag` 与尺寸。
+
+## 8. 多图融合
+
+```text
+fuse|collage|combine images="a.png,b.png,c.png" out="fused.png" [w=1200] [h=630]
+     [layout=grid|row|column|hero|mosaic|overlay] [cols=] [gap=] [pad=] [radius=]
+     [fit=cover] [bg=] [theme=] [opacity=] [mix=0.5] [blend=overlay]
+```
+
+- `grid`：网格平铺，`cols` 可指定列数，默认按图片数量自动选择 1–4 列。
+- `row`：横向并排；`column`：纵向堆叠。
+- `hero`：第一张大图 + 其余图片做侧栏缩略图；侧栏单列按 16:9 单元计算，避免裁切。
+- `mosaic`：混合尺寸排布。
+- `overlay`：全部图片叠放混合，`mix` 控制上层不透明度，`blend` 选择混合模式。
+- 仅一张图片时输出带圆角的相框。
+- 图片路径可以是相对输出目录的文件名，所以可以先在同一脚本里渲染卡片再 `fuse`。
+
+完整示例见 [`demos/examples/fusion_lab.ims`](../demos/examples/fusion_lab.ims)。
+
+## 9. 诊断与退出
+
+- 未知命令、缺失图片、未知样式都会带行列号报告（`line:col`）。
+- 脚本没有致命诊断且至少产出一个文件时记为成功（CLI 返回 `ok=TRUE`）。
+- `--ref` 输出完整语言参考，`--cheatsheet` 输出速查，`--list-styles` / `--list-palettes` 列出注册表。
