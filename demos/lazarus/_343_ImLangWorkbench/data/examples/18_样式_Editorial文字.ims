@@ -1,0 +1,2 @@
+# v1.5 新样式：纯文字 editorial
+card style=editorial theme=ocean tag="MAGAZINE" title="Editorial Paper" subtitle="Long-form layout built from plain text" body="A calm editorial cover with headline, column copy and a clean footer.\nEvery element is adjustable by editing this script." date="Issue 04" author="Z.Studio" footer="zpascal.net" image="../samples/photo1.jpg" w=1200 h=630 out="editorial.png"

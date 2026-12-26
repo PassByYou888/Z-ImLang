@@ -27,14 +27,50 @@ interface
 
 uses
   SysUtils, Math, Classes,
-  Z.Core, Z.Geometry2D, Z.MemoryRaster, Z.Agg, Z.Agg.Basics, Z.Agg.PixelFormat, Z.PascalStrings,
+  Z.Core, Z.Geometry2D, Z.MemoryRaster, Z.Agg, Z.Agg.Basics, Z.Agg.PixelFormat, Z.PascalStrings, Z.UPascalStrings,
   Z.ImLang.Types, Z.ImLang.Export;
 
 type
   TImBlendMode = (ibmNormal, ibmMultiply, ibmScreen, ibmOverlay, ibmSoftLight,
-    ibmAdd, ibmDarken, ibmLighten, ibmDifference);
+    ibmAdd, ibmDarken, ibmLighten, ibmDifference, ibmHardLight, ibmColorDodge,
+    ibmColorBurn, ibmExclusion, ibmSubtract, ibmContrast, ibmInvert);
+
+  { Photo finishing pipeline applied inside DrawImageEx before tint / mask. }
+  TImImageFx = record
+    Brightness: Single;   { -1 .. 1   add }
+    Contrast: Single;     { -1 .. 2   factor 1 + value }
+    Saturation: Single;   { -1 .. 1   -1 = grayscale, 1 = double }
+    Hue: Single;          { degrees -180 .. 180 }
+    Blur: Single;         { gaussian sigma in pixels }
+    Sharpen: Single;      { 0 .. 2 unsharp amount }
+    Pixelate: Integer;    { block size px, <= 1 = off }
+    Vignette: Single;     { 0 .. 1 edge darkening }
+    Grain: Integer;       { 0 .. 64 film grain amount }
+    Invert: Boolean;
+    Sepia: Single;        { 0 .. 1 blend to sepia }
+    Duotone: Boolean;
+    DuoDark, DuoLight: TImRGBA;
+    FlipX, FlipY: Boolean;
+  end;
+
+  { Text decoration: drop shadow, outline stroke, neon glow, letter spacing. }
+  TImTextFx = record
+    Shadow: Boolean;
+    ShadowOpacity: Single;
+    ShadowDX, ShadowDY: Single;
+    ShadowColor: TImRGBA;
+    StrokeW: Single;
+    StrokeColor: TImRGBA;
+    GlowW: Single;
+    GlowColor: TImRGBA;
+    Spacing: Single;
+    Uppercase: Boolean;
+  end;
 
   TImSurface = class
+  private
+    FFontRaster: TFontRaster;
+    FFontPath: string;
   public
     Ras: TMRaster;
     W, H: Integer;
@@ -78,6 +114,15 @@ type
     function DrawImage(const Path: string; X, Y, RW, RH: Single; const Fit: string; Radius: Single;
       Circle: Boolean; Opacity: Single; Blend: TImBlendMode; Gray: Single; const Tint: TImRGBA;
       HasTint: Boolean; FocusX, FocusY: Single): Boolean;
+    function DrawImageEx(const Path: string; X, Y, RW, RH: Single; const Fit: string; Radius: Single;
+      Circle: Boolean; Opacity: Single; Blend: TImBlendMode; Gray: Single; const Tint: TImRGBA;
+      HasTint: Boolean; FocusX, FocusY: Single; const Fx: TImImageFx): Boolean;
+
+    { Load a .zFont made by ImLangFontBuilder / FontBuild and use it for all
+      text drawn by this surface.  Returns False when the file cannot load. }
+    function UseFont(const Path: string): Boolean;
+    function HasCustomFont: Boolean;
+    property FontPath: string read FFontPath;
 
     { ---- text ---- }
     function TextW(const S: string; Size: Single): Single;
@@ -85,9 +130,13 @@ type
     procedure Text(const S: string; X, Y, Size: Single; const C: TImRGBA; Opacity: Single = 1;
       Align: Integer = 0; Shadow: Boolean = False; ShadowOpacity: Single = 0.55;
       ShadowDX: Single = 2; ShadowDY: Single = 3);
+    procedure TextEx(const S: string; X, Y, Size: Single; const C: TImRGBA; Opacity: Single;
+      Align: Integer; const Fx: TImTextFx);
     function WrapLines(const S: string; Size, MaxW: Single): TImStringArray;
     function DrawTextBlock(const S: string; X, Y, MaxW, Size, LineH: Single; const C: TImRGBA;
       Align: Integer; Opacity: Single; Shadow: Boolean = False; ShadowOpacity: Single = 0.4): Single;
+    function DrawTextBlockEx(const S: string; X, Y, MaxW, Size, LineH: Single; const C: TImRGBA;
+      Align: Integer; Opacity: Single; const Fx: TImTextFx): Single;
     function FitLineSize(const S: string; MaxW, PrefSize, MinSize: Single): Single;
     function FitBlockSize(const S: string; MaxW, MaxH, PrefSize, MinSize: Single): Single;
 
@@ -99,10 +148,16 @@ type
 var
   { Directory relative image paths resolve against; set by the engine per run. }
   ImBaseDir: string = '';
+  { Extra search folder for .zFont files (the workbench sets <exe>\data\fonts). }
+  ImFontDir: string = '';
 
-function ImEngineText(const S: string): SystemString;
+function ImEngineText(const S: string): TUPascalString;
 function ImBlendOf(const S: string): TImBlendMode;
 function ImResolvePath(const Path: string): string;
+function ImResolveFontFile(const Path: string): string;
+function ImImageFxInit: TImImageFx;
+function ImTextFxInit: TImTextFx;
+function ImImageFxIdentity(const Fx: TImImageFx): Boolean;
 function ImLoadRaster(const Path: string): TMRaster;
 procedure ImClearImageCache;
 procedure ImPruneImageCache;
@@ -118,9 +173,9 @@ var
   ImageCachePath: array of string;
   ImageCacheRas: array of TMRaster;
 
-function ImEngineText(const S: string): SystemString;
+function ImEngineText(const S: string): TUPascalString;
 begin
-  Result := SystemString(UTF8Decode(S));
+  Result.Text := UTF8Decode(S);
 end;
 
 function ImBlendOf(const S: string): TImBlendMode;
@@ -144,8 +199,112 @@ begin
       Result := ibmLighten
   else if (T = 'difference') or (T = 'diff') then
       Result := ibmDifference
+  else if (T = 'hardlight') or (T = 'hard-light') or (T = 'hard') then
+      Result := ibmHardLight
+  else if (T = 'colordodge') or (T = 'dodge') then
+      Result := ibmColorDodge
+  else if (T = 'colorburn') or (T = 'burn') then
+      Result := ibmColorBurn
+  else if (T = 'exclusion') or (T = 'excl') then
+      Result := ibmExclusion
+  else if (T = 'subtract') or (T = 'minus') then
+      Result := ibmSubtract
+  else if (T = 'contrast') then
+      Result := ibmContrast
+  else if (T = 'invert') then
+      Result := ibmInvert
   else
       Result := ibmNormal;
+end;
+
+function ImImageFxInit: TImImageFx;
+begin
+  Result.Brightness := 1;
+  Result.Contrast := 1;
+  Result.Saturation := 1;
+  Result.Hue := 0;
+  Result.Blur := 0;
+  Result.Sharpen := 0;
+  Result.Pixelate := 0;
+  Result.Vignette := 0;
+  Result.Grain := 0;
+  Result.Invert := False;
+  Result.Sepia := 0;
+  Result.Duotone := False;
+  Result.DuoDark := ImRGBA(15, 23, 42, 255);
+  Result.DuoLight := ImRGBA(248, 250, 252, 255);
+  Result.FlipX := False;
+  Result.FlipY := False;
+end;
+
+function ImTextFxInit: TImTextFx;
+begin
+  Result.Shadow := False;
+  Result.ShadowOpacity := 0.55;
+  Result.ShadowDX := 2;
+  Result.ShadowDY := 3;
+  Result.ShadowColor := ImRGBA(0, 0, 0, 255);
+  Result.StrokeW := 0;
+  Result.StrokeColor := ImRGBA(0, 0, 0, 255);
+  Result.GlowW := 0;
+  Result.GlowColor := ImRGBA(255, 255, 255, 255);
+  Result.Spacing := 0;
+  Result.Uppercase := False;
+end;
+
+function ImImageFxIdentity(const Fx: TImImageFx): Boolean;
+begin
+  Result := (Abs(Fx.Brightness - 1) < 0.001) and (Abs(Fx.Contrast - 1) < 0.001) and
+    (Abs(Fx.Saturation - 1) < 0.001) and (Abs(Fx.Hue) < 0.001) and (Fx.Blur < 0.05) and
+    (Fx.Sharpen < 0.01) and (Fx.Pixelate <= 1) and (Fx.Vignette < 0.001) and
+    (Fx.Grain <= 0) and (not Fx.Invert) and (Fx.Sepia < 0.001) and (not Fx.Duotone) and
+    (not Fx.FlipX) and (not Fx.FlipY);
+end;
+
+function ImResolveFontFile(const Path: string): string;
+var
+  T: string;
+  ExeDir: string;
+
+  function TryOne(const P: string): string;
+  begin
+    if (P <> '') and FileExists(P) then
+        Result := P
+    else
+        Result := '';
+  end;
+
+begin
+  T := ImTrim(Path);
+  Result := '';
+  if T = '' then
+      Exit;
+  Result := TryOne(T);
+  if Result <> '' then
+      Exit;
+  ExeDir := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
+  if ImBaseDir <> '' then
+    begin
+      Result := TryOne(IncludeTrailingPathDelimiter(ImBaseDir) + T);
+      if Result = '' then
+          Result := TryOne(IncludeTrailingPathDelimiter(ImBaseDir) + 'fonts' + PathDelim + T);
+    end;
+  if (Result = '') and (ImFontDir <> '') then
+    begin
+      Result := TryOne(IncludeTrailingPathDelimiter(ImFontDir) + T);
+      if Result = '' then
+          Result := TryOne(IncludeTrailingPathDelimiter(ImFontDir) + ExtractFileName(T));
+    end;
+  if Result = '' then
+      Result := TryOne(ExeDir + T);
+  if (Result = '') and (ExtractFileDir(T) = '') then
+    begin
+      Result := TryOne(ExeDir + 'data' + PathDelim + 'fonts' + PathDelim + T);
+      if Result = '' then
+          Result := TryOne(ExeDir + 'fonts' + PathDelim + T);
+    end;
+  if Result = '' then
+      Result := T;
 end;
 
 function ImResolvePath(const Path: string): string;
@@ -257,6 +416,13 @@ begin
     ibmDarken: Result := bmDarken;
     ibmLighten: Result := bmLighten;
     ibmDifference: Result := bmDifference;
+    ibmHardLight: Result := bmHardLight;
+    ibmColorDodge: Result := bmColorDodge;
+    ibmColorBurn: Result := bmColorBurn;
+    ibmExclusion: Result := bmExclusion;
+    ibmSubtract: Result := bmMinus;
+    ibmContrast: Result := bmContrast;
+    ibmInvert: Result := bmInvert;
   else
     Result := bmDestination;
   end;
@@ -322,6 +488,8 @@ begin
       AH := 1;
   W := AW;
   H := AH;
+  FFontRaster := nil;
+  FFontPath := '';
   Ras := TMRaster.Create;
   Ras.SetSize(W, H, RColor(0, 0, 0, 0));
 end;
@@ -330,7 +498,53 @@ destructor TImSurface.Destroy;
 begin
   if Ras <> nil then
       Ras.Free;
+  Ras := nil;
+  if FFontRaster <> nil then
+    begin
+      DisposeObject(FFontRaster);
+      FFontRaster := nil;
+    end;
   inherited Destroy;
+end;
+
+function TImSurface.HasCustomFont: Boolean;
+begin
+  Result := FFontRaster <> nil;
+end;
+
+function TImSurface.UseFont(const Path: string): Boolean;
+var
+  P: string;
+  FR: TFontRaster;
+begin
+  Result := False;
+  P := ImResolveFontFile(Path);
+  if (P = '') or (not FileExists(P)) then
+      Exit;
+  FR := TFontRaster.Create;
+  try
+    FR.LoadFromFile(P);
+    if FR.FontSize <= 0 then
+      begin
+        DisposeObject(FR);
+        Exit;
+      end;
+    if FR.ValidChar('A') or FR.ValidChar('a') or FR.ValidChar('0') then
+      begin
+        Ras.CloseFont;
+        Ras.Font := FR;
+        if FFontRaster <> nil then
+            DisposeObject(FFontRaster);
+        FFontRaster := FR;
+        FFontPath := P;
+        Result := True;
+      end
+    else
+        DisposeObject(FR);
+  except
+    DisposeObject(FR);
+    Result := False;
+  end;
 end;
 
 procedure TImSurface.Clear(const C: TImRGBA; Opacity: Single);
@@ -831,17 +1045,205 @@ end;
 function TImSurface.DrawImage(const Path: string; X, Y, RW, RH: Single; const Fit: string;
   Radius: Single; Circle: Boolean; Opacity: Single; Blend: TImBlendMode; Gray: Single;
   const Tint: TImRGBA; HasTint: Boolean; FocusX, FocusY: Single): Boolean;
+begin
+  Result := DrawImageEx(Path, X, Y, RW, RH, Fit, Radius, Circle, Opacity, Blend, Gray,
+    Tint, HasTint, FocusX, FocusY, ImImageFxInit);
+end;
+
+procedure ApplyImageFx(Ras: TMRaster; const Fx: TImImageFx);
+var
+  DW, DH, X, Y, K, B, N, By, Bx: Integer;
+  Kf: Single;
+  F0, F1, F2, F3, R, G, Bl, A, L, Sx, Sy, V, Edge, DX2, DY2, T: Single;
+  Ang, Cs, Sn, NR, NG, NB, CR, CG, CB, Q, KW: Single;
+  Lum, Ratio: Single;
+  P: DWord;
+  Blur: TMRaster;
+  AccR, AccG, AccB, AccA, Cnt: Single;
+  Seed: Cardinal;
+  D1, D2, L1, L2: Single;
+  NeedColor: Boolean;
+begin
+  if Ras = nil then
+      Exit;
+  DW := Ras.Width;
+  DH := Ras.Height;
+  if (DW < 1) or (DH < 1) then
+      Exit;
+
+  { flips }
+  if Fx.FlipX then
+    for Y := 0 to DH - 1 do
+      for X := 0 to (DW div 2) - 1 do
+        begin
+          P := Ras.Pixel[X, Y];
+          Ras.Pixel[X, Y] := Ras.Pixel[DW - 1 - X, Y];
+          Ras.Pixel[DW - 1 - X, Y] := P;
+        end;
+  if Fx.FlipY then
+    for Y := 0 to (DH div 2) - 1 do
+      for X := 0 to DW - 1 do
+        begin
+          P := Ras.Pixel[X, Y];
+          Ras.Pixel[X, Y] := Ras.Pixel[X, DH - 1 - Y];
+          Ras.Pixel[X, DH - 1 - Y] := P;
+        end;
+
+  { pixelate: block average }
+  if Fx.Pixelate > 1 then
+    begin
+      K := Fx.Pixelate;
+      Y := 0;
+      while Y < DH do
+        begin
+          X := 0;
+          while X < DW do
+            begin
+              AccR := 0; AccG := 0; AccB := 0; AccA := 0; Cnt := 0;
+              for By := Y to Min(DH - 1, Y + K - 1) do
+                for Bx := X to Min(DW - 1, X + K - 1) do
+                  begin
+                    RColor2F(Ras.Pixel[Bx, By], F0, F1, F2, F3);
+                    AccR := AccR + F0; AccG := AccG + F1; AccB := AccB + F2; AccA := AccA + F3;
+                    Cnt := Cnt + 1;
+                  end;
+              if Cnt > 0 then
+                begin
+                  AccR := AccR / Cnt; AccG := AccG / Cnt; AccB := AccB / Cnt; AccA := AccA / Cnt;
+                  for By := Y to Min(DH - 1, Y + K - 1) do
+                    for Bx := X to Min(DW - 1, X + K - 1) do
+                      Ras.Pixel[Bx, By] := RColor(Round(Clamp(AccR, 0, 1) * 255),
+                        Round(Clamp(AccG, 0, 1) * 255), Round(Clamp(AccB, 0, 1) * 255),
+                        Round(Clamp(AccA, 0, 1) * 255));
+                end;
+              X := X + K;
+            end;
+          Y := Y + K;
+        end;
+    end;
+
+  { color pipeline }
+  NeedColor := (Abs(Fx.Brightness - 1) > 0.001) or (Abs(Fx.Contrast - 1) > 0.001) or
+    (Abs(Fx.Saturation - 1) > 0.001) or (Abs(Fx.Hue) > 0.001) or Fx.Invert or
+    (Fx.Sepia > 0.001) or Fx.Duotone or (Fx.Vignette > 0.001) or (Fx.Grain > 0);
+  if NeedColor then
+    begin
+      Ang := Fx.Hue * Pi / 180.0;
+      Cs := Cos(Ang); Sn := Sin(Ang);
+      D1 := Fx.DuoDark.R / 255.0; D2 := Fx.DuoDark.G / 255.0; L1 := Fx.DuoDark.B / 255.0;
+      { D2 etc reused below via full normalization }
+      Seed := 12345;
+      for Y := 0 to DH - 1 do
+        for X := 0 to DW - 1 do
+          begin
+            A := Ras.PixelAlpha[X, Y] / 255.0;
+            if Ras.PixelAlpha[X, Y] > 0 then
+              begin
+                RColor2F(Ras.Pixel[X, Y], F0, F1, F2, F3);
+                R := F0; G := F1; Bl := F2;
+                if Abs(Fx.Brightness - 1) > 0.001 then
+                  begin
+                    R := R * Fx.Brightness; G := G * Fx.Brightness; Bl := Bl * Fx.Brightness;
+                  end;
+                if Abs(Fx.Contrast - 1) > 0.001 then
+                  begin
+                    Kf := Fx.Contrast;
+                    R := (R - 0.5) * Kf + 0.5; G := (G - 0.5) * Kf + 0.5; Bl := (Bl - 0.5) * Kf + 0.5;
+                  end;
+                if Abs(Fx.Saturation - 1) > 0.001 then
+                  begin
+                    Lum := R * 0.299 + G * 0.587 + Bl * 0.114;
+                    Sx := Fx.Saturation;
+                    R := Lum + (R - Lum) * Sx; G := Lum + (G - Lum) * Sx; Bl := Lum + (Bl - Lum) * Sx;
+                  end;
+                if Abs(Fx.Hue) > 0.001 then
+                  begin
+                    CR := R; CG := G; CB := Bl;
+                    R := (0.213 + 0.787 * Cs - 0.213 * Sn) * CR + (0.715 - 0.715 * Cs - 0.715 * Sn) * CG + (0.072 - 0.072 * Cs + 0.928 * Sn) * CB;
+                    G := (0.213 - 0.213 * Cs + 0.143 * Sn) * CR + (0.715 + 0.285 * Cs + 0.140 * Sn) * CG + (0.072 - 0.072 * Cs - 0.283 * Sn) * CB;
+                    Bl := (0.213 - 0.213 * Cs - 0.787 * Sn) * CR + (0.715 - 0.715 * Cs + 0.715 * Sn) * CG + (0.072 + 0.928 * Cs + 0.072 * Sn) * CB;
+                  end;
+                if Fx.Invert then
+                  begin R := 1.0 - R; G := 1.0 - G; Bl := 1.0 - Bl; end;
+                if Fx.Sepia > 0.001 then
+                  begin
+                    NR := 0.393 * R + 0.769 * G + 0.189 * Bl;
+                    NG := 0.349 * R + 0.686 * G + 0.168 * Bl;
+                    NB := 0.272 * R + 0.534 * G + 0.131 * Bl;
+                    T := Clamp(Fx.Sepia, 0, 1);
+                    R := R + (NR - R) * T; G := G + (NG - G) * T; Bl := Bl + (NB - Bl) * T;
+                  end;
+                if Fx.Duotone then
+                  begin
+                    Lum := Clamp(R * 0.299 + G * 0.587 + Bl * 0.114, 0, 1);
+                    R := (Fx.DuoDark.R + (Fx.DuoLight.R - Fx.DuoDark.R) * Lum) / 255.0;
+                    G := (Fx.DuoDark.G + (Fx.DuoLight.G - Fx.DuoDark.G) * Lum) / 255.0;
+                    Bl := (Fx.DuoDark.B + (Fx.DuoLight.B - Fx.DuoDark.B) * Lum) / 255.0;
+                  end;
+                if Fx.Vignette > 0.001 then
+                  begin
+                    DX2 := (X + 0.5) / DW * 2 - 1;
+                    DY2 := (Y + 0.5) / DH * 2 - 1;
+                    V := Sqrt(DX2 * DX2 + DY2 * DY2);
+                    V := Clamp((V - 0.35) / 1.0, 0, 1);
+                    Edge := Clamp(1.0 - Fx.Vignette * V * V * (3 - 2 * V), 0, 1);
+                    R := R * Edge; G := G * Edge; Bl := Bl * Edge;
+                  end;
+                if Fx.Grain > 0 then
+                  begin
+                    Seed := Seed * 1664525 + 1013904223;
+                    T := (Integer(Seed shr 16 and $FF) - 128) / 128.0 * Fx.Grain / 255.0;
+                    R := R + T; G := G + T; Bl := Bl + T;
+                  end;
+                Ras.Pixel[X, Y] := RColor(Round(Clamp(R, 0, 1) * 255),
+                  Round(Clamp(G, 0, 1) * 255), Round(Clamp(Bl, 0, 1) * 255),
+                  Round(Clamp(A, 0, 1) * 255));
+              end;
+          end;
+    end;
+
+  { blur }
+  if Fx.Blur > 0.05 then
+      Ras.SigmaGaussian(Fx.Blur);
+
+  { unsharp mask }
+  if Fx.Sharpen > 0.01 then
+    begin
+      Blur := Ras.Clone;
+      try
+        Blur.SigmaGaussian(1.2);
+        KW := Clamp(Fx.Sharpen, 0, 2.0);
+        for Y := 0 to DH - 1 do
+          for X := 0 to DW - 1 do
+            begin
+              RColor2F(Ras.Pixel[X, Y], F0, F1, F2, F3);
+              RColor2F(Blur.Pixel[X, Y], R, G, Bl, A);
+              F0 := Clamp(F0 + (F0 - R) * KW, 0, 1);
+              F1 := Clamp(F1 + (F1 - G) * KW, 0, 1);
+              F2 := Clamp(F2 + (F2 - Bl) * KW, 0, 1);
+              Ras.Pixel[X, Y] := RColor(Round(F0 * 255), Round(F1 * 255), Round(F2 * 255),
+                Ras.PixelAlpha[X, Y]);
+            end;
+      finally
+        Blur.Free;
+      end;
+    end;
+end;
+
+function TImSurface.DrawImageEx(const Path: string; X, Y, RW, RH: Single; const Fit: string;
+  Radius: Single; Circle: Boolean; Opacity: Single; Blend: TImBlendMode; Gray: Single;
+  const Tint: TImRGBA; HasTint: Boolean; FocusX, FocusY: Single;
+  const Fx: TImImageFx): Boolean;
 var
   Src, Tmp: TMRaster;
   SW, SH, DW, DH: Integer;
   Scale, CX, CY: Single;
-  SrcRect, DstRect: TRectV2;
-  UseMask: Boolean;
+  SrcRect: TRectV2;
+  UseMask, NoFx: Boolean;
   M: TMRaster;
-  I, J: Integer;
+  PX, PY, J: Integer;
   A: Byte;
   FitS: string;
-  PX, PY: Integer;
   C: TRColorEntry;
   TR, TG, TB, K, F0, F1, F2, F3: Single;
 begin
@@ -856,9 +1258,10 @@ begin
   FitS := LowerCase(ImTrim(Fit));
   if FitS = '' then
       FitS := 'cover';
+  NoFx := ImImageFxIdentity(Fx);
 
   UseMask := Circle or (Radius > 0.5);
-  if (not UseMask) and (Gray <= 0.01) and (not HasTint) and (Abs(X - Round(X)) < 0.01) and
+  if NoFx and (not UseMask) and (Gray <= 0.01) and (not HasTint) and (Abs(X - Round(X)) < 0.01) and
     (Abs(Y - Round(Y)) < 0.01) then
     begin
       { Direct path: let the raster engine scale and blend the source region. }
@@ -894,7 +1297,6 @@ begin
           if SrcRect[1][1] > SH then
               SrcRect[1][1] := SH;
         end;
-      DstRect := RectV2(X, Y, X + RW, Y + RH);
       DrawRasterTo(Ras, Src, X, Y, RW, RH, Opacity, Blend, SrcRect[0][0], SrcRect[0][1],
         SrcRect[1][0] - SrcRect[0][0], SrcRect[1][1] - SrcRect[0][1]);
       Exit(True);
@@ -940,6 +1342,9 @@ begin
     if SrcRect[1][0] > SrcRect[0][0] then
         DrawRasterTo(Tmp, Src, 0, 0, DW, DH, 1.0, ibmNormal,
           SrcRect[0][0], SrcRect[0][1], SrcRect[1][0] - SrcRect[0][0], SrcRect[1][1] - SrcRect[0][1]);
+
+    if not NoFx then
+        ApplyImageFx(Tmp, Fx);
 
     if Gray > 0.01 then
       begin
@@ -1032,26 +1437,155 @@ end;
 procedure TImSurface.Text(const S: string; X, Y, Size: Single; const C: TImRGBA; Opacity: Single;
   Align: Integer; Shadow: Boolean; ShadowOpacity: Single; ShadowDX, ShadowDY: Single);
 var
-  ET: SystemString;
-  TW, InkTop: Single;
-  DX, DY: Single;
-  V: TVec2;
+  Fx: TImTextFx;
 begin
-  if (S = '') or (Opacity <= 0) or (C.A = 0) or (Size <= 0.5) then
+  Fx := ImTextFxInit;
+  Fx.Shadow := Shadow;
+  Fx.ShadowOpacity := ShadowOpacity;
+  Fx.ShadowDX := ShadowDX;
+  Fx.ShadowDY := ShadowDY;
+  TextEx(S, X, Y, Size, C, Opacity, Align, Fx);
+end;
+
+function Utf8CharCount(const S: string): Integer;
+var
+  P: Integer;
+begin
+  Result := 0;
+  P := 1;
+  while P <= Length(S) do
+    begin
+      Inc(Result);
+      P := ImUtf8Next(S, P);
+    end;
+end;
+
+function Utf8CharAt(const S: string; Idx: Integer): string;
+var
+  P, N: Integer;
+begin
+  Result := '';
+  P := 1;
+  N := 0;
+  while (P <= Length(S)) and (N < Idx) do
+    begin
+      P := ImUtf8Next(S, P);
+      Inc(N);
+    end;
+  if P <= Length(S) then
+    begin
+      N := ImUtf8Next(S, P);
+      Result := Copy(S, P, N - P);
+    end;
+end;
+
+procedure DrawImTextPass(Dst: TMRaster; const T: string; X, Y, Size: Single;
+  const C: TImRGBA; Op: Single; Spacing: Single);
+var
+  II, NN: Integer;
+  O, E: string;
+  CurX: Single;
+begin
+  if (T = '') or (Op <= 0) or (C.A = 0) then
       Exit;
-  ET := ImEngineText(S);
-  TW := Ras.TextSize(ET, Size)[0];
-  V := Ras.TextInkSize(ET, Size, InkTop);
+  if Abs(Spacing) <= 0.01 then
+    begin
+      E := ImEngineText(T);
+      Dst.DrawText(E, X, Y, Size, ImToRColor(C, Op));
+    end
+  else
+    begin
+      NN := Utf8CharCount(T);
+      CurX := X;
+      for II := 0 to NN - 1 do
+        begin
+          O := Utf8CharAt(T, II);
+          E := ImEngineText(O);
+          Dst.DrawText(E, CurX, Y, Size, ImToRColor(C, Op));
+          CurX := CurX + Dst.TextSize(E, Size)[0] + Spacing;
+        end;
+    end;
+end;
+
+procedure TImSurface.TextEx(const S: string; X, Y, Size: Single; const C: TImRGBA;
+  Opacity: Single; Align: Integer; const Fx: TImTextFx);
+var
+  T, One: string;
+  ET: TUPascalString;
+  TW, InkTop, DX, DY, Rad, Ang, ChW: Single;
+  I, N: Integer;
+  UseSpacing: Boolean;
+begin
+  T := S;
+  if T = '' then
+      Exit;
+  if Opacity <= 0 then
+      Exit;
+  if Fx.Uppercase then
+      T := UpperCase(T);
+  if Size <= 0.5 then
+      Exit;
+
+  UseSpacing := Abs(Fx.Spacing) > 0.01;
+  if not UseSpacing then
+    begin
+      ET := ImEngineText(T);
+      TW := Ras.TextSize(ET, Size)[0];
+    end
+  else
+    begin
+      N := Utf8CharCount(T);
+      TW := 0;
+      for I := 0 to N - 1 do
+        begin
+          One := Utf8CharAt(T, I);
+          TW := TW + Ras.TextSize(ImEngineText(One), Size)[0];
+          if I < N - 1 then
+              TW := TW + Fx.Spacing;
+        end;
+    end;
+  Ras.TextInkSize(ImEngineText(T), Size, InkTop);
   DX := X;
   if Align = 1 then
       DX := X - TW * 0.5
   else if Align = 2 then
       DX := X - TW;
   DY := Y - InkTop;
-  if Shadow then
-      Ras.DrawText(ET, DX + ShadowDX, DY + ShadowDY, Size,
-        ImToRColor(ImRGBA(0, 0, 0, 255), Opacity * ShadowOpacity));
-  Ras.DrawText(ET, DX, DY, Size, ImToRColor(C, Opacity));
+
+  { neon / soft glow: two radii, 16 directions each }
+  if Fx.GlowW > 0.05 then
+    begin
+      for I := 0 to 15 do
+        begin
+          Ang := I * Pi * 2 / 16;
+          Rad := Fx.GlowW;
+          DrawImTextPass(Ras, T, DX + Cos(Ang) * Rad, DY + Sin(Ang) * Rad, Size,
+            Fx.GlowColor, Opacity * 0.16, Fx.Spacing);
+          DrawImTextPass(Ras, T, DX + Cos(Ang) * Rad * 0.55, DY + Sin(Ang) * Rad * 0.55, Size,
+            Fx.GlowColor, Opacity * 0.22, Fx.Spacing);
+        end;
+    end;
+
+  { outline stroke: 16 offsets on the radius circle }
+  if Fx.StrokeW > 0.05 then
+    begin
+      for I := 0 to 15 do
+        begin
+          Ang := I * Pi * 2 / 16;
+          Rad := Fx.StrokeW;
+          DrawImTextPass(Ras, T, DX + Cos(Ang) * Rad, DY + Sin(Ang) * Rad, Size,
+            Fx.StrokeColor, Opacity * 0.95, Fx.Spacing);
+        end;
+    end;
+
+  { drop shadow }
+  if Fx.Shadow then
+      DrawImTextPass(Ras, T, DX + Fx.ShadowDX, DY + Fx.ShadowDY, Size,
+        Fx.ShadowColor, Opacity * Fx.ShadowOpacity, Fx.Spacing);
+
+  DrawImTextPass(Ras, T, DX, DY, Size, C, Opacity, Fx.Spacing);
+  ChW := TW;
+  if ChW < 0 then;
 end;
 
 function TImSurface.WrapLines(const S: string; Size, MaxW: Single): TImStringArray;
@@ -1170,6 +1704,17 @@ end;
 function TImSurface.DrawTextBlock(const S: string; X, Y, MaxW, Size, LineH: Single;
   const C: TImRGBA; Align: Integer; Opacity: Single; Shadow: Boolean; ShadowOpacity: Single): Single;
 var
+  Fx: TImTextFx;
+begin
+  Fx := ImTextFxInit;
+  Fx.Shadow := Shadow;
+  Fx.ShadowOpacity := ShadowOpacity;
+  Result := DrawTextBlockEx(S, X, Y, MaxW, Size, LineH, C, Align, Opacity, Fx);
+end;
+
+function TImSurface.DrawTextBlockEx(const S: string; X, Y, MaxW, Size, LineH: Single;
+  const C: TImRGBA; Align: Integer; Opacity: Single; const Fx: TImTextFx): Single;
+var
   Lines: TImStringArray;
   I: Integer;
   InkTop, InkH, YY: Single;
@@ -1184,25 +1729,19 @@ begin
       LineH := Size * 1.42;
   Lines := WrapLines(S, Size, MaxW);
   YY := Y;
-  case Align of
-    1: AlignX := X;
-    2: AlignX := X;
-  else
-    AlignX := X;
-  end;
+  AlignX := X;
   for I := 0 to High(Lines) do
     begin
       if Lines[I] <> '' then
         begin
           InkH := TextInkH(Lines[I], Size, InkTop);
-          Text(Lines[I], AlignX, YY, Size, C, Opacity, Align, Shadow, ShadowOpacity);
+          TextEx(Lines[I], AlignX, YY, Size, C, Opacity, Align, Fx);
           Result := YY - Y + InkH;
         end;
       YY := YY + LineH;
     end;
   if Length(Lines) > 0 then
     begin
-      { height from first ink top to last line's bottom }
       Result := (Length(Lines) - 1) * LineH;
       if Lines[High(Lines)] <> '' then
           Result := Result + TextInkH(Lines[High(Lines)], Size, InkTop)
@@ -1210,7 +1749,6 @@ begin
           Result := Result + Size;
     end;
 end;
-
 function TImSurface.FitLineSize(const S: string; MaxW, PrefSize, MinSize: Single): Single;
 var
   Sz, W: Single;

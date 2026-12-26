@@ -102,9 +102,9 @@ begin
     '-------------------------------------------' + #10 +
     'card style=hero title="Hello" subtitle="..." tag="NEW" body="- a\n- b"' + #10 +
     '     author="Z-Studio" date="2026-12-26" footer="zpascal.net"' + #10 +
-    '     number="42" quote="..." image="cover.png" avatar="me.png"' + #10 +
+    '     number="42" quote="..." image="cover.png" image2="layer.png" avatar="me.png"' + #10 +
     '     theme=ocean w=1200 h=630 out="hero.png"' + #10 +
-    '# -> 29 built-in styles: ' + ImStyleListText(', ') + #10 +
+    '# -> ' + IntToStr(ImCardStyleCount) + ' built-in styles: ' + ImStyleListText(', ') + #10 +
     '# -> palettes: ' + ImPaletteListText(', ') + #10 + #10 +
     'pack dir=cards theme=dark w=1200 h=630' + #10 +
     '  item style=blog title="One" subtitle="..."' + #10 +
@@ -123,6 +123,14 @@ begin
     'polygon pts="100,520 200,520 150,600" fill=#f472b6' + #10 +
     'star 300 300 40 18 n=5 color=#fde047' + #10 +
     'image photo.jpg 640 80 480 300 fit=cover radius=24 shadow=14' + #10 +
+    '# photo filters: brightness= contrast= saturation= hue= blur= sharpen= pixelate=' + #10 +
+    '#                invert=true sepia= duotone=true duodark= duolight= vignette= grain=' + #10 +
+    '# 16 blend modes on image: normal multiply screen overlay softlight hardlight' + #10 +
+    '#   plus add darken lighten difference exclusion colorburn colordodge' + #10 +
+    '#   hue saturation color luminosity' + #10 +
+    'font file="my.zFont"   # load a .zFont extracted from a system font' + #10 +
+    'text "STROKE" 600 260 size=96 align=center stroke=4 strokecolor=#0ea5e9 glow=10 glowcolor=#38bdf8 shadow=true' + #10 +
+    '# text fx: stroke strokecolor glow glowcolor shadow shadowdx shadowdy spacing uppercase' + #10 +
     'vignette 0.4   noise 6   stripes 0 520 1200 100 gap=28 thick=8 angle=-30' + #10 +
     'dots 0 0 400 200 gap=28 radius=3  rings 600 300 60 40 4  grid 0 0 800 600 step=40' + #10 +
     'blur 8   fade 0 500 1200 130 color=#000 opacity=0.6' + #10 +
@@ -171,8 +179,15 @@ begin
     Sb.AppendLine('');
     Sb.AppendLine('PICTURES');
     Sb.AppendLine('  image|photo|img FILE X Y W H [fit=cover|contain|stretch] [radius=] [circle=true]');
-    Sb.AppendLine('      [opacity=] [blend=normal|multiply|screen|overlay|softlight|plus|darken|lighten|difference]');
+    Sb.AppendLine('      [opacity=] [blend=normal|multiply|screen|overlay|softlight|hardlight|add|');
+    Sb.AppendLine('       darken|lighten|difference|exclusion|colorburn|colordodge|hue|saturation|color|luminosity]');
     Sb.AppendLine('      [gray=true] [tint=color] [focus=x,y]');
+    Sb.AppendLine('      FX: [brightness=] [contrast=] [saturation=] [hue=] [invert=true] [sepia=]');
+    Sb.AppendLine('          [duotone=true] [duodark=] [duolight=] [vignette=] [grain=]');
+    Sb.AppendLine('          [blur=] [sharpen=] [pixelate=] [flip=h|v|both]');
+    Sb.AppendLine('  font file="name.zFont"   Load a Z font raster (.zFont) built from a system font.');
+    Sb.AppendLine('      Build with _345_ImLangFontBuilder --family "Microsoft YaHei" --charset cjk --out x.zFont');
+    Sb.AppendLine('      (also in Studio: top bar 字体 → pick system font → extract & apply).');
     Sb.AppendLine('  fuse|collage|combine images="a,b,c" [out=] [w=1200] [h=630]');
     Sb.AppendLine('      [layout=grid|row|column|hero|mosaic|overlay] [cols=] [gap=] [pad=] [radius=]');
     Sb.AppendLine('      [fit=cover] [bg=] [theme=] [opacity=] [mix=0.5] [blend=overlay]');
@@ -183,7 +198,9 @@ begin
     Sb.AppendLine('TEXT AND DECORATION');
     Sb.AppendLine('  text "..." X Y [size=48] [color=] [align=0|1|2] [opacity=] [shadow=true]');
     Sb.AppendLine('      [shadowopacity=] [shadowdx=] [shadowdy=] [maxw=] [minsize=]');
+    Sb.AppendLine('      [stroke=] [strokecolor=] [glow=] [glowcolor=] [spacing=] [uppercase=true]');
     Sb.AppendLine('  para|paragraph|block "..." X Y [w=] [size=] [lh=1.5] [color=] [align=] [opacity=] [shadow=] [maxh=]');
+    Sb.AppendLine('      supports the same stroke/glow/spacing/uppercase text FX as text.');
     Sb.AppendLine('  pill|badge|chip "..." X Y [size=] [fill=] [textcolor=] [align=0|1|2]');
     Sb.AppendLine('  vignette [strength]     noise [amount] [seed=]     blur [sigma]');
     Sb.AppendLine('  stripes X Y W H [gap=] [thick=] [angle=] [color=] [opacity=]');
@@ -194,8 +211,9 @@ begin
     Sb.AppendLine('');
     Sb.AppendLine('STYLED CARDS  (also `poster`)');
     Sb.AppendLine('  card style=hero [title=] [subtitle=] [body=] [tag=] [author=] [date=] [footer=]');
-    Sb.AppendLine('       [number=] [quote=] [image=] [avatar=] [theme=] [w=1200] [h=630] [out=]');
+    Sb.AppendLine('       [number=] [quote=] [image=] [image2=] [avatar=] [theme=] [w=1200] [h=630] [out=]');
     Sb.AppendLine('       [bg=] [accent=] [accent2=]');
+    Sb.AppendLine('       Categories: text (pure typography), photo (image + copy), layer (image over image).');
     Sb.AppendLine('       body lines starting with "- " or a bullet are drawn as a bullet list.');
     Sb.AppendLine('       Default output: card_<style>.png (or OutputFile / "out=").');
     Sb.AppendLine('');

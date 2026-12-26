@@ -1,0 +1,8 @@
+# v1.5 字库：font file 加载系统字体提取的 .zFont
+font file="../fonts/arial.zFont"
+canvas 1200x630 bg=#0f172a
+roundrect 60 60 1080 510 r=32 grad="#312e81,#0ea5e9" angle=135
+text "Z.ImLang Custom Font" 600 250 size=62 color=#ffffff align=center shadow=true
+text "System font -> .zFont -> renderer rasterization" 600 370 size=24 color=#e0f2fe align=center spacing=2
+out "custom_font.png"
+

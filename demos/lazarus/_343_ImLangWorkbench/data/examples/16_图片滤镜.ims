@@ -1,0 +1,8 @@
+# 图片滤镜：调色 / 双色调 / 像素化 / 胶片颗粒（v1.5 新增）
+canvas 1200x630 bg=#0b1220
+image "../samples/photo1.jpg" 0 0 1200 630 fit=cover brightness=1.1 contrast=1.15 saturation=1.2 vignette=0.35 grain=5
+roundrect 60 420 1080 150 r=24 fill=#020617cc stroke=#38bdf866 strokew=1.5
+text "CINEMATIC FILTER" 100 455 size=56 color=#ffffff shadow=true
+text "brightness · contrast · saturation · vignette · grain" 102 535 size=24 color=#7dd3fc
+out "photo_filter.jpg"
+

@@ -40,6 +40,7 @@ type
     OutputFormat: string; { optional auto-save format ('' = infer from extension) }
     Quality: Integer;      { quality 1..100 for lossy formats }
     Matte: TImRGBA;        { matte color for formats without alpha }
+    FontFile: string;      { optional .zFont used for all text in the run }
   end;
 
   TImRunResult = record
@@ -88,8 +89,10 @@ type
     FPackH: Integer;
     FPackSeq: Integer;
     FQuiet: Boolean;
+    FActiveFont: string;
 
     procedure AddOut(const Path: string);
+    procedure DoFont(const St: TImStmt);
     procedure AddDiag(const St: TImStmt; const Msg: string; Fatal: Boolean = False);
     function VarGet(const Name: string; out Val: string): Boolean;
     procedure VarSet(const Name, Val: string);
@@ -134,11 +137,12 @@ begin
   Result.OutputFormat := '';
   Result.Quality := 92;
   Result.Matte := ImRGBA(255, 255, 255, 255);
+  Result.FontFile := '';
 end;
 
 function ImLangVersion: string;
 begin
-  Result := '1.2.0';
+  Result := '1.5.0';
 end;
 
 { --------------------------------------------------------------------------- }
@@ -332,7 +336,10 @@ begin
   FDepth := 0;
   FPack := False;
   FDefaultOut := Opt.OutputFile;
+  FActiveFont := ImTrim(Opt.FontFile);
   ImBaseDir := FBaseDir;
+  if FActiveFont <> '' then
+      ImResolveFontFile(FActiveFont);
 end;
 
 destructor TInterp.Destroy;
@@ -505,9 +512,33 @@ begin
           FSurface.Free;
       FSurface := TImSurface.Create(W, H);
       FSurface.Clear(ImRGBA(15, 23, 42, 255));
+      if FActiveFont <> '' then
+          FSurface.UseFont(FActiveFont);
     end;
   HasCanvas := True;
   Result := True;
+end;
+
+procedure TInterp.DoFont(const St: TImStmt);
+var
+  A: TImArgs;
+  P: string;
+begin
+  A := St.Args;
+  P := PosS(A, 0, 'file', ImArg(A, 'src', ImArg(A, 'name', '')));
+  if P = '' then
+    begin
+      AddDiag(St, 'font: missing file="name.zFont"', False);
+      Exit;
+    end;
+  if FSurface = nil then
+      EnsureCanvas(0, 0);
+  if (FSurface = nil) or (not FSurface.UseFont(P)) then
+    begin
+      AddDiag(St, 'font not found or invalid: ' + P, False);
+      Exit;
+    end;
+  FActiveFont := P;
 end;
 
 procedure TInterp.SaveCanvas(const Path: string);
@@ -760,6 +791,7 @@ var
   Tint: TImRGBA;
   Focus: TVec2;
   P: string;
+  IFx: TImImageFx;
 begin
   A := St.Args;
   EnsureCanvas(0, 0);
@@ -796,7 +828,27 @@ begin
   Focus := ImArgPoint(A, 'focus', Vec2(0.5, 0.5));
   FX := Focus[0];
   FY := Focus[1];
-  if not FSurface.DrawImage(FileS, X, Y, W, H, FitS, R, Circle, Op, Blend, Gray, Tint, HasTint, FX, FY) then
+  IFx := ImImageFxInit;
+  IFx.Brightness := ImArgFloat(A, 'brightness', ImArgFloat(A, 'bright', 1));
+  IFx.Contrast := ImArgFloat(A, 'contrast', 1);
+  IFx.Saturation := ImArgFloat(A, 'saturation', ImArgFloat(A, 'sat', 1));
+  IFx.Hue := ImArgFloat(A, 'hue', 0);
+  IFx.Blur := ImArgFloat(A, 'blur', 0);
+  IFx.Sharpen := ImArgFloat(A, 'sharpen', 0);
+  IFx.Pixelate := ImArgInt(A, 'pixelate', 0);
+  IFx.Vignette := ImArgFloat(A, 'vignette', 0);
+  IFx.Grain := ImArgInt(A, 'grain', 0);
+  IFx.Invert := ImArgBool(A, 'invert', False);
+  IFx.Sepia := ImArgFloat(A, 'sepia', 0);
+  if ImArgBool(A, 'duotone', False) or ImArgHas(A, 'duodark') or ImArgHas(A, 'duolight') then
+    begin
+      IFx.Duotone := True;
+      IFx.DuoDark := ImArgColor(A, 'duodark', ImRGBA(15, 23, 42, 255));
+      IFx.DuoLight := ImArgColor(A, 'duolight', ImRGBA(248, 250, 252, 255));
+    end;
+  IFx.FlipX := ImArgBool(A, 'flipx', ImArgBool(A, 'flipx', False));
+  IFx.FlipY := ImArgBool(A, 'flipy', False);
+  if not FSurface.DrawImageEx(FileS, X, Y, W, H, FitS, R, Circle, Op, Blend, Gray, Tint, HasTint, FX, FY, IFx) then
       AddDiag(St, 'image failed to load: ' + FileS, False);
 end;
 
@@ -808,6 +860,8 @@ var
   C: TImRGBA;
   Al: Integer;
   Sh: Boolean;
+  Tfx: TImTextFx;
+  V: string;
 begin
   A := St.Args;
   EnsureCanvas(0, 0);
@@ -827,7 +881,37 @@ begin
   MaxW := ImArgFloat(A, 'maxw', 0);
   if MaxW > 0 then
       Sz := FSurface.FitLineSize(Txt, MaxW, Sz, ImArgFloat(A, 'minsize', 12));
-  FSurface.Text(Txt, X, Y, Sz, C, Op, Al, Sh, ShOp, SDX, SDY);
+  Tfx := ImTextFxInit;
+  Tfx.Shadow := Sh;
+  Tfx.ShadowOpacity := ShOp;
+  Tfx.ShadowDX := SDX;
+  Tfx.ShadowDY := SDY;
+  Tfx.ShadowColor := ImArgColor(A, 'shadowcolor', ImRGBA(0, 0, 0, 255));
+  V := ImArg(A, 'stroke', '');
+  if V <> '' then
+    begin
+      if (LowerCase(V) = 'true') or (LowerCase(V) = 'yes') then
+          Tfx.StrokeW := 2.5
+      else
+          Tfx.StrokeW := ImStrToFloatDef(V, 0);
+    end;
+  if ImArgHas(A, 'strokewidth') then
+      Tfx.StrokeW := ImArgFloat(A, 'strokewidth', Tfx.StrokeW);
+  Tfx.StrokeColor := ImArgColor(A, 'strokecolor', ImRGBA(0, 0, 0, 255));
+  V := ImArg(A, 'glow', '');
+  if V <> '' then
+    begin
+      if (LowerCase(V) = 'true') or (LowerCase(V) = 'yes') then
+          Tfx.GlowW := Max(4, Sz * 0.12)
+      else
+          Tfx.GlowW := ImStrToFloatDef(V, 0);
+    end;
+  if ImArgHas(A, 'glowwidth') then
+      Tfx.GlowW := ImArgFloat(A, 'glowwidth', Tfx.GlowW);
+  Tfx.GlowColor := ImArgColor(A, 'glowcolor', ImRGBA(255, 255, 255, 255));
+  Tfx.Spacing := ImArgFloat(A, 'spacing', 0);
+  Tfx.Uppercase := ImArgBool(A, 'uppercase', False);
+  FSurface.TextEx(Txt, X, Y, Sz, C, Op, Al, Tfx);
 end;
 
 procedure TInterp.DoPara(const St: TImStmt);
@@ -838,6 +922,8 @@ var
   C: TImRGBA;
   Al: Integer;
   Sh: Boolean;
+  Tfx: TImTextFx;
+  V: string;
 begin
   A := St.Args;
   EnsureCanvas(0, 0);
@@ -859,7 +945,34 @@ begin
   MaxH := ImArgFloat(A, 'maxh', 0);
   if MaxH > 0 then
       Sz := FSurface.FitBlockSize(Txt, W, MaxH, Sz, ImArgFloat(A, 'minsize', 12));
-  FSurface.DrawTextBlock(Txt, X, Y, W, Sz, Sz * LH, C, Al, Op, Sh, ShOp);
+  Tfx := ImTextFxInit;
+  Tfx.Shadow := Sh;
+  Tfx.ShadowOpacity := ShOp;
+  Tfx.ShadowColor := ImArgColor(A, 'shadowcolor', ImRGBA(0, 0, 0, 255));
+  Tfx.ShadowDX := ImArgFloat(A, 'shadowdx', 2);
+  Tfx.ShadowDY := ImArgFloat(A, 'shadowdy', 3);
+  V := ImArg(A, 'stroke', '');
+  if V <> '' then
+    begin
+      if (LowerCase(V) = 'true') or (LowerCase(V) = 'yes') then
+          Tfx.StrokeW := 2.0
+      else
+          Tfx.StrokeW := ImStrToFloatDef(V, 0);
+    end;
+  if ImArgHas(A, 'strokewidth') then
+      Tfx.StrokeW := ImArgFloat(A, 'strokewidth', Tfx.StrokeW);
+  Tfx.StrokeColor := ImArgColor(A, 'strokecolor', ImRGBA(0, 0, 0, 255));
+  V := ImArg(A, 'glow', '');
+  if V <> '' then
+    begin
+      if (LowerCase(V) = 'true') or (LowerCase(V) = 'yes') then
+          Tfx.GlowW := Max(4, Sz * 0.12)
+      else
+          Tfx.GlowW := ImStrToFloatDef(V, 0);
+    end;
+  Tfx.GlowColor := ImArgColor(A, 'glowcolor', ImRGBA(255, 255, 255, 255));
+  Tfx.Spacing := ImArgFloat(A, 'spacing', 0);
+  FSurface.DrawTextBlockEx(Txt, X, Y, W, Sz, Sz * LH, C, Al, Op, Tfx);
 end;
 
 procedure TInterp.DoPill(const St: TImStmt);
@@ -1022,6 +1135,7 @@ begin
   F.Number := ImArg(A, 'number', ImArg(A, 'num', ''));
   F.Quote := ImArg(A, 'quote', '');
   F.Image := ImArg(A, 'image', ImArg(A, 'img', ''));
+  F.Image2 := ImArg(A, 'image2', ImArg(A, 'img2', ''));
   F.Avatar := ImArg(A, 'avatar', '');
   if IsItem then
     begin
@@ -1349,7 +1463,11 @@ begin
     end;
   SL := TStringList.Create;
   try
+    {$IFDEF FPC}
+    SL.LoadFromFile(P);
+{$ELSE}
     SL.LoadFromFile(P, TEncoding.UTF8);
+{$ENDIF}
     ImParseScript(SL.Text, Sub, D);
     for I := 0 to High(D) do
         ImAddDiag(FDiags, D[I].Line, D[I].Col, FileS + ': ' + D[I].Msg, D[I].Fatal);
@@ -1498,6 +1616,8 @@ begin
     end
   else if K = 'include' then
       DoInclude(LSt, Stopped)
+  else if K = 'font' then
+      DoFont(LSt)
   else if (K = 'rect') or (K = 'box') then
       DoRect(LSt, False)
   else if (K = 'roundrect') or (K = 'rrect') or (K = 'panel') then
@@ -1654,7 +1774,11 @@ begin
   SL := TStringList.Create;
   T := nil;
   try
+    {$IFDEF FPC}
+    SL.LoadFromFile(FileName);
+{$ELSE}
     SL.LoadFromFile(FileName, TEncoding.UTF8);
+{$ENDIF}
     T := TInterp.Create(Opt, Base);
     Result := T.Run(SL.Text);
   finally

@@ -1,0 +1,9 @@
+# 16 种混合模式 + 图片滤镜 + 透明叠层（v1.5 新增）
+canvas 1200x630 bg=#020617
+image "../samples/photo1.jpg" 0 0 1200 630 fit=cover opacity=0.92
+image "../samples/overlay.jpg" 0 0 1200 630 fit=cover blend=screen opacity=0.55 blur=2
+roundrect 70 360 1060 200 r=30 fill=#0f172ad9 stroke=#38bdf8aa strokew=1.5
+text "LAYERED BLEND" 100 390 size=72 color=#ffffff shadow=true
+text "blend=screen + opacity + blur + photo layers" 102 495 size=26 color=#7dd3fc
+out "multi_layer.png"
+

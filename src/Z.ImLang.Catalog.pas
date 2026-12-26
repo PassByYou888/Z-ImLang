@@ -44,6 +44,7 @@ type
     Number: string;
     Quote: string;
     Image: string;
+    Image2: string;
     Avatar: string;
   end;
 
@@ -61,6 +62,10 @@ function ImPaletteNames: string;
 
 function ImCardStyleCount: Integer;
 function ImCardStyleName(Idx: Integer): string;
+function ImCardStyleCategory(Idx: Integer): string;
+function ImCardStyleCat(Idx: Integer): string;
+function ImCardStyleDesc(Idx: Integer): string;
+function ImCardStyleFields(Idx: Integer): string;
 function ImCardStyleList: string;
 function ImCanonStyle(const Name: string): string;
 function ImStyleExists(const Name: string): Boolean;
@@ -95,6 +100,7 @@ begin
   Result.Number := '';
   Result.Quote := '';
   Result.Image := '';
+  Result.Image2 := '';
   Result.Avatar := '';
 end;
 
@@ -164,39 +170,85 @@ type
   TImStyleRec = record
     Name: string;
     Alias: string;
+    Category: string;   { text | photo | layer }
+    Fields: string;     { comma separated data slots used by the studio form }
   end;
 
 const
-  Styles: array [0 .. 28] of TImStyleRec = (
-    (Name: 'hero'; Alias: 'gradient'),
-    (Name: 'blog'; Alias: 'cover,og'),
-    (Name: 'minimal'; Alias: 'light,clean'),
-    (Name: 'quote'; Alias: 'quote-card'),
-    (Name: 'stat'; Alias: 'number'),
-    (Name: 'magazine'; Alias: 'editorial'),
-    (Name: 'product'; Alias: 'feature'),
-    (Name: 'event'; Alias: 'poster'),
-    (Name: 'social'; Alias: 'tip'),
-    (Name: 'profile'; Alias: 'person'),
-    (Name: 'terminal'; Alias: 'console'),
-    (Name: 'code'; Alias: 'snippet'),
-    (Name: 'newsletter'; Alias: 'mail'),
-    (Name: 'changelog'; Alias: 'release'),
-    (Name: 'checklist'; Alias: 'todo'),
-    (Name: 'podcast'; Alias: 'wave'),
-    (Name: 'promo'; Alias: 'sale'),
-    (Name: 'pricing'; Alias: 'plan'),
-    (Name: 'steps'; Alias: 'timeline'),
-    (Name: 'note'; Alias: 'sticky'),
-    (Name: 'tweet'; Alias: 'xpost'),
-    (Name: 'art'; Alias: 'abstract'),
-    (Name: 'split'; Alias: 'duo'),
-    (Name: 'emblem'; Alias: 'badge'),
-    (Name: 'video'; Alias: 'thumb'),
-    (Name: 'launch'; Alias: 'release-hero'),
-    (Name: 'glass'; Alias: 'frost'),
-    (Name: 'banner'; Alias: 'strip'),
-    (Name: 'end'; Alias: 'thanks')
+  StyleCount = 69;
+  Styles: array [0 .. StyleCount - 1] of TImStyleRec = (
+    (Name: 'hero'; Alias: 'gradient'; Category: 'text'; Fields: 'tag,title,subtitle,number,author,footer'),
+    (Name: 'blog'; Alias: 'cover,og'; Category: 'photo'; Fields: 'tag,title,subtitle,body,image,author,footer'),
+    (Name: 'minimal'; Alias: 'light,clean'; Category: 'text'; Fields: 'tag,title,subtitle,body,author,footer'),
+    (Name: 'quote'; Alias: 'quote-card'; Category: 'text'; Fields: 'tag,quote,title,author,date'),
+    (Name: 'stat'; Alias: 'number'; Category: 'text'; Fields: 'tag,number,title,subtitle,author,footer'),
+    (Name: 'magazine'; Alias: 'editorial'; Category: 'text'; Fields: 'tag,title,subtitle,body,date,number,footer'),
+    (Name: 'product'; Alias: 'feature'; Category: 'photo'; Fields: 'tag,title,subtitle,number,image,footer'),
+    (Name: 'event'; Alias: 'poster'; Category: 'photo'; Fields: 'tag,title,subtitle,date,author,footer,image'),
+    (Name: 'social'; Alias: 'tip'; Category: 'text'; Fields: 'tag,title,body,author'),
+    (Name: 'profile'; Alias: 'person'; Category: 'photo'; Fields: 'title,subtitle,body,avatar,author,footer'),
+    (Name: 'terminal'; Alias: 'console'; Category: 'text'; Fields: 'title,body,tag,footer'),
+    (Name: 'code'; Alias: 'snippet'; Category: 'text'; Fields: 'title,body,tag,footer'),
+    (Name: 'newsletter'; Alias: 'mail'; Category: 'text'; Fields: 'tag,title,subtitle,body,date,author,footer'),
+    (Name: 'changelog'; Alias: 'release'; Category: 'text'; Fields: 'tag,title,subtitle,body,date,number'),
+    (Name: 'checklist'; Alias: 'todo'; Category: 'text'; Fields: 'tag,title,body,footer'),
+    (Name: 'podcast'; Alias: 'wave'; Category: 'text'; Fields: 'tag,title,subtitle,author,number'),
+    (Name: 'promo'; Alias: 'sale'; Category: 'text'; Fields: 'tag,title,number,subtitle,footer'),
+    (Name: 'pricing'; Alias: 'plan'; Category: 'text'; Fields: 'tag,title,number,body,footer'),
+    (Name: 'steps'; Alias: 'timeline'; Category: 'text'; Fields: 'tag,title,body,footer'),
+    (Name: 'note'; Alias: 'sticky'; Category: 'text'; Fields: 'tag,title,body,author'),
+    (Name: 'tweet'; Alias: 'xpost'; Category: 'text'; Fields: 'title,body,author,date,avatar'),
+    (Name: 'art'; Alias: 'abstract'; Category: 'text'; Fields: 'title,subtitle,tag,author'),
+    (Name: 'split'; Alias: 'duo'; Category: 'photo'; Fields: 'tag,title,subtitle,body,image,footer'),
+    (Name: 'emblem'; Alias: 'badge'; Category: 'text'; Fields: 'tag,title,subtitle,number,footer'),
+    (Name: 'video'; Alias: 'thumb'; Category: 'photo'; Fields: 'title,subtitle,image,author,footer'),
+    (Name: 'launch'; Alias: 'release-hero'; Category: 'photo'; Fields: 'tag,title,subtitle,body,image,footer'),
+    (Name: 'glass'; Alias: 'frost'; Category: 'photo'; Fields: 'tag,title,subtitle,image,footer'),
+    (Name: 'banner'; Alias: 'strip'; Category: 'photo'; Fields: 'tag,title,subtitle,image,footer'),
+    (Name: 'end'; Alias: 'thanks'; Category: 'text'; Fields: 'title,subtitle,author,footer'),
+    { ---- typographic / pure-text additions ---- }
+    (Name: 'editorial'; Alias: 'paper'; Category: 'text'; Fields: 'tag,title,subtitle,body,date,author,footer'),
+    (Name: 'manifesto'; Alias: 'declaration'; Category: 'text'; Fields: 'tag,title,subtitle,body,footer'),
+    (Name: 'spotlight'; Alias: 'focus'; Category: 'text'; Fields: 'tag,title,subtitle,footer'),
+    (Name: 'type-wall'; Alias: 'typewall,ghost'; Category: 'text'; Fields: 'tag,title,subtitle,author'),
+    (Name: 'metric'; Alias: 'kpi'; Category: 'text'; Fields: 'tag,number,title,subtitle,body,footer'),
+    (Name: 'agenda'; Alias: 'list'; Category: 'text'; Fields: 'tag,title,body,footer'),
+    (Name: 'testimonial'; Alias: 'review'; Category: 'text'; Fields: 'tag,quote,body,title,author,date,avatar'),
+    (Name: 'coupon'; Alias: 'voucher'; Category: 'text'; Fields: 'tag,title,subtitle,number,footer'),
+    (Name: 'announce'; Alias: 'notice'; Category: 'text'; Fields: 'tag,title,subtitle,body,footer'),
+    (Name: 'gradient-quote'; Alias: 'aura'; Category: 'text'; Fields: 'quote,title,author,tag'),
+    (Name: 'mono'; Alias: 'brutal'; Category: 'text'; Fields: 'tag,title,subtitle,number,footer'),
+    (Name: 'sticker'; Alias: 'label'; Category: 'text'; Fields: 'tag,title,subtitle,author'),
+    (Name: 'summary'; Alias: 'recap'; Category: 'text'; Fields: 'tag,title,body,footer'),
+    (Name: 'timeline'; Alias: 'roadmap'; Category: 'text'; Fields: 'tag,title,body,footer'),
+    { ---- photo-over-text additions ---- }
+    (Name: 'photo-hero'; Alias: 'image-hero,cover-photo'; Category: 'photo'; Fields: 'tag,title,subtitle,image,author,footer'),
+    (Name: 'photo-center'; Alias: 'center-photo'; Category: 'photo'; Fields: 'tag,title,subtitle,image,footer'),
+    (Name: 'photo-top'; Alias: 'photo-top-text'; Category: 'photo'; Fields: 'tag,title,subtitle,body,image,footer'),
+    (Name: 'photo-left'; Alias: 'image-left'; Category: 'photo'; Fields: 'tag,title,subtitle,body,image,author,footer'),
+    (Name: 'photo-right'; Alias: 'image-right'; Category: 'photo'; Fields: 'tag,title,subtitle,body,image,author,footer'),
+    (Name: 'photo-story'; Alias: 'story-photo'; Category: 'photo'; Fields: 'tag,title,subtitle,image,author,footer'),
+    (Name: 'photo-card'; Alias: 'image-card'; Category: 'photo'; Fields: 'tag,title,subtitle,image,author,footer'),
+    (Name: 'photo-frame'; Alias: 'polaroid'; Category: 'photo'; Fields: 'title,subtitle,image,date,author'),
+    (Name: 'photo-tint'; Alias: 'duotone-card'; Category: 'photo'; Fields: 'tag,title,subtitle,image,footer'),
+    (Name: 'photo-band'; Alias: 'diagonal'; Category: 'photo'; Fields: 'tag,title,subtitle,image,author,footer'),
+    (Name: 'photo-split'; Alias: 'diptych'; Category: 'photo'; Fields: 'tag,title,subtitle,image,image2,number,footer'),
+    (Name: 'photo-trio'; Alias: 'triptych'; Category: 'photo'; Fields: 'tag,title,subtitle,image,image2,avatar,footer'),
+    (Name: 'photo-poster'; Alias: 'movie-poster'; Category: 'photo'; Fields: 'tag,title,subtitle,image,author,date,footer'),
+    (Name: 'photo-overlay'; Alias: 'backdrop'; Category: 'photo'; Fields: 'tag,title,subtitle,image,image2,footer'),
+    (Name: 'photo-badge'; Alias: 'avatar-card'; Category: 'photo'; Fields: 'tag,title,subtitle,avatar,image,footer'),
+    (Name: 'photo-banner'; Alias: 'photo-bar'; Category: 'photo'; Fields: 'tag,title,subtitle,image,footer'),
+    { ---- picture over picture additions ---- }
+    (Name: 'stack'; Alias: 'photo-stack'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,author,footer'),
+    (Name: 'layers'; Alias: 'double-exposure'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,footer'),
+    (Name: 'duo'; Alias: 'pair'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,footer'),
+    (Name: 'pop'; Alias: 'instant'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,author'),
+    (Name: 'window'; Alias: 'pip'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,footer'),
+    (Name: 'mirror'; Alias: 'reflect'; Category: 'layer'; Fields: 'tag,title,subtitle,image,footer'),
+    (Name: 'cutout'; Alias: 'cut-out'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,footer'),
+    (Name: 'prism'; Alias: 'spectrum'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,footer'),
+    (Name: 'collage'; Alias: 'mosaic-photo'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,avatar,footer'),
+    (Name: 'filmstrip'; Alias: 'film'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,date,footer')
   );
 
 function ImCardStyleCount: Integer;
@@ -208,6 +260,35 @@ function ImCardStyleName(Idx: Integer): string;
 begin
   if (Idx >= 0) and (Idx < Length(Styles)) then
       Result := Styles[Idx].Name
+  else
+      Result := '';
+end;
+
+function ImCardStyleCategory(Idx: Integer): string;
+begin
+  if (Idx >= 0) and (Idx < Length(Styles)) then
+      Result := Styles[Idx].Category
+  else
+      Result := '';
+end;
+
+function ImCardStyleCat(Idx: Integer): string;
+begin
+  Result := ImCardStyleCategory(Idx);
+end;
+
+function ImCardStyleDesc(Idx: Integer): string;
+begin
+  if (Idx >= 0) and (Idx < Length(Styles)) then
+      Result := Styles[Idx].Category + ' / ' + Styles[Idx].Name + ' (' + Styles[Idx].Fields + ')'
+  else
+      Result := '';
+end;
+
+function ImCardStyleFields(Idx: Integer): string;
+begin
+  if (Idx >= 0) and (Idx < Length(Styles)) then
+      Result := Styles[Idx].Fields
   else
       Result := '';
 end;
@@ -2033,6 +2114,1068 @@ begin
       Result.Accent2 := ImMix(Result.Accent1, ImRGBA(255, 255, 255, 255), 0.35);
 end;
 
+{ --------------------------------------------------------------------------- }
+{ v1.5 layout families: pure text, photo + text, picture over picture          }
+{ --------------------------------------------------------------------------- }
+
+function ImgFx(Gray, Bright, Contrast, Sat, Vignette, Blur: Single): TImImageFx;
+begin
+  Result := ImImageFxInit;
+  Result.Brightness := Bright;
+  Result.Contrast := Contrast;
+  Result.Saturation := Sat;
+  Result.Vignette := Vignette;
+  Result.Blur := Blur;
+end;
+
+procedure PaintPhoto(S: TImSurface; const Path: string; X, Y, W, H, R: Single;
+  const P: TImPalette; const Fx: TImImageFx; Blend: TImBlendMode = ibmNormal;
+  Opacity: Single = 1; Seed: Integer = 0);
+var
+  C1, C2: TImRGBA;
+  B1, B2: TImRGBA;
+begin
+  if (Path <> '') and FileExists(ImResolvePath(Path)) then
+    begin
+      if S.DrawImageEx(Path, X, Y, W, H, 'cover', R, False, Opacity, Blend, 0,
+        ImRGBA(0, 0, 0, 0), False, 0.5, 0.5, Fx) then
+          Exit;
+    end;
+  { Placeholder: a rich generated "photo" so styles look complete even
+    before the user fills the image field. }
+  if Seed mod 2 = 0 then
+    begin
+      B1 := P.Accent1; B2 := P.Accent2;
+    end
+  else
+    begin
+      B1 := P.Accent2; B2 := P.Accent1;
+    end;
+  C1 := ImWithAlpha(B1, Opacity);
+  C2 := ImWithAlpha(B2, Opacity);
+  S.RoundRect(X, Y, W, H, R, C1, C2, True, 135, 1, 0);
+  S.Ellipse(X + W * 0.74, Y + H * 0.26, Min(W, H) * 0.30, Min(W, H) * 0.30,
+    ImRGBA(255, 255, 255, 255), ImRGBA(255, 255, 255, 255), False, 0.13 * Opacity);
+  S.Ellipse(X + W * 0.20, Y + H * 0.84, Min(W, H) * 0.34, Min(W, H) * 0.34,
+    ImRGBA(0, 0, 0, 255), ImRGBA(0, 0, 0, 255), False, 0.16 * Opacity);
+  S.Stripes(X, Y + H * 0.55, W, H * 0.45, 26, 8, -32, ImRGBA(255, 255, 255, 255), 0.08 * Opacity);
+  S.Line(X + W * 0.08, Y + H * 0.86, X + W * 0.62, Y + H * 0.86,
+    ImRGBA(255, 255, 255, 255), 2, 0.25 * Opacity);
+end;
+
+function SecondImg(const F: TImCardFields): string;
+begin
+  if F.Image2 <> '' then
+      Result := F.Image2
+  else if F.Avatar <> '' then
+      Result := F.Avatar
+  else
+      Result := F.Image;
+end;
+
+procedure ScrimBottom(S: TImSurface; W, H: Single; const C: TImRGBA; StartFrac: Single = 0.38; MaxOp: Single = 0.94);
+begin
+  S.RoundRect(0, H * StartFrac, W, H * (1 - StartFrac), 0,
+    ImWithAlpha(C, 0.0), ImWithAlpha(C, MaxOp), True, 90, 1, 0);
+end;
+
+procedure ScrimLeft(S: TImSurface; W, H: Single; const C: TImRGBA; EndFrac: Single = 0.72; MaxOp: Single = 0.92);
+begin
+  S.RoundRect(0, 0, W * EndFrac, H, 0,
+    ImWithAlpha(C, MaxOp), ImWithAlpha(C, 0.0), True, 0, 1, 0);
+end;
+
+procedure ScrimTop(S: TImSurface; W, H: Single; const C: TImRGBA; EndFrac: Single = 0.45; MaxOp: Single = 0.85);
+begin
+  S.RoundRect(0, 0, W, H * EndFrac, 0,
+    ImWithAlpha(C, MaxOp), ImWithAlpha(C, 0.0), True, 90, 1, 0);
+end;
+
+function BodyItems(const Body: string): TImStringArray;
+var
+  Raw: TImStringArray;
+  I, N: Integer;
+  T: string;
+begin
+  SetLength(Result, 0);
+  Raw := ImSplit(Body, #10);
+  for I := 0 to High(Raw) do
+    begin
+      T := ImTrim(Raw[I]);
+      if T = '' then
+          Continue;
+      if ImStartsWith(T, '- ') or ImStartsWith(T, '• ') then
+          T := ImTrim(Copy(T, 3, Length(T)));
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := T;
+    end;
+end;
+
+function ItemOr(const Items: TImStringArray; Idx: Integer; const Def: string): string;
+begin
+  if (Idx >= 0) and (Idx <= High(Items)) then
+      Result := Items[Idx]
+  else
+      Result := Def;
+end;
+
+procedure FootBar(S: TImSurface; const F: TImCardFields; X, Y, W: Single; Size: Single;
+  const C, LineC: TImRGBA);
+begin
+  if (F.Author = '') and (F.Footer = '') then
+      Exit;
+  S.Line(X, Y, X + W, Y, LineC, 1.2, 1);
+  if F.Author <> '' then
+      S.Text(F.Author, X, Y + Size * 0.55, Size, C, 1, 0);
+  if F.Footer <> '' then
+      S.Text(F.Footer, X + W, Y + Size * 0.55, Size, C, 0.82, 2);
+end;
+
+{ --------------------------------------------------------------------------- }
+{ pure-text family                                                             }
+{ --------------------------------------------------------------------------- }
+procedure StyleTypoLayout(S: TImSurface; const F: TImCardFields; const P: TImPalette; Kind: Integer);
+var
+  W, H, M, U, SZ, Y, N, Cols: Single;
+  Txt, Sub, Acc, Bg, Wht: TImRGBA;
+  I: Integer;
+  Items: TImStringArray;
+  T, W1: string;
+  R, X, CW, CH, CellW, RowY, CX: Single;
+  Lines: TImStringArray;
+begin
+  W := S.W;
+  H := S.H;
+  U := ScaledU(S);
+  M := W * 0.065;
+  Txt := P.TextC;
+  Sub := P.SubC;
+  Acc := P.Accent1;
+  Bg := P.Bg1;
+  case Kind of
+    0: { editorial }
+      begin
+        S.Clear(P.Bg2);
+        S.RoundRect(0, 0, W, H, 0, P.Bg2, P.Bg1, True, 90, 1, 0);
+        S.RoundRect(0, 0, W, 10 * U, 0, P.Accent1, P.Accent2, True, 0, 1, 0);
+        S.Line(M, M + 36 * U, W - M, M + 36 * U, P.TextC, 2.5, 0.9);
+        if F.Tag <> '' then
+            S.Text(UpperCase(F.Tag), M, M - 2 * U, 20 * U, P.Accent1, 1, 0);
+        if F.Date <> '' then
+            S.Text(F.Date, W - M, M - 2 * U, 20 * U, P.MutedC, 1, 2);
+        SZ := S.FitBlockSize(F.Title, W * 0.74, H * 0.34, 78 * U, 34 * U);
+        S.DrawTextBlock(F.Title, M, M + 72 * U, W * 0.74, SZ, SZ * 1.12, P.TextC, 0, 1, False, 0.25);
+        Y := M + 72 * U + Length(S.WrapLines(F.Title, SZ, W * 0.74)) * SZ * 1.12 + 22 * U;
+        S.RoundRect(M, Y, 120 * U, 6 * U, 3 * U, P.Accent1, P.Accent2, True, 0, 1, 0);
+        Y := Y + 28 * U;
+        if F.Subtitle <> '' then
+          begin
+            S.DrawTextBlock(F.Subtitle, M, Y, W * 0.52, 28 * U, 40 * U, P.SubC, 0, 1, False, 0.25);
+            Y := Y + 44 * U;
+          end;
+        if F.Body <> '' then
+            S.DrawTextBlock(F.Body, M, Y, W * 0.54, 21 * U, 33 * U, P.MutedC, 0, 0.95, False, 0.25);
+        if F.Number <> '' then
+            S.Text(F.Number, W - M, H * 0.30, 150 * U, ImWithAlpha(P.Accent1, 0.90), 1, 2);
+        FootBar(S, F, M, H - M - 26 * U, W - M * 2, 18 * U, P.SubC, ImWithAlpha(P.TextC, 0.25));
+      end;
+    1: { manifesto }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 145, 1, 0);
+        S.RoundRect(0, 0, W * 0.04, H, 0, P.Accent1, P.Accent2, True, 90, 1, 0);
+        S.RoundRect(W * 0.96, 0, W * 0.04, H, 0, P.Accent2, P.Accent1, True, 90, 0.6, 0);
+        if F.Tag <> '' then
+            Pill(S, W * 0.5, M * 0.8, F.Tag, 22 * U, P.Accent1, P.Bg1, 1, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.72, H * 0.42, 86 * U, 38 * U);
+        Lines := S.WrapLines(F.Title, SZ, W * 0.72);
+        Y := (H - Length(Lines) * SZ * 1.16) * 0.5 - 26 * U;
+        S.DrawTextBlock(F.Title, W * 0.5, Y, W * 0.72, SZ, SZ * 1.16, P.TextC, 1, 1, True, 0.35);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, W * 0.5, Y + Length(Lines) * SZ * 1.16 + 26 * U,
+              W * 0.62, 26 * U, 38 * U, P.SubC, 1, 1);
+        if F.Body <> '' then
+            S.DrawTextBlock(F.Body, W * 0.5, H - M - 110 * U, W * 0.66, 20 * U, 31 * U, P.MutedC, 1, 0.92);
+        FootBar(S, F, M + 40 * U, H - M - 20 * U, W - M * 2 - 80 * U, 18 * U, P.SubC, ImWithAlpha(P.TextC, 0.25));
+      end;
+    2: { spotlight }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg2, P.Bg1, True, 160, 1, 0);
+        S.Ellipse(W * 0.5, H * 0.36, W * 0.30, W * 0.30, ImWithAlpha(P.Accent1, 0.28),
+          ImWithAlpha(P.Accent2, 0.18), True, 0.85);
+        S.Rings(W * 0.5, H * 0.38, W * 0.17, W * 0.07, 5, ImWithAlpha(P.TextC, 0.18), 1.6, 1);
+        Y := H * 0.16;
+        if F.Tag <> '' then
+            Pill(S, W * 0.5, Y, F.Tag, 20 * U, ImWithAlpha(P.Accent1, 0.9), ImRGBA(255, 255, 255, 255), 1, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.70, H * 0.34, 86 * U, 38 * U);
+        S.DrawTextBlock(F.Title, W * 0.5, H * 0.34, W * 0.70, SZ, SZ * 1.12, ImRGBA(255, 255, 255, 255), 1, 1, True, 0.4);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, W * 0.5, H * 0.70, W * 0.62, 27 * U, 39 * U, P.SubC, 1, 1);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W * 0.5, H - M - 18 * U, 20 * U, P.MutedC, 1, 1);
+      end;
+    3: { type-wall }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 120, 1, 0);
+        T := UpperCase(F.Tag);
+        if T = '' then
+            T := 'IMLANG';
+        SZ := H * 0.42;
+        for I := 0 to 2 do
+            S.Text(T + ' ' + T + ' ' + T, W * 0.5, H * 0.06 + I * H * 0.24, SZ,
+              ImWithAlpha(P.TextC, 0.08), 1, 1);
+        S.RoundRect(M, H * 0.44, 16 * U, H * 0.30, 8 * U, P.Accent1, P.Accent2, True, 90, 1, 0);
+        SZ := S.FitBlockSize(F.Title, W * 0.66, H * 0.38, 90 * U, 40 * U);
+        S.DrawTextBlock(F.Title, M + 44 * U, H * 0.40, W * 0.66, SZ, SZ * 1.12,
+          ImRGBA(255, 255, 255, 255), 0, 1, True, 0.42);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, M + 44 * U, H * 0.75, W * 0.56, 25 * U, 36 * U, P.SubC, 0, 1);
+        if F.Author <> '' then
+            S.Text(F.Author, W - M, H - M - 18 * U, 19 * U, P.MutedC, 1, 2);
+      end;
+    4: { metric }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 135, 1, 0);
+        S.Grid(0, 0, W, H, 46 * U, ImWithAlpha(P.TextC, 1), 1, 0.035);
+        if F.Tag <> '' then
+            Pill(S, M, M, F.Tag, 20 * U, P.Accent1, P.Bg1, 0, R, CH);
+        SZ := 170 * U;
+        T := F.Number;
+        if T = '' then
+            T := '42%';
+        S.FitBlockSize(T, W * 0.5, H * 0.48, SZ, 60 * U);
+        SZ := S.FitBlockSize(T, W * 0.5, H * 0.44, 170 * U, 60 * U);
+        S.Text(T, M, H * 0.28, SZ, P.Accent1, 1, 0, True, 0.35, 2 * U, 4 * U);
+        S.RoundRect(M, H * 0.68, W * 0.38, 12 * U, 6 * U, ImWithAlpha(P.TextC, 0.14), ImWithAlpha(P.TextC, 0.14), False, 0, 1, 0);
+        S.RoundRect(M, H * 0.68, W * 0.26, 12 * U, 6 * U, P.Accent1, P.Accent2, True, 0, 1, 0);
+        S.DrawTextBlock(F.Title, W * 0.56, H * 0.28, W * 0.37, 46 * U, 58 * U, P.TextC, 0, 1, True, 0.3);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, W * 0.56, H * 0.47, W * 0.37, 22 * U, 33 * U, P.SubC, 0, 1);
+        if F.Body <> '' then
+            S.DrawTextBlock(F.Body, M, H * 0.78, W * 0.54, 18 * U, 28 * U, P.MutedC, 0, 0.9);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H - M - 14 * U, 18 * U, P.MutedC, 1, 2);
+      end;
+    5: { agenda }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 150, 1, 0);
+        if F.Tag <> '' then
+            S.Text(UpperCase(F.Tag), M, M, 20 * U, P.Accent1, 1, 0);
+        SZ := S.FitBlockSize(F.Title, W * 0.64, H * 0.23, 62 * U, 32 * U);
+        S.DrawTextBlock(F.Title, M, M + 34 * U, W * 0.64, SZ, SZ * 1.14, P.TextC, 0, 1, True, 0.3);
+        Items := BodyItems(F.Body);
+        if Length(Items) = 0 then
+          begin
+            SetLength(Items, 4);
+            Items[0] := 'Discover the language';
+            Items[1] := 'Design with styles';
+            Items[2] := 'Blend and filter images';
+            Items[3] := 'Export & automate';
+          end;
+        S.RoundRect(W * 0.72, M + 20 * U, 3 * U, H - M * 2 - 40 * U, 1.5 * U,
+          ImWithAlpha(P.Accent1, 0.9), ImWithAlpha(P.Accent2, 0.2), True, 90, 1, 0);
+        Y := M + 34 * U + Length(S.WrapLines(F.Title, SZ, W * 0.64)) * SZ * 1.14 + 34 * U;
+        N := Min(Length(Items), 5);
+        for I := 0 to Round(N) - 1 do
+          begin
+            CellW := Min(44 * U, (H - Y - M) / Max(1, N) * 0.62);
+            S.Ellipse(M + CellW * 0.5, Y + 18 * U, CellW * 0.5, CellW * 0.5,
+              P.Accent1, P.Accent2, True, 1);
+            S.Text(Format('%.2d', [I + 1]), M + CellW * 0.5, Y + 18 * U - 10 * U, 17 * U, P.Bg1, 1, 1);
+            S.Text(Items[I], M + CellW + 16 * U, Y + 5 * U, 22 * U, P.SubC, 1, 0);
+            Y := Y + CellW * 0.5 + 26 * U + 16 * U;
+            if Y > H - M - 30 * U then
+                Break;
+          end;
+        if F.Footer <> '' then
+            S.Text(F.Footer, M, H - M - 18 * U, 18 * U, P.MutedC, 1, 0);
+      end;
+    6: { testimonial }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg2, P.Bg1, True, 90, 1, 0);
+        S.Text(#$E2#$80#$9C, M - 10 * U, M - 24 * U, 190 * U, ImWithAlpha(P.Accent1, 0.85), 1, 0);
+        T := F.Quote;
+        if T = '' then
+            T := F.Body;
+        if T = '' then
+            T := F.Title;
+        SZ := S.FitBlockSize(T, W * 0.72, H * 0.40, 44 * U, 24 * U);
+        S.DrawTextBlock(T, M + 12 * U, H * 0.27, W * 0.72, SZ, SZ * 1.36, P.TextC, 0, 1, False, 0.3);
+        Y := H - M - 92 * U;
+        if F.Avatar <> '' then
+            PaintPhoto(S, F.Avatar, M, Y, 68 * U, 68 * U, 34 * U, P, ImgFx(0, 0, 0, 0, 0, 0), ibmNormal, 1, 1)
+        else
+          begin
+            S.Ellipse(M + 34 * U, Y + 34 * U, 34 * U, 34 * U, P.Accent1, P.Accent2, True, 1);
+            S.Text(Copy(F.Author, 1, 1), M + 34 * U, Y + 16 * U, 30 * U, P.Bg1, 1, 1);
+          end;
+        if F.Author <> '' then
+            S.Text(F.Author, M + 86 * U, Y + 10 * U, 24 * U, P.TextC, 1, 0);
+        if F.Date <> '' then
+            S.Text(F.Date, M + 86 * U, Y + 44 * U, 18 * U, P.MutedC, 1, 0);
+        if F.Tag <> '' then
+            Pill(S, W - M, Y + 16 * U, F.Tag, 19 * U, P.Accent1, P.Bg1, 2, R, CH);
+      end;
+    7: { coupon }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 135, 1, 0);
+        S.RoundRect(M, M, W - M * 2, H - M * 2, 32 * U, ImWithAlpha(P.CardC, 0.96),
+          ImWithAlpha(P.CardC, 0.96), False, 0, 1, 0);
+        X := M;
+        S.RoundRect(X, M + 26 * U, W * 0.30, H - M * 2 - 52 * U, 26 * U, P.Accent1, P.Accent2, True, 135, 1, 0);
+        T := F.Number;
+        if T = '' then T := '50%';
+        SZ := S.FitBlockSize(T, W * 0.24, H * 0.24, 82 * U, 40 * U);
+        S.Text(T, M + W * 0.15, H * 0.34, SZ, Wht, 1, 1, True, 0.4);
+        if F.Tag <> '' then
+            S.Text(UpperCase(F.Tag), M + W * 0.15, H * 0.62, 18 * U, ImWithAlpha(Wht, 0.9), 1, 1);
+        CX := M + W * 0.30;
+        I := 0;
+        while I * 26 * U < H - M * 2 + 10 * U do
+          begin
+            S.Ellipse(CX, M + I * 28 * U + 14 * U, 8 * U, 8 * U, P.Bg1, P.Bg1, False, 1);
+            Inc(I);
+          end;
+        SZ := S.FitBlockSize(F.Title, W * 0.44, H * 0.26, 52 * U, 26 * U);
+        S.DrawTextBlock(F.Title, CX + 40 * U, M + 58 * U, W * 0.44, SZ, SZ * 1.12, P.TextC, 0, 1, True, 0.25);
+        Y := M + 58 * U + Length(S.WrapLines(F.Title, SZ, W * 0.44)) * SZ * 1.12 + 18 * U;
+        if F.Subtitle <> '' then
+          begin
+            S.DrawTextBlock(F.Subtitle, CX + 40 * U, Y, W * 0.44, 22 * U, 33 * U, P.SubC, 0, 1);
+            Y := Y + 52 * U;
+          end;
+        if F.Footer <> '' then
+          begin
+            S.RoundRect(CX + 40 * U, H - M - 66 * U, W * 0.34, 40 * U, 20 * U, P.Accent1, P.Accent2, True, 0, 1, 0);
+            S.Text(F.Footer, CX + 40 * U + W * 0.17, H - M - 57 * U, 18 * U, Wht, 1, 1);
+          end;
+      end;
+    8: { announce }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 135, 1, 0);
+        S.Ellipse(W * 0.92, H * 0.12, W * 0.20, W * 0.20, ImWithAlpha(P.Accent1, 0.35),
+          ImWithAlpha(P.Accent2, 0.15), True, 1);
+        S.Ellipse(W * 0.06, H * 0.92, W * 0.18, W * 0.18, ImWithAlpha(P.Accent2, 0.25),
+          ImWithAlpha(P.Accent1, 0.08), True, 1);
+        if F.Tag <> '' then
+            Pill(S, W * 0.5, M, F.Tag, 21 * U, P.Accent1, P.Bg1, 1, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.72, H * 0.30, 76 * U, 34 * U);
+        S.DrawTextBlock(F.Title, W * 0.5, H * 0.28, W * 0.72, SZ, SZ * 1.12, P.TextC, 1, 1, True, 0.35);
+        S.RoundRect(W * 0.5 - W * 0.09, H * 0.58, W * 0.18, 8 * U, 4 * U, P.Accent1, P.Accent2, True, 0, 1, 0);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, W * 0.5, H * 0.63, W * 0.62, 26 * U, 38 * U, P.SubC, 1, 1);
+        if F.Body <> '' then
+            S.DrawTextBlock(F.Body, W * 0.5, H * 0.76, W * 0.56, 18 * U, 28 * U, P.MutedC, 1, 0.9);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W * 0.5, H - M - 14 * U, 18 * U, P.Accent1, 1, 1);
+      end;
+    9: { gradient-quote }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg2, P.Bg1, True, 160, 1, 0);
+        S.Ellipse(W * 0.16, H * 0.20, W * 0.28, W * 0.28, ImWithAlpha(P.Accent1, 0.55),
+          ImWithAlpha(P.Accent2, 0.0), True, 1);
+        S.Ellipse(W * 0.86, H * 0.82, W * 0.34, W * 0.34, ImWithAlpha(P.Accent2, 0.50),
+          ImWithAlpha(P.Accent1, 0.0), True, 1);
+        S.Ellipse(W * 0.60, H * 0.16, W * 0.16, W * 0.16, ImWithAlpha(P.Accent2, 0.35),
+          ImWithAlpha(P.Accent2, 0.0), True, 1);
+        T := F.Quote;
+        if T = '' then
+            T := F.Body;
+        if T = '' then
+            T := F.Title;
+        if T = '' then
+            T := 'Design is intelligence made visible.';
+        SZ := S.FitBlockSize(T, W * 0.68, H * 0.40, 62 * U, 30 * U);
+        S.DrawTextBlock(T, W * 0.5, H * 0.26, W * 0.68, SZ, SZ * 1.24,
+          ImRGBA(255, 255, 255, 255), 1, 1, True, 0.5);
+        S.RoundRect(W * 0.5 - 36 * U, H * 0.68, 72 * U, 6 * U, 3 * U, P.Accent1, P.Accent2, True, 0, 1, 0);
+        if F.Author <> '' then
+            S.Text(F.Author, W * 0.5, H * 0.73, 23 * U, P.TextC, 1, 1);
+        if F.Tag <> '' then
+            S.Text(UpperCase(F.Tag), W * 0.5, H * 0.80, 17 * U, P.SubC, 0.85, 1);
+      end;
+    10: { mono }
+      begin
+        S.Clear(ImRGBA(10, 10, 10, 255));
+        S.Grid(0, 0, W, H, 40 * U, ImRGBA(255, 255, 255, 255), 1, 0.07);
+        S.RoundRect(0, 0, W, H, 0, ImRGBA(255, 255, 255, 255), ImRGBA(255, 255, 255, 255), False, 0, 0.02, 0);
+        T := F.Number;
+        if T = '' then
+            T := '01';
+        S.Text(T, W * 0.94, H * 0.10, 250 * U, ImWithAlpha(ImRGBA(255, 255, 255, 255), 0.10), 1, 2);
+        S.RoundRect(M, M, W * 0.24, 44 * U, 0, ImRGBA(255, 255, 255, 255), ImRGBA(255, 255, 255, 255), False, 0, 1, 0);
+        if F.Tag <> '' then
+            S.Text(UpperCase(F.Tag), M + 14 * U, M + 10 * U, 19 * U, ImRGBA(10, 10, 10, 255), 1, 0);
+        SZ := S.FitBlockSize(F.Title, W * 0.72, H * 0.40, 82 * U, 36 * U);
+        S.DrawTextBlock(F.Title, M, H * 0.30, W * 0.72, SZ, SZ * 1.10,
+          ImRGBA(255, 255, 255, 255), 0, 1, False, 0.4);
+        S.Line(M, H * 0.76, W - M, H * 0.76, ImRGBA(255, 255, 255, 255), 2, 0.9);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, M, H * 0.79, W * 0.58, 22 * U, 32 * U, ImRGBA(212, 212, 212, 255), 0, 1);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H - M - 14 * U, 18 * U, ImRGBA(163, 163, 163, 255), 1, 2);
+      end;
+    11: { sticker }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Accent1, P.Accent2, True, 135, 1, 0);
+        S.Stripes(0, 0, W, H, 44, 12, -30, ImRGBA(255, 255, 255, 255), 0.10);
+        S.RoundRect(W * 0.13, H * 0.16, W * 0.74, H * 0.68, 44 * U, ImRGBA(255, 255, 255, 255),
+          ImRGBA(250, 250, 250, 255), False, 0, 1, -4);
+        S.Ellipse(W * 0.20, H * 0.24, 26 * U, 26 * U, P.Accent1, P.Accent1, False, 1);
+        S.Star(W * 0.84, H * 0.80, 30 * U, 13 * U, 5, -12, P.Accent2, 0.9);
+        SZ := S.FitBlockSize(F.Title, W * 0.58, H * 0.30, 78 * U, 34 * U);
+        S.DrawTextBlock(F.Title, W * 0.5, H * 0.36, W * 0.58, SZ, SZ * 1.08, P.Bg1, 1, 1, False, 0.2);
+        if F.Tag <> '' then
+            Pill(S, W * 0.5, H * 0.25, UpperCase(F.Tag), 19 * U, P.Accent1, ImRGBA(255, 255, 255, 255), 1, R, CH);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, W * 0.5, H * 0.66, W * 0.56, 22 * U, 32 * U, P.SubC, 1, 1);
+        if F.Author <> '' then
+            S.Text(F.Author, W * 0.5, H * 0.88, 18 * U, ImRGBA(255, 255, 255, 255), 1, 1);
+      end;
+    12: { summary }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 135, 1, 0);
+        if F.Tag <> '' then
+            S.Text(UpperCase(F.Tag), M, M, 19 * U, P.Accent1, 1, 0);
+        SZ := S.FitBlockSize(F.Title, W * 0.68, H * 0.20, 58 * U, 30 * U);
+        S.DrawTextBlock(F.Title, M, M + 30 * U, W * 0.68, SZ, SZ * 1.12, P.TextC, 0, 1, True, 0.3);
+        Items := BodyItems(F.Body);
+        if Length(Items) = 0 then
+          begin
+            SetLength(Items, 3);
+            Items[0] := 'Read the language';
+            Items[1] := 'Compose styles';
+            Items[2] := 'Ship the image';
+          end;
+        N := Min(3, Length(Items));
+        CellW := (W - M * 2 - 18 * U * (N - 1)) / N;
+        RowY := H * 0.46;
+        CH := H - RowY - M;
+        for I := 0 to Round(N) - 1 do
+          begin
+            X := M + I * (CellW + 18 * U);
+            S.RoundRect(X, RowY + 10 * U, CellW, CH, 22 * U, ImRGBA(0, 0, 0, 255),
+              ImRGBA(0, 0, 0, 255), False, 0, 0.25, 0);
+            S.RoundRect(X, RowY, CellW, CH, 22 * U, P.CardC, P.CardC, False, 0, 1, 0);
+            S.RoundRect(X + 20 * U, RowY + 20 * U, CellW - 40 * U, 6 * U, 3 * U,
+              P.Accent1, P.Accent2, True, 0, 1, 0);
+            S.Text(Format('%.2d', [I + 1]), X + 20 * U, RowY + 42 * U, 34 * U, P.Accent1, 1, 0);
+            S.DrawTextBlock(Items[I], X + 20 * U, RowY + 96 * U, CellW - 40 * U, 21 * U, 31 * U, P.SubC, 0, 1);
+            S.RoundRect(X + 52 * U, RowY + CH - 16 * U, 54 * U, 6 * U, 3 * U, P.Accent1, P.Accent2, True, 0, 1, 0);
+          end;
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H - 30 * U, 17 * U, P.MutedC, 1, 2);
+      end;
+    13: { timeline }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 120, 1, 0);
+        if F.Tag <> '' then
+            Pill(S, M, M, F.Tag, 19 * U, P.Accent1, P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.70, H * 0.22, 60 * U, 30 * U);
+        S.DrawTextBlock(F.Title, M, M + 44 * U, W * 0.70, SZ, SZ * 1.12, P.TextC, 0, 1, True, 0.3);
+        Items := BodyItems(F.Body);
+        if Length(Items) = 0 then
+          begin
+            SetLength(Items, 4);
+            Items[0] := '2023 - idea';
+            Items[1] := '2024 - prototype';
+            Items[2] := '2025 - open source';
+            Items[3] := '2026 - studio';
+          end;
+        N := Min(4, Length(Items));
+        X := M + 40 * U;
+        RowY := H * 0.38;
+        CH := (H - RowY - M) / N;
+        S.Line(X, RowY, X, RowY + N * CH - CH * 0.4, ImWithAlpha(P.Accent1, 0.85), 3, 1);
+        for I := 0 to Round(N) - 1 do
+          begin
+            Y := RowY + I * CH + 12 * U;
+            S.Ellipse(X, Y, 13 * U, 13 * U, P.Accent1, P.Accent2, True, 1);
+            S.Ellipse(X, Y, 5 * U, 5 * U, P.Bg1, P.Bg1, False, 1);
+            S.Text(Items[I], X + 28 * U, Y - 12 * U, 23 * U, P.SubC, 1, 0);
+          end;
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H - M - 14 * U, 18 * U, P.MutedC, 1, 2);
+      end;
+  end;
+end;
+
+{ --------------------------------------------------------------------------- }
+{ photo + text family                                                          }
+{ --------------------------------------------------------------------------- }
+procedure StylePhotoLayout(S: TImSurface; const F: TImCardFields; const P: TImPalette; Kind: Integer);
+var
+  W, H, M, U, SZ, Y, PW, PH, X, IW, IH, IX, IY, CW, CH: Single;
+  Wht, Bg: TImRGBA;
+  Fx: TImImageFx;
+  ImgPath, Img2, T: string;
+  R: Single;
+begin
+  W := S.W;
+  H := S.H;
+  U := ScaledU(S);
+  M := W * 0.06;
+  Wht := ImRGBA(255, 255, 255, 255);
+  Bg := P.Bg1;
+  Fx := ImgFx(0, 0, 0.04, 0, 0, 0);
+  ImgPath := F.Image;
+  Img2 := SecondImg(F);
+  case Kind of
+    0: { photo-hero }
+      begin
+        PaintPhoto(S, ImgPath, 0, 0, W, H, 0, P, ImgFx(0, 0, 0.05, 0.05, 0, 0), ibmNormal, 1, 0);
+        ScrimBottom(S, W, H, P.Bg1, 0.30, 0.95);
+        ScrimTop(S, W, H, P.Bg1, 0.34, 0.55);
+        S.RoundRect(0, 0, W, 8 * U, 0, P.Accent1, P.Accent2, True, 0, 1, 0);
+        if F.Tag <> '' then
+            Pill(S, M, M, F.Tag, 21 * U, P.Accent1, P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.64, H * 0.34, 84 * U, 38 * U);
+        Y := H - M - 34 * U - SZ * 0.30;
+        if F.Subtitle <> '' then
+          begin
+            S.DrawTextBlock(F.Subtitle, M, H - M - 74 * U, W * 0.54, 25 * U, 36 * U, ImRGBA(255, 255, 255, 230), 0, 1);
+            Y := H - M - 118 * U - Length(S.WrapLines(F.Title, SZ, W * 0.64)) * SZ * 1.12;
+          end
+        else
+            Y := H - M - 70 * U - Length(S.WrapLines(F.Title, SZ, W * 0.64)) * SZ * 1.12;
+        if Y < M + 90 * U then Y := M + 90 * U;
+        S.DrawTextBlock(F.Title, M, Y, W * 0.64, SZ, SZ * 1.12, Wht, 0, 1, True, 0.5);
+        FootBar(S, F, M, H - M - 22 * U, W - M * 2, 18 * U, ImRGBA(255, 255, 255, 220), ImRGBA(255, 255, 255, 80));
+      end;
+    1: { photo-center }
+      begin
+        PaintPhoto(S, ImgPath, 0, 0, W, H, 0, P, ImgFx(0, 0, 0.08, 0, 0.25, 1.5), ibmNormal, 1, 1);
+        S.RoundRect(0, 0, W, H, 0, ImWithAlpha(P.Bg1, 0.42), ImWithAlpha(P.Bg1, 0.42), False, 0, 1, 0);
+        PW := W * 0.66;
+        PH := H * 0.60;
+        IX := (W - PW) * 0.5;
+        IY := (H - PH) * 0.5;
+        S.RoundRect(IX, IY + 12 * U, PW, PH, 30 * U, ImRGBA(0, 0, 0, 255), ImRGBA(0, 0, 0, 255), False, 0, 0.32, 0);
+        S.RoundRect(IX, IY, PW, PH, 30 * U, ImWithAlpha(P.CardC, 0.80), ImWithAlpha(P.CardC, 0.68), True, 135, 1, 0);
+        S.StrokeRoundRect(IX, IY, PW, PH, 30 * U, ImWithAlpha(Wht, 0.55), 1.6, 1, 0);
+        Y := IY + 34 * U;
+        if F.Tag <> '' then
+          begin
+            Pill(S, W * 0.5, Y, F.Tag, 18 * U, P.Accent1, P.Bg1, 1, R, CH);
+            Y := Y + 50 * U;
+          end;
+        SZ := S.FitBlockSize(F.Title, PW * 0.82, PH * 0.36, 60 * U, 28 * U);
+        S.DrawTextBlock(F.Title, W * 0.5, Y, PW * 0.82, SZ, SZ * 1.12, Wht, 1, 1, True, 0.35);
+        if F.Subtitle <> '' then
+          begin
+            Y := Y + Length(S.WrapLines(F.Title, SZ, PW * 0.82)) * SZ * 1.12 + 16 * U;
+            S.DrawTextBlock(F.Subtitle, W * 0.5, Y, PW * 0.74, 22 * U, 32 * U, ImRGBA(255, 255, 255, 220), 1, 1);
+          end;
+        if F.Footer <> '' then
+            S.Text(F.Footer, W * 0.5, IY + PH - 44 * U, 17 * U, ImWithAlpha(Wht, 0.85), 1, 1);
+      end;
+    2: { photo-top }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 135, 1, 0);
+        IH := H * 0.56;
+        PaintPhoto(S, ImgPath, 0, 0, W, IH, 0, P, ImgFx(0, 0, 0.05, 0.05, 0, 0), ibmNormal, 1, 0);
+        ScrimBottom(S, W, IH * 1.4, P.Bg1, 0.50, 0.85);
+        if F.Tag <> '' then
+            Pill(S, M, M, F.Tag, 19 * U, P.Accent1, P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.76, H * 0.24, 58 * U, 30 * U);
+        S.DrawTextBlock(F.Title, M, H * 0.60, W * 0.76, SZ, SZ * 1.12, P.TextC, 0, 1, True, 0.3);
+        Y := H * 0.60 + Length(S.WrapLines(F.Title, SZ, W * 0.76)) * SZ * 1.12 + 10 * U;
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, M, Y, W * 0.66, 22 * U, 32 * U, P.SubC, 0, 1);
+        FootBar(S, F, M, H - M - 18 * U, W - M * 2, 17 * U, P.MutedC, ImWithAlpha(P.TextC, 0.2));
+      end;
+    3, 4: { photo-left / photo-right }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 150, 1, 0);
+        IW := W * 0.46;
+        IH := H - M * 1.6;
+        if Kind = 3 then IX := M else IX := W - M - IW;
+        IY := M * 0.8;
+        if Kind = 4 then CW := IX - M - 34 * U else CW := W - M - (IX + IW) - 34 * U;
+        if Kind = 4 then X := M else X := IX + IW + 34 * U;
+        S.RoundRect(IX, IY + 12 * U, IW, IH, 26 * U, ImRGBA(0, 0, 0, 255), ImRGBA(0, 0, 0, 255), False, 0, 0.35, 0);
+        PaintPhoto(S, ImgPath, IX, IY, IW, IH, 26 * U, P, ImgFx(0, 0, 0.05, 0.05, 0.15, 0), ibmNormal, 1, 0);
+        S.RoundRect(IX, IY + IH - 92 * U, IW, 92 * U, 0, ImWithAlpha(P.Bg1, 0.0), ImWithAlpha(P.Bg1, 0.88), True, 90, 1, 0);
+        if F.Number <> '' then
+            S.Text(F.Number, IX + 22 * U, IY + IH - 72 * U, 42 * U, Wht, 1, 0, True, 0.4);
+        if F.Tag <> '' then
+            Pill(S, X, IY + 6 * U, F.Tag, 18 * U, P.Accent1, P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, CW, H * 0.34, 60 * U, 28 * U);
+        S.DrawTextBlock(F.Title, X, IY + 62 * U, CW, SZ, SZ * 1.12, P.TextC, 0, 1, True, 0.3);
+        Y := IY + 62 * U + Length(S.WrapLines(F.Title, SZ, CW)) * SZ * 1.12 + 16 * U;
+        if F.Subtitle <> '' then
+          begin
+            S.DrawTextBlock(F.Subtitle, X, Y, CW, 23 * U, 34 * U, P.SubC, 0, 1);
+            Y := Y + 42 * U;
+          end;
+        if F.Body <> '' then
+            DrawBullets(S, F.Body, X, Y + 6 * U, CW, 19 * U, 29 * U, P.MutedC, P.Accent1, 3);
+        FootBar(S, F, X, H - M * 0.8 - 26 * U, CW, 17 * U, P.MutedC, ImWithAlpha(P.TextC, 0.2));
+      end;
+    5: { photo-story (vertical friendly) }
+      begin
+        PaintPhoto(S, ImgPath, 0, 0, W, H, 0, P, ImgFx(0, 0, 0.04, 0.05, 0, 0), ibmNormal, 1, 0);
+        ScrimBottom(S, W, H, P.Bg1, 0.24, 0.96);
+        ScrimTop(S, W, H, P.Bg1, 0.28, 0.5);
+        if F.Tag <> '' then
+            Pill(S, M, M, F.Tag, 20 * U, P.Accent1, P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.80, H * 0.34, 76 * U, 34 * U);
+        Y := H - M - 132 * U - Length(S.WrapLines(F.Title, SZ, W * 0.80)) * SZ * 1.10;
+        if Y < M + 100 * U then Y := M + 100 * U;
+        S.DrawTextBlock(F.Title, M, Y, W * 0.80, SZ, SZ * 1.10, Wht, 0, 1, True, 0.5);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, M, Y + Length(S.WrapLines(F.Title, SZ, W * 0.80)) * SZ * 1.10 + 12 * U,
+              W * 0.72, 23 * U, 33 * U, ImRGBA(255, 255, 255, 230), 0, 1);
+        FootBar(S, F, M, H - M - 22 * U, W - M * 2, 17 * U, ImRGBA(255, 255, 255, 220), ImRGBA(255, 255, 255, 80));
+      end;
+    6: { photo-card }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 135, 1, 0);
+        IW := W - M * 1.6;
+        IH := H - M * 2.2;
+        IX := M * 0.8;
+        IY := M * 0.8;
+        S.RoundRect(IX, IY + 12 * U, IW, IH, 24 * U, ImRGBA(0, 0, 0, 255), ImRGBA(0, 0, 0, 255), False, 0, 0.35, 0);
+        PaintPhoto(S, ImgPath, IX, IY, IW, IH, 24 * U, P, ImgFx(0, 0, 0.05, 0.05, 0, 0), ibmNormal, 1, 0);
+        S.RoundRect(IX, IY, IW, IH, 24 * U, ImWithAlpha(Wht, 0), ImWithAlpha(Wht, 0), False, 0, 0, 0);
+        S.StrokeRoundRect(IX, IY, IW, IH, 24 * U, ImWithAlpha(Wht, 0.35), 1.5, 1, 0);
+        S.RoundRect(IX, IY + IH * 0.55, IW, IH * 0.45, 24 * U, ImWithAlpha(P.Bg1, 0.0), ImWithAlpha(P.Bg1, 0.94), True, 90, 1, 0);
+        if F.Tag <> '' then
+            Pill(S, IX + 26 * U, IY + 24 * U, F.Tag, 18 * U, P.Accent1, P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, IW - 70 * U, IH * 0.26, 54 * U, 26 * U);
+        S.DrawTextBlock(F.Title, IX + 30 * U, IY + IH - 40 * U - SZ * 2.0, IW - 70 * U, SZ, SZ * 1.10, Wht, 0, 1, True, 0.45);
+        if F.Subtitle <> '' then
+            S.Text(F.Subtitle, IX + 30 * U, IY + IH - 46 * U, 21 * U, ImRGBA(255, 255, 255, 225), 1, 0);
+        if (F.Author <> '') or (F.Footer <> '') then
+            FootBar(S, F, IX + 30 * U, IY + IH - 16 * U, IW - 60 * U, 16 * U, ImRGBA(255, 255, 255, 210), ImWithAlpha(Wht, 45));
+      end;
+    7: { photo-frame (polaroid) }
+      begin
+        S.Clear(ImRGBA(244, 241, 234, 255));
+        S.RoundRect(0, 0, W, H, 0, ImRGBA(250, 247, 240, 255), ImRGBA(236, 232, 222, 255), True, 135, 1, 0);
+        PW := W * 0.74;
+        PH := H * 0.76;
+        IX := (W - PW) * 0.5;
+        IY := (H - PH) * 0.5 - 4 * U;
+        S.RoundRect(IX + 8 * U, IY + 16 * U, PW, PH, 6 * U, ImRGBA(0, 0, 0, 255), ImRGBA(0, 0, 0, 255), False, 0, 0.28, 0);
+        S.RoundRect(IX, IY, PW, PH, 8 * U, ImRGBA(252, 252, 250, 255), ImRGBA(252, 252, 250, 255), False, 0, 1, -2);
+        PaintPhoto(S, ImgPath, IX + 22 * U, IY + 22 * U, PW - 44 * U, PH - 132 * U, 4 * U, P,
+          ImgFx(0, 0.03, 0.05, -0.05, 0.20, 0), ibmNormal, 1, 1);
+        S.RoundRect(IX + PW * 0.36, IY - 14 * U, PW * 0.28, 34 * U, 2 * U,
+          ImWithAlpha(P.Accent1, 0.75), ImWithAlpha(P.Accent2, 0.65), True, 0, 1, 3);
+        SZ := S.FitBlockSize(F.Title, PW - 64 * U, 60 * U, 34 * U, 18 * U);
+        S.DrawTextBlock(F.Title, W * 0.5, IY + PH - 92 * U, PW - 64 * U, SZ, SZ * 1.05, ImRGBA(28, 25, 23, 255), 1, 1);
+        if F.Subtitle <> '' then
+            S.Text(F.Subtitle, W * 0.5, IY + PH - 46 * U, 17 * U, ImRGBA(87, 83, 78, 255), 1, 1);
+        if F.Date <> '' then
+            S.Text(F.Date, W * 0.5, H - 38 * U, 15 * U, ImRGBA(120, 113, 108, 255), 1, 1);
+      end;
+    8: { photo-tint (duotone) }
+      begin
+        Fx := ImgFx(0.25, 0, 0.10, 0, 0.25, 0);
+        Fx.Duotone := True;
+        Fx.DuoDark := P.Bg1;
+        Fx.DuoLight := P.Accent1;
+        PaintPhoto(S, ImgPath, 0, 0, W, H, 0, P, Fx, ibmNormal, 1, 0);
+        S.RoundRect(0, 0, W, H, 0, ImWithAlpha(P.Accent2, 0.45), ImWithAlpha(P.Bg1, 0.70), True, 145, 1, 0);
+        S.Ellipse(W * 0.18, H * 0.20, W * 0.08, W * 0.08, ImWithAlpha(Wht, 0.2), ImWithAlpha(Wht, 0.2), False, 1);
+        S.Ellipse(W * 0.18, H * 0.20, W * 0.17, W * 0.17, ImWithAlpha(P.Accent2, 0.0), ImWithAlpha(P.Accent2, 0.0), False, 0);
+        S.Rings(W * 0.18, H * 0.20, W * 0.10, W * 0.035, 4, ImWithAlpha(Wht, 0.45), 1.8, 1);
+        SZ := S.FitBlockSize(F.Title, W * 0.72, H * 0.34, 82 * U, 36 * U);
+        S.DrawTextBlock(F.Title, W * 0.5, H * 0.34, W * 0.72, SZ, SZ * 1.12, Wht, 1, 1, True, 0.5);
+        if F.Tag <> '' then
+            Pill(S, W * 0.5, H * 0.70, UpperCase(F.Tag), 17 * U, ImWithAlpha(Wht, 0.92), P.Bg1, 1, R, CH);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, W * 0.5, H * 0.78, W * 0.60, 19 * U, 28 * U, ImRGBA(255, 255, 255, 220), 1, 1);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W * 0.5, H - M - 14 * U, 16 * U, ImWithAlpha(Wht, 0.85), 1, 1);
+      end;
+    9: { photo-band }
+      begin
+        PaintPhoto(S, ImgPath, 0, 0, W, H, 0, P, ImgFx(0, 0, 0.06, 0.05, 0, 0), ibmNormal, 1, 0);
+        ScrimLeft(S, W, H, P.Bg1, 0.70, 0.92);
+        S.Polygon([Vec2(W * 0.34, 0), Vec2(W * 0.44, 0), Vec2(W * 0.38, H), Vec2(W * 0.28, H)],
+          P.Accent1, P.Accent2, 0.92, True, 90);
+        if F.Tag <> '' then
+            Pill(S, M, M, F.Tag, 20 * U, Wht, P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.34, H * 0.46, 60 * U, 28 * U);
+        S.DrawTextBlock(F.Title, M, H * 0.27, W * 0.34, SZ, SZ * 1.12, Wht, 0, 1, True, 0.5);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, M, H * 0.76, W * 0.32, 19 * U, 28 * U, ImRGBA(255, 255, 255, 220), 0, 1);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H - M - 14 * U, 17 * U, ImRGBA(255, 255, 255, 220), 1, 2);
+      end;
+    10: { photo-split (diptych) }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 135, 1, 0);
+        IW := (W - M * 2 - 16 * U) * 0.5;
+        IH := H - M * 2 - 72 * U;
+        IY := M + 58 * U;
+        PaintPhoto(S, ImgPath, M, IY, IW, IH, 22 * U, P, ImgFx(0, 0, 0.05, 0.05, 0.15, 0), ibmNormal, 1, 0);
+        PaintPhoto(S, Img2, M + IW + 16 * U, IY, IW, IH, 22 * U, P, ImgFx(0, 0, 0.05, 0.05, 0.15, 0), ibmNormal, 1, 1);
+        if (F.Tag <> '') or (F.Title <> '') then
+          begin
+            if F.Tag <> '' then
+                Pill(S, M, M + 4 * U, F.Tag, 18 * U, P.Accent1, P.Bg1, 0, R, CH);
+            SZ := S.FitBlockSize(F.Title, W * 0.48, 46 * U, 42 * U, 22 * U);
+            S.Text(F.Title, W - M, M, SZ, P.TextC, 1, 2, True, 0.3);
+          end;
+        S.Ellipse(W * 0.5, H * 0.5, 36 * U, 36 * U, P.Bg1, P.Bg1, False, 1);
+        S.Ellipse(W * 0.5, H * 0.5, 32 * U, 32 * U, P.Accent1, P.Accent2, True, 1);
+        T := F.Number;
+        if T = '' then T := '+';
+        S.Text(T, W * 0.5, H * 0.5 - 14 * U, 24 * U, P.Bg1, 1, 1);
+        if F.Subtitle <> '' then
+            S.Text(F.Subtitle, M, H - M - 22 * U, 19 * U, P.SubC, 1, 0);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H - M - 22 * U, 17 * U, P.MutedC, 1, 2);
+      end;
+    11: { photo-trio }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 135, 1, 0);
+        IW := W * 0.56;
+        IH := H - M * 2;
+        PaintPhoto(S, ImgPath, M, M, IW, IH, 22 * U, P, ImgFx(0, 0, 0.05, 0.05, 0.15, 0), ibmNormal, 1, 0);
+        CW := W - M * 3 - IW;
+        CH := (IH - 14 * U) * 0.5;
+        PaintPhoto(S, Img2, M * 2 + IW, M, CW, CH, 20 * U, P, ImgFx(0, 0, 0.05, 0.05, 0.15, 0), ibmNormal, 1, 1);
+        T := F.Avatar;
+        if (T = '') or (T = F.Image2) then T := F.Image;
+        PaintPhoto(S, T, M * 2 + IW, M + CH + 14 * U, CW, CH, 20 * U, P, ImgFx(0, 0, 0.05, 0.05, 0.25, 0), ibmNormal, 1, 2);
+        S.RoundRect(M, H - M - 82 * U, IW - 28 * U, 62 * U, 14 * U, ImWithAlpha(P.Bg1, 0.82), ImWithAlpha(P.Bg1, 0.82), False, 0, 1, 0);
+        SZ := S.FitBlockSize(F.Title, IW - 64 * U, 36 * U, 34 * U, 18 * U);
+        S.Text(F.Title, M + 16 * U, H - M - 66 * U, SZ, Wht, 1, 0, True, 0.4);
+        if F.Tag <> '' then
+            Pill(S, M * 2 + IW, H - M - 38 * U, F.Tag, 16 * U, P.Accent1, P.Bg1, 0, R, CH);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H - M - 14 * U, 16 * U, P.MutedC, 1, 2);
+      end;
+    12: { photo-poster }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 180, 1, 0);
+        IH := H * 0.63;
+        IW := W - M * 1.2;
+        PaintPhoto(S, ImgPath, M * 0.6, M * 0.6, IW, IH, 24 * U, P, ImgFx(0, 0, 0.06, 0.08, 0.25, 0), ibmNormal, 1, 0);
+        S.RoundRect(M * 0.6, M * 0.6, IW, IH, 24 * U, ImWithAlpha(P.Bg1, 0), ImWithAlpha(P.Bg1, 0.35), True, 90, 1, 0);
+        if F.Tag <> '' then
+            Pill(S, M, M + 10 * U, F.Tag, 19 * U, P.Accent1, P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.78, H * 0.24, 78 * U, 34 * U);
+        S.DrawTextBlock(F.Title, M * 0.8, H * 0.55, W * 0.78, SZ, SZ * 1.05, Wht, 0, 1, True, 0.6);
+        Y := H * 0.55 + Length(S.WrapLines(F.Title, SZ, W * 0.78)) * SZ * 1.05 + 10 * U;
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, M * 0.8, Y, W * 0.62, 22 * U, 32 * U, P.SubC, 0, 1);
+        if F.Author <> '' then
+            S.Text(F.Author, M * 0.8, H - M - 16 * U, 18 * U, P.TextC, 1, 0);
+        if F.Date <> '' then
+            S.Text(F.Date, W - M, H - M - 16 * U, 18 * U, P.MutedC, 1, 2);
+      end;
+    13: { photo-overlay (backdrop + framed hero) }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 135, 1, 0);
+        PaintPhoto(S, ImgPath, 0, 0, W, H, 0, P, ImgFx(0, 0.05, 0.08, 0.10, 0.35, 6), ibmNormal, 0.72, 0);
+        S.RoundRect(0, 0, W, H, 0, ImWithAlpha(P.Bg1, 0.45), ImWithAlpha(P.Bg1, 0.72), True, 135, 1, 0);
+        IW := W * 0.46;
+        IH := IW * 0.66;
+        IX := W - M - IW;
+        IY := H * 0.30;
+        S.RoundRect(IX - 10 * U, IY - 10 * U, IW + 20 * U, IH + 20 * U, 20 * U,
+          ImRGBA(255, 255, 255, 255), ImRGBA(245, 245, 245, 255), False, 0, 1, 2);
+        S.RoundRect(IX - 4 * U, IY + IH - 2 * U, IW + 8 * U, 34 * U, 0, ImRGBA(0, 0, 0, 255), ImRGBA(0, 0, 0, 255), False, 0, 0.30, 2);
+        PaintPhoto(S, Img2, IX, IY, IW, IH, 12 * U, P, ImgFx(0, 0, 0.05, 0.08, 0.10, 0), ibmNormal, 1, 1);
+        if F.Tag <> '' then
+            Pill(S, M, M, F.Tag, 20 * U, P.Accent1, P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.44, H * 0.36, 64 * U, 30 * U);
+        S.DrawTextBlock(F.Title, M, H * 0.30, W * 0.44, SZ, SZ * 1.12, Wht, 0, 1, True, 0.45);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, M, H * 0.63, W * 0.40, 22 * U, 32 * U, P.SubC, 0, 1);
+        if F.Footer <> '' then
+            S.Text(F.Footer, M, H - M - 14 * U, 17 * U, P.MutedC, 1, 0);
+      end;
+    14: { photo-badge (avatar) }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 150, 1, 0);
+        S.Ellipse(W * 0.5, H * 0.36, W * 0.24, W * 0.24, ImWithAlpha(P.Accent1, 0.30),
+          ImWithAlpha(P.Accent2, 0.15), True, 1);
+        S.Rings(W * 0.5, H * 0.36, W * 0.19, W * 0.05, 4, ImWithAlpha(Wht, 0.20), 1.6, 1);
+        T := F.Avatar;
+        if T = '' then T := F.Image;
+        PW := Min(W * 0.34, H * 0.48);
+        S.Ellipse(W * 0.5, H * 0.36, PW * 0.5 + 6 * U, PW * 0.5 + 6 * U, P.Accent1, P.Accent2, True, 1);
+        S.Ellipse(W * 0.5, H * 0.36, PW * 0.5, PW * 0.5, P.Bg1, P.Bg1, False, 1);
+        if (T <> '') and FileExists(ImResolvePath(T)) then
+            S.DrawImageEx(T, W * 0.5 - PW * 0.5, H * 0.36 - PW * 0.5, PW, PW, 'cover', PW * 0.5, True, 1,
+              ibmNormal, 0, ImRGBA(0, 0, 0, 0), False, 0.5, 0.5, ImgFx(0, 0, 0.03, 0.05, 0, 0))
+        else
+          begin
+            S.Ellipse(W * 0.5, H * 0.36, PW * 0.5, PW * 0.5, P.Accent1, P.Accent2, True, 0.95);
+            S.Text(Copy(F.Title, 1, 1), W * 0.5, H * 0.36 - PW * 0.20, PW * 0.30, Wht, 1, 1);
+          end;
+        if F.Tag <> '' then
+            Pill(S, W * 0.5, M * 0.8, F.Tag, 18 * U, P.Accent1, P.Bg1, 1, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.68, H * 0.16, 50 * U, 26 * U);
+        S.DrawTextBlock(F.Title, W * 0.5, H * 0.64, W * 0.68, SZ, SZ * 1.10, P.TextC, 1, 1, True, 0.3);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, W * 0.5, H * 0.80, W * 0.58, 21 * U, 31 * U, P.SubC, 1, 1);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W * 0.5, H - M * 0.8, 16 * U, P.MutedC, 1, 1);
+      end;
+    15: { photo-banner }
+      begin
+        PaintPhoto(S, ImgPath, 0, 0, W, H, 0, P, ImgFx(0, 0, 0.05, 0.06, 0.15, 0), ibmNormal, 1, 0);
+        ScrimLeft(S, W, H, P.Bg1, 0.74, 0.94);
+        S.RoundRect(M - 22 * U, M, 10 * U, H - M * 2, 5 * U, P.Accent1, P.Accent2, True, 90, 1, 0);
+        S.RoundRect(0, H - 8 * U, W, 8 * U, 0, P.Accent1, P.Accent2, True, 0, 1, 0);
+        if F.Tag <> '' then
+            Pill(S, M + 8 * U, M, F.Tag, 19 * U, ImWithAlpha(Wht, 0.92), P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.50, H * 0.42, 68 * U, 30 * U);
+        S.DrawTextBlock(F.Title, M + 8 * U, H * 0.28, W * 0.50, SZ, SZ * 1.12, Wht, 0, 1, True, 0.5);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, M + 8 * U, H * 0.72, W * 0.44, 22 * U, 32 * U, ImRGBA(255, 255, 255, 225), 0, 1);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H - M - 8 * U, 17 * U, ImRGBA(255, 255, 255, 220), 1, 2);
+      end;
+  end;
+end;
+
+{ --------------------------------------------------------------------------- }
+{ picture over picture family                                                  }
+{ --------------------------------------------------------------------------- }
+procedure StyleLayerLayout(S: TImSurface; const F: TImCardFields; const P: TImPalette; Kind: Integer);
+var
+  W, H, M, U, SZ, Y, PW, PH, X, IW, IH, IX, IY, CW, CH, R: Single;
+  Wht: TImRGBA;
+  Img1, Img2, Img3, T: string;
+  Fx: TImImageFx;
+  I: Integer;
+begin
+  W := S.W;
+  H := S.H;
+  U := ScaledU(S);
+  M := W * 0.06;
+  Wht := ImRGBA(255, 255, 255, 255);
+  Img1 := F.Image;
+  Img2 := SecondImg(F);
+  Img3 := F.Avatar;
+  if (Img3 = '') or (Img3 = Img2) then Img3 := F.Image;
+  case Kind of
+    0: { stack }
+      begin
+        PaintPhoto(S, Img1, 0, 0, W, H, 0, P, ImgFx(0, 0.05, 0.10, 0.05, 0.30, 3), ibmNormal, 0.85, 0);
+        S.RoundRect(0, 0, W, H, 0, ImWithAlpha(P.Bg1, 0.45), ImWithAlpha(P.Bg1, 0.78), True, 135, 1, 0);
+        PW := W * 0.42;
+        PH := PW * 0.70;
+        IX := W - M - PW;
+        IY := H - M - PH;
+        S.RoundRect(IX - 8 * U, IY + 14 * U, PW + 16 * U, PH + 16 * U, 18 * U,
+          ImRGBA(0, 0, 0, 255), ImRGBA(0, 0, 0, 255), False, 0, 0.4, 0);
+        S.RoundRect(IX - 8 * U, IY - 8 * U, PW + 16 * U, PH + 16 * U, 18 * U,
+          ImRGBA(255, 255, 255, 255), ImRGBA(245, 245, 245, 255), False, 0, 1, 0);
+        PaintPhoto(S, Img2, IX, IY, PW, PH, 10 * U, P, ImgFx(0, 0, 0.05, 0.08, 0.10, 0), ibmNormal, 1, 1);
+        if F.Tag <> '' then
+            Pill(S, M, M, F.Tag, 19 * U, P.Accent1, P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.46, H * 0.40, 66 * U, 30 * U);
+        S.DrawTextBlock(F.Title, M, H * 0.26, W * 0.46, SZ, SZ * 1.12, Wht, 0, 1, True, 0.5);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, M, H * 0.62, W * 0.42, 22 * U, 32 * U, P.SubC, 0, 1);
+        FootBar(S, F, M, H - M - 24 * U, W * 0.46, 16 * U, ImWithAlpha(Wht, 0.85), ImWithAlpha(Wht, 50));
+      end;
+    1: { layers / double exposure }
+      begin
+        PaintPhoto(S, Img1, 0, 0, W, H, 0, P, ImgFx(0, 0, 0.08, 0.10, 0.2, 0), ibmNormal, 1, 0);
+        Fx := ImgFx(0, 0.04, 0.10, 0.25, 0.1, 0);
+        Fx.Hue := 35;
+        PaintPhoto(S, Img2, 0, 0, W, H, 0, P, Fx, ibmOverlay, 0.78, 1);
+        PaintPhoto(S, Img2, 0, 0, W, H, 0, P, ImgFx(0.4, 0, 0.05, 0, 0.35, 0), ibmScreen, 0.35, 1);
+        S.RoundRect(0, 0, W, H, 0, ImWithAlpha(P.Accent1, 0.22), ImWithAlpha(P.Accent2, 0.42), True, 145, 1, 0);
+        ScrimBottom(S, W, H, P.Bg1, 0.30, 0.85);
+        ScrimTop(S, W, H, P.Bg1, 0.30, 0.45);
+        if F.Tag <> '' then
+            Pill(S, W * 0.5, M, UpperCase(F.Tag), 18 * U, ImWithAlpha(Wht, 0.90), P.Bg1, 1, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.70, H * 0.34, 82 * U, 36 * U);
+        S.DrawTextBlock(F.Title, W * 0.5, H * 0.34, W * 0.70, SZ, SZ * 1.12, Wht, 1, 1, True, 0.55);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, W * 0.5, H * 0.72, W * 0.58, 21 * U, 31 * U, ImRGBA(255, 255, 255, 225), 1, 1);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W * 0.5, H - M - 12 * U, 16 * U, ImWithAlpha(Wht, 0.85), 1, 1);
+      end;
+    2: { duo (pair) }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 135, 1, 0);
+        if F.Tag <> '' then
+            S.Text(UpperCase(F.Tag), M, M, 18 * U, P.Accent1, 1, 0);
+        SZ := S.FitBlockSize(F.Title, W * 0.64, H * 0.20, 52 * U, 26 * U);
+        S.DrawTextBlock(F.Title, M, M + 28 * U, W * 0.64, SZ, SZ * 1.12, P.TextC, 0, 1, True, 0.3);
+        IW := (W - M * 2 - 18 * U) * 0.5;
+        IH := H * 0.48;
+        IY := H * 0.36;
+        PaintPhoto(S, Img1, M, IY, IW, IH, 24 * U, P, ImgFx(0, 0, 0.05, 0.08, 0.15, 0), ibmNormal, 1, 0);
+        PaintPhoto(S, Img2, M + IW + 18 * U, IY, IW, IH, 24 * U, P, ImgFx(0, 0, 0.05, 0.08, 0.15, 0), ibmNormal, 1, 1);
+        S.Ellipse(W * 0.5, IY + IH * 0.5, 32 * U, 32 * U, P.Bg1, P.Bg1, False, 1);
+        S.Ellipse(W * 0.5, IY + IH * 0.5, 27 * U, 27 * U, P.Accent1, P.Accent2, True, 1);
+        S.Text('+', W * 0.5, IY + IH * 0.5 - 15 * U, 24 * U, P.Bg1, 1, 1);
+        if F.Subtitle <> '' then
+            S.Text(F.Subtitle, M, H - M - 20 * U, 19 * U, P.SubC, 1, 0);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H - M - 20 * U, 17 * U, P.MutedC, 1, 2);
+      end;
+    3: { pop (instant photo) }
+      begin
+        PaintPhoto(S, Img1, 0, 0, W, H, 0, P, ImgFx(0, 0, 0.08, 0.10, 0.28, 4), ibmNormal, 1, 0);
+        S.RoundRect(0, 0, W, H, 0, ImWithAlpha(P.Bg1, 0.48), ImWithAlpha(P.Bg1, 0.62), True, 135, 1, 0);
+        PW := W * 0.36;
+        PH := H * 0.68;
+        IX := M;
+        IY := H - M - PH;
+        S.RoundRect(IX + 8 * U, IY + 14 * U, PW, PH, 10 * U, ImRGBA(0, 0, 0, 255), ImRGBA(0, 0, 0, 255), False, 0, 0.4, -4);
+        S.RoundRect(IX, IY, PW, PH, 10 * U, Wht, ImRGBA(248, 248, 248, 255), False, 0, 1, -4);
+        PaintPhoto(S, Img2, IX + 18 * U, IY + 18 * U, PW - 36 * U, PH - 94 * U, 6 * U, P,
+          ImgFx(0, 0.03, 0.05, 0.05, 0.15, 0), ibmNormal, 1, 1);
+        if F.Subtitle <> '' then
+            S.Text(F.Subtitle, IX + PW * 0.5, IY + PH - 52 * U, 18 * U, ImRGBA(31, 41, 55, 255), 1, 1);
+        if F.Tag <> '' then
+            Pill(S, W - M, M, F.Tag, 19 * U, P.Accent1, P.Bg1, 2, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.48, H * 0.34, 68 * U, 30 * U);
+        S.DrawTextBlock(F.Title, W - M, H * 0.28, W * 0.48, SZ, SZ * 1.12, Wht, 2, 1, True, 0.5);
+        if F.Author <> '' then
+            S.Text(F.Author, W - M, H * 0.70, 20 * U, ImRGBA(255, 255, 255, 225), 1, 2);
+      end;
+    4: { window (picture in picture) }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 140, 1, 0);
+        if F.Tag <> '' then
+            Pill(S, M, M, F.Tag, 19 * U, P.Accent1, P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.60, H * 0.22, 58 * U, 28 * U);
+        S.DrawTextBlock(F.Title, M, M + 44 * U, W * 0.60, SZ, SZ * 1.12, P.TextC, 0, 1, True, 0.3);
+        IW := W * 0.62;
+        IH := H * 0.50;
+        IX := W - M - IW;
+        IY := H - M - IH;
+        S.RoundRect(IX - 10 * U, IY + 12 * U, IW + 20 * U, IH + 20 * U, 24 * U,
+          ImRGBA(0, 0, 0, 255), ImRGBA(0, 0, 0, 255), False, 0, 0.35, 0);
+        S.RoundRect(IX - 10 * U, IY - 10 * U, IW + 20 * U, IH + 20 * U, 24 * U, Wht, Wht, False, 0, 1, 0);
+        PaintPhoto(S, Img1, IX, IY, IW, IH, 16 * U, P, ImgFx(0, 0, 0.05, 0.08, 0.12, 0), ibmNormal, 1, 0);
+        PW := 132 * U;
+        X := IX - 34 * U;
+        Y := IY - 44 * U;
+        S.Ellipse(X + PW * 0.5, Y + PW * 0.5, PW * 0.5 + 7 * U, PW * 0.5 + 7 * U, P.Accent1, P.Accent2, True, 1);
+        S.Ellipse(X + PW * 0.5, Y + PW * 0.5, PW * 0.5, PW * 0.5, P.Bg1, P.Bg1, False, 1);
+        PaintPhoto(S, Img2, X, Y, PW, PW, PW * 0.5, P, ImgFx(0, 0, 0.04, 0.05, 0.05, 0), ibmNormal, 1, 1);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, M, H * 0.43, W * 0.44, 22 * U, 32 * U, P.SubC, 0, 1);
+        FootBar(S, F, M, H - M - 24 * U, W * 0.44, 16 * U, P.MutedC, ImWithAlpha(P.TextC, 0.2));
+      end;
+    5: { mirror }
+      begin
+        IW := W * 0.5;
+        PaintPhoto(S, Img1, 0, 0, IW, H, 0, P, ImgFx(0, 0, 0.06, 0.05, 0.15, 0), ibmNormal, 1, 0);
+        Fx := ImgFx(0, 0, 0.06, 0.05, 0.15, 0);
+        Fx.FlipX := True;
+        PaintPhoto(S, Img1, IW, 0, IW, H, 0, P, Fx, ibmNormal, 1, 0);
+        S.RoundRect(IW - 3 * U, 0, 6 * U, H, 0, P.Accent1, P.Accent2, True, 90, 1, 0);
+        ScrimBottom(S, W, H, P.Bg1, 0.48, 0.94);
+        if F.Tag <> '' then
+            Pill(S, W * 0.5, M, F.Tag, 19 * U, P.Accent1, P.Bg1, 1, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.72, H * 0.24, 64 * U, 30 * U);
+        S.DrawTextBlock(F.Title, W * 0.5, H * 0.63, W * 0.72, SZ, SZ * 1.10, Wht, 1, 1, True, 0.5);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W * 0.5, H - M - 10 * U, 17 * U, ImWithAlpha(Wht, 0.85), 1, 1);
+      end;
+    6: { cutout }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Accent1, P.Accent2, True, 135, 1, 0);
+        S.Ellipse(W * 0.85, H * 0.15, W * 0.26, W * 0.26, ImWithAlpha(Wht, 0.16), ImWithAlpha(Wht, 0.05), True, 1);
+        S.Ellipse(W * 0.08, H * 0.92, W * 0.22, W * 0.22, ImWithAlpha(P.Bg1, 0.20), ImWithAlpha(P.Bg1, 0.05), True, 1);
+        S.Stripes(0, 0, W, H, 46, 10, -30, ImWithAlpha(Wht, 1), 0.07);
+        IW := W * 0.46;
+        IH := H * 0.64;
+        IX := M;
+        IY := H * 0.20;
+        S.RoundRect(IX + 10 * U, IY + 16 * U, IW, IH, 28 * U, ImRGBA(0, 0, 0, 255), ImRGBA(0, 0, 0, 255), False, 0, 0.35, 0);
+        S.RoundRect(IX - 8 * U, IY - 8 * U, IW + 16 * U, IH + 16 * U, 30 * U, Wht, Wht, False, 0, 1, 0);
+        PaintPhoto(S, Img1, IX, IY, IW, IH, 22 * U, P, ImgFx(0, 0, 0.05, 0.05, 0.10, 0), ibmNormal, 1, 0);
+        PW := 148 * U;
+        X := W * 0.66;
+        Y := H * 0.16;
+        S.Ellipse(X + PW * 0.5, Y + PW * 0.5, PW * 0.5 + 8 * U, PW * 0.5 + 8 * U, Wht, Wht, False, 1);
+        PaintPhoto(S, Img2, X, Y, PW, PW, PW * 0.5, P, ImgFx(0, 0, 0.04, 0.05, 0.05, 0), ibmNormal, 1, 1);
+        if F.Tag <> '' then
+            Pill(S, W - M, H * 0.54, F.Tag, 17 * U, P.Bg1, Wht, 2, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.36, H * 0.24, 54 * U, 26 * U);
+        S.DrawTextBlock(F.Title, W * 0.62, H * 0.64, W * 0.34, SZ, SZ * 1.10, Wht, 0, 1, True, 0.4);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H - M - 12 * U, 16 * U, ImWithAlpha(Wht, 0.9), 1, 2);
+      end;
+    7: { prism }
+      begin
+        PaintPhoto(S, Img1, 0, 0, W, H, 0, P, ImgFx(0, 0, 0.08, 0.12, 0.2, 0), ibmNormal, 1, 0);
+        Fx := ImgFx(0, 0.06, 0.12, 0.35, 0.1, 0);
+        Fx.Hue := -48;
+        PaintPhoto(S, Img2, 0, 0, W, H, 0, P, Fx, ibmHardLight, 0.72, 1);
+        PaintPhoto(S, Img2, W * 0.12, 0, W, H, 0, P, ImgFx(0, 0.02, 0.10, 0.3, 0.1, 0), ibmColorDodge, 0.35, 1);
+        S.Polygon([Vec2(W * 0.62, 0), Vec2(W * 0.78, 0), Vec2(W * 0.48, H), Vec2(W * 0.32, H)],
+          ImWithAlpha(P.Accent1, 0.32), ImWithAlpha(P.Accent2, 0.08), 1, True, 90);
+        S.Polygon([Vec2(W * 0.84, 0), Vec2(W * 0.92, 0), Vec2(W * 0.62, H), Vec2(W * 0.54, H)],
+          ImWithAlpha(Wht, 0.20), ImWithAlpha(Wht, 0.02), 1, True, 90);
+        ScrimBottom(S, W, H, P.Bg1, 0.36, 0.9);
+        if F.Tag <> '' then
+            Pill(S, M, M, F.Tag, 19 * U, ImWithAlpha(Wht, 0.9), P.Bg1, 0, R, CH);
+        SZ := S.FitBlockSize(F.Title, W * 0.64, H * 0.34, 74 * U, 32 * U);
+        S.DrawTextBlock(F.Title, M, H * 0.50, W * 0.64, SZ, SZ * 1.12, Wht, 0, 1, True, 0.55);
+        if F.Subtitle <> '' then
+            S.DrawTextBlock(F.Subtitle, M, H * 0.76, W * 0.52, 21 * U, 31 * U, ImRGBA(255, 255, 255, 230), 0, 1);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H - M - 14 * U, 16 * U, ImWithAlpha(Wht, 0.85), 1, 2);
+      end;
+    8: { collage }
+      begin
+        S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 135, 1, 0);
+        IW := (W - M * 2 - 14 * U) * 0.56;
+        IH := H - M * 2 - 74 * U;
+        IY := M + 52 * U;
+        PaintPhoto(S, Img1, M, IY, IW, IH, 20 * U, P, ImgFx(0, 0, 0.05, 0.08, 0.15, 0), ibmNormal, 1, 0);
+        CW := W - M * 3 - IW;
+        CH := (IH - 14 * U) * 0.5;
+        PaintPhoto(S, Img2, M * 2 + IW, IY, CW, CH, 18 * U, P, ImgFx(0, 0, 0.05, 0.08, 0.15, 0), ibmNormal, 1, 1);
+        PaintPhoto(S, Img3, M * 2 + IW, IY + CH + 14 * U, CW, CH, 18 * U, P, ImgFx(0, 0, 0.05, 0.08, 0.25, 0), ibmNormal, 1, 2);
+        if F.Tag <> '' then
+            S.Text(UpperCase(F.Tag), M, M, 18 * U, P.Accent1, 1, 0);
+        SZ := S.FitBlockSize(F.Title, W * 0.62, 44 * U, 40 * U, 22 * U);
+        S.Text(F.Title, M, M + 22 * U, SZ, P.TextC, 1, 0, True, 0.3);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H - M + 8 * U, 17 * U, P.MutedC, 1, 2);
+        if F.Subtitle <> '' then
+            S.Text(F.Subtitle, M, H - M + 8 * U, 18 * U, P.SubC, 1, 0);
+      end;
+    9: { filmstrip }
+      begin
+        S.Clear(ImRGBA(12, 12, 14, 255));
+        S.RoundRect(0, 0, W, H, 0, ImRGBA(16, 16, 20, 255), ImRGBA(8, 8, 10, 255), True, 90, 1, 0);
+        CW := (W - M * 2 - 24 * U) / 3;
+        CH := H * 0.52;
+        IY := H * 0.20;
+        for I := 0 to 2 do
+          begin
+            X := M + I * (CW + 12 * U);
+            if I = 0 then T := Img1 else if I = 1 then T := Img2 else T := Img3;
+            PaintPhoto(S, T, X, IY, CW, CH, 4 * U, P, ImgFx(0, 0, 0.08, 0.08, 0.15, 0), ibmNormal, 1, I);
+          end;
+        for I := 0 to 13 do
+          begin
+            X := M + I * ((W - M * 2 - 18 * U) / 14);
+            S.RoundRect(X, M * 0.55, 12 * U, 14 * U, 3 * U, ImRGBA(255, 255, 255, 255), ImRGBA(255, 255, 255, 255), False, 0, 0.22, 0);
+            S.RoundRect(X, H - M * 0.55 - 14 * U, 12 * U, 14 * U, 3 * U, ImRGBA(255, 255, 255, 255), ImRGBA(255, 255, 255, 255), False, 0, 0.22, 0);
+          end;
+        if F.Tag <> '' then
+            S.Text(UpperCase(F.Tag), M, H * 0.10, 17 * U, P.Accent1, 1, 0);
+        SZ := S.FitBlockSize(F.Title, W * 0.58, H * 0.18, 44 * U, 22 * U);
+        S.Text(F.Title, M, H * 0.74, SZ, Wht, 1, 0, True, 0.4);
+        if F.Date <> '' then
+            S.Text(F.Date, W - M, H * 0.76, 18 * U, ImRGBA(180, 180, 190, 255), 1, 2);
+        if F.Footer <> '' then
+            S.Text(F.Footer, W - M, H * 0.84, 15 * U, ImRGBA(140, 140, 150, 255), 1, 2);
+      end;
+  end;
+end;
+
 function ImDrawCard(S: TImSurface; const Style: string; const F: TImCardFields;
   const Theme: string): Boolean;
 begin
@@ -2076,7 +3219,47 @@ begin
   else if C = 'glass' then StyleGlass(S, F, P)
   else if C = 'banner' then StyleBanner(S, F, P)
   else if C = 'end' then StyleEnd(S, F, P)
-  else
+
+  else if C = 'editorial' then StyleTypoLayout(S, F, P, 0)
+  else if C = 'manifesto' then StyleTypoLayout(S, F, P, 1)
+  else if C = 'spotlight' then StyleTypoLayout(S, F, P, 2)
+  else if C = 'type-wall' then StyleTypoLayout(S, F, P, 3)
+  else if C = 'metric' then StyleTypoLayout(S, F, P, 4)
+  else if C = 'agenda' then StyleTypoLayout(S, F, P, 5)
+  else if C = 'testimonial' then StyleTypoLayout(S, F, P, 6)
+  else if C = 'coupon' then StyleTypoLayout(S, F, P, 7)
+  else if C = 'announce' then StyleTypoLayout(S, F, P, 8)
+  else if C = 'gradient-quote' then StyleTypoLayout(S, F, P, 9)
+  else if C = 'mono' then StyleTypoLayout(S, F, P, 10)
+  else if C = 'sticker' then StyleTypoLayout(S, F, P, 11)
+  else if C = 'summary' then StyleTypoLayout(S, F, P, 12)
+  else if C = 'timeline' then StyleTypoLayout(S, F, P, 13)
+  else if C = 'photo-hero' then StylePhotoLayout(S, F, P, 0)
+  else if C = 'photo-center' then StylePhotoLayout(S, F, P, 1)
+  else if C = 'photo-top' then StylePhotoLayout(S, F, P, 2)
+  else if C = 'photo-left' then StylePhotoLayout(S, F, P, 3)
+  else if C = 'photo-right' then StylePhotoLayout(S, F, P, 4)
+  else if C = 'photo-story' then StylePhotoLayout(S, F, P, 5)
+  else if C = 'photo-card' then StylePhotoLayout(S, F, P, 6)
+  else if C = 'photo-frame' then StylePhotoLayout(S, F, P, 7)
+  else if C = 'photo-tint' then StylePhotoLayout(S, F, P, 8)
+  else if C = 'photo-band' then StylePhotoLayout(S, F, P, 9)
+  else if C = 'photo-split' then StylePhotoLayout(S, F, P, 10)
+  else if C = 'photo-trio' then StylePhotoLayout(S, F, P, 11)
+  else if C = 'photo-poster' then StylePhotoLayout(S, F, P, 12)
+  else if C = 'photo-overlay' then StylePhotoLayout(S, F, P, 13)
+  else if C = 'photo-badge' then StylePhotoLayout(S, F, P, 14)
+  else if C = 'photo-banner' then StylePhotoLayout(S, F, P, 15)
+  else if C = 'stack' then StyleLayerLayout(S, F, P, 0)
+  else if C = 'layers' then StyleLayerLayout(S, F, P, 1)
+  else if C = 'duo' then StyleLayerLayout(S, F, P, 2)
+  else if C = 'pop' then StyleLayerLayout(S, F, P, 3)
+  else if C = 'window' then StyleLayerLayout(S, F, P, 4)
+  else if C = 'mirror' then StyleLayerLayout(S, F, P, 5)
+  else if C = 'cutout' then StyleLayerLayout(S, F, P, 6)
+  else if C = 'prism' then StyleLayerLayout(S, F, P, 7)
+  else if C = 'collage' then StyleLayerLayout(S, F, P, 8)
+  else if C = 'filmstrip' then StyleLayerLayout(S, F, P, 9)  else
       Exit(False);
   Result := True;
 end;

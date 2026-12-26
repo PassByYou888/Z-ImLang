@@ -1,0 +1,2 @@
+# v1.5 新样式：图文 photo-hero（真实照片 + 文字叠图）
+card style=photo-hero theme=dark tag="PHOTO" title="Photo Hero" subtitle="Full-bleed cover with photo, tag, title and footer" footer="Z.ImLang" image="../samples/photo1.jpg" w=1200 h=630 out="photo_hero.png"

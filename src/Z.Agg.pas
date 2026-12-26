@@ -2342,18 +2342,22 @@ end;
 procedure TAggSpanConvImageBlend.Convert(Span: PAggColor; x, y: Integer; Len: Cardinal);
 var
   l2, a: Cardinal;
+  s: PAggColor;
   s2: PAggColorRgba8;
 begin
+  { AGG image spans are TAggColor (5 bytes: RGBA + v), not TAggColorRgba8.
+    Step by SizeOf(TAggColor) so opacity / blend modes do not corrupt pixels. }
   if FMode <> bmDestination then
     begin
       l2 := Len;
-      s2 := PAggColorRgba8(Span);
+      s := Span;
 
       repeat
+        s2 := @s^.Rgba8;
         BlendModeAdaptorClipToDestinationRgbaPre(FPixel, FMode,
           PInt8u(s2), FColor.r, FColor.g, FColor.b, CAggBaseMask, CAggCoverFull);
 
-        inc(PtrComp(s2), SizeOf(TAggColorRgba8));
+        inc(PtrComp(s), SizeOf(TAggColor));
         dec(l2);
       until l2 = 0;
     end;
@@ -2361,21 +2365,21 @@ begin
   if FColor.a < CAggBaseMask then
     begin
       l2 := Len;
-      s2 := PAggColorRgba8(Span);
+      s := Span;
       a := FColor.a;
 
       repeat
-        s2.r := (s2.r * a) shr CAggBaseShift;
-        s2.g := (s2.g * a) shr CAggBaseShift;
-        s2.b := (s2.b * a) shr CAggBaseShift;
-        s2.a := (s2.a * a) shr CAggBaseShift;
+        s2 := @s^.Rgba8;
+        s2^.r := (s2^.r * a) shr CAggBaseShift;
+        s2^.g := (s2^.g * a) shr CAggBaseShift;
+        s2^.b := (s2^.b * a) shr CAggBaseShift;
+        s2^.a := (s2^.a * a) shr CAggBaseShift;
 
-        inc(PtrComp(s2), SizeOf(TAggColorRgba8));
+        inc(PtrComp(s), SizeOf(TAggColor));
         dec(l2);
       until l2 = 0;
     end;
 end;
-
 function OperatorIsEqual(c1, c2: PAggColorRgba8): Boolean;
 begin
   Result := (c1.r = c2.r) and (c1.g = c2.g) and (c1.b = c2.b) and (c1.a = c2.a);

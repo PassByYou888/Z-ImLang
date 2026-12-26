@@ -1,0 +1,7 @@
+# 文字描边 / 发光 / 阴影 / 字距 / 大写（v1.5 新增）
+canvas 1200x630 bg=#050816
+roundrect 70 70 1060 490 r=36 grad="#0f172a,#1e1b4b" angle=135 stroke=#1e40af strokew=1.5
+text "STROKE & GLOW" 600 250 size=92 color=#f8fafc align=center stroke=4 strokecolor=#0ea5e9 glow=14 glowcolor=#38bdf8 shadow=true shadowdy=12
+text "16-WAY OUTLINE · DOUBLE HALO · LETTER SPACING" 600 390 size=26 color=#7dd3fc align=center spacing=2 uppercase=true
+out "text_effects.png"
+

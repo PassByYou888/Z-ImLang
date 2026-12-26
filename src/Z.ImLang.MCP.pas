@@ -58,7 +58,7 @@ uses
 const
   C_IMLANG_MCP_PROTOCOL_DEFAULT = '2025-06-18';
   C_IMLANG_MCP_SERVER_DEFAULT = 'imlang-mcp';
-  C_IMLANG_MCP_VERSION = '1.2.0';
+  C_IMLANG_MCP_VERSION = '1.5.0';
   C_IMLANG_MCP_HTTP_PATH = '/mcp';
   C_IMLANG_MCP_MAX_BODY = 8 * 1024 * 1024;
   C_IMLANG_MCP_TOOL_COUNT = 10;
@@ -1058,6 +1058,9 @@ begin
   S := Trim(Args.GetString('theme', ''));
   if S <> '' then
       Result.Theme := S;
+  S := Trim(Args.GetString('font_file', ''));
+  if S <> '' then
+      Result.FontFile := ResolvePath(S);
   W := Integer(Args.GetInt('width', 0));
   H := Integer(Args.GetInt('height', 0));
   if (W > 0) and (H > 0) then
@@ -1309,7 +1312,11 @@ begin
           Opt.OutputDir := ExtractFileDir(P);
       SL := TStringList.Create;
       try
+        {$IFDEF FPC}
+        SL.LoadFromFile(P);
+{$ELSE}
         SL.LoadFromFile(P, TEncoding.UTF8);
+{$ENDIF}
         Src := SL.Text;
       finally
         SL.Free;
@@ -1379,6 +1386,9 @@ begin
   V := Trim(Args.GetString('image', ''));
   if V <> '' then
       ImMCPAddCardField(S, 'image', ResolvePath(V));
+  V := Trim(Args.GetString('image2', ''));
+  if V <> '' then
+      ImMCPAddCardField(S, 'image2', ResolvePath(V));
   V := Trim(Args.GetString('avatar', ''));
   if V <> '' then
       ImMCPAddCardField(S, 'avatar', ResolvePath(V));
