@@ -1,6 +1,6 @@
 # Z-ImLang 演示套件
 
-本目录收录 7 个 Lazarus 4.8 / FPC 3.2.2 演示，以及示例脚本、截图与宿主公共单元。
+本目录收录 8 个 Lazarus 4.8 / FPC 3.2.2 演示，以及示例脚本、截图与宿主公共单元。
 
 ## 目录结构
 
@@ -11,6 +11,7 @@
 - `lazarus/_341_ImLangBatch`：批量卡包生产线（控制台）。
 - `lazarus/_342_ImLangAPI`：门面 API 调用示例（控制台）。
 - `lazarus/_343_ImLangWorkbench`：人类图片生成语言工作台（LCL 图形界面，代码编辑 + 学习文档 + 实时预览 + 案例库 + 多格式导出）。
+- `lazarus/_344_ImLangMCP`：原生 MCP 服务（控制台，stdio + Streamable HTTP，10 个工具）。
 - `lazarus/Common`：LCL 图形界面演示使用的宿主公共单元（`ZUIDemo.Host.pas`、`ZUIDemo.GDIText.pas`、`ZUIDemo.IME.pas`）。
 - `examples`：可直接运行的 `.ims` 脚本示例。
 - `screenshots`：演示截图与示例输出图。
@@ -27,6 +28,7 @@ lazbuild demos\lazarus\_340_ImLangFusion\_340_ImLangFusion.lpi
 lazbuild demos\lazarus\_341_ImLangBatch\_341_ImLangBatch.lpi
 lazbuild demos\lazarus\_342_ImLangAPI\_342_ImLangAPI.lpi
 lazbuild demos\lazarus\_343_ImLangWorkbench\_343_ImLangWorkbench.lpi
+lazbuild demos\lazarus\_344_ImLangMCP\_344_ImLangMCP.lpi
 ```
 
 可执行文件输出到 `demos/lazarus/Binary/`，中间文件输出到 `demos/lazarus/Temp/`。
@@ -77,6 +79,18 @@ _337_ImLangCLI.exe --list-palettes
 - 点击路径：启动程序 → 右侧点「透明游戏按钮」→ 中间即时预览 → 顶部选 `webp` 点「导出...」保存透明素材；或点「导出全格式」一次写出 9 个文件。
 - 数据来源：`data/examples/*.ims` 与 `data/docs/*.txt`，通过 `tools/build_workbench_data.ps1` 生成 `ImLangWorkbenchData.pas` 打包进可执行文件。
 
+### _344_ImLangMCP
+
+原生 MCP 服务命令行程序（目录与可执行文件名为 `imlang-mcp.exe`，Windows / Linux 双平台，纯 Pascal）：
+
+- 传输：`--stdio`（默认，按行 JSON-RPC 2.0）或 `--http 127.0.0.1:19892`（Streamable HTTP：`POST /mcp`、`GET /health`）。
+- 常用参数：`--http-path /mcp`、`--token TOKEN`（Bearer 鉴权）、`--workspace DIR`（相对路径基准）、`--server-name NAME`、`--run-ms N`（到时停止，测试用）、`--version`、`--help`。
+- 工具（10）：`imlang_capabilities`、`imlang_render`、`imlang_render_card`、`imlang_render_pack`、`imlang_fuse_images`、`imlang_list_styles`、`imlang_list_palettes`、`imlang_list_examples`、`imlang_get_example`、`imlang_language_reference`。
+- 内嵌 7 个可运行示例：`hello_card`、`transparent_game_button`、`card_pack`、`fusion_lab`、`poster_glass`、`export_all`、`badge_alpha`。
+- 点击路径 / 调用路径：启动 `imlang-mcp.exe --http 127.0.0.1:19892 --token mcp-demo-token` → 浏览器或 curl 访问 `http://127.0.0.1:19892/health` 确认 `tools=10` → MCP 客户端接入 `http://127.0.0.1:19892/mcp`，或按 `integrations/z-agenthub/` 注册到 Z-AgentHub。
+- 测试：`powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1`（真实 HTTP/stdio/Z-AgentHub 进程，41 项断言）。
+- 文档：[`docs/MCP_API.md`](../docs/MCP_API.md)、[`docs/MCP_PRODUCT_DESIGN.md`](../docs/MCP_PRODUCT_DESIGN.md)。
+
 ## 示例脚本
 
 - `examples/hello_card.ims`：最小可用卡片。
@@ -93,7 +107,8 @@ _337_ImLangCLI.exe --list-palettes
 - `screenshots/_343_ImLangWorkbench_1.png`、`_343_ImLangWorkbench_1.jpg`
 - `screenshots/hello_card.png`、`canvas_shapes.png`、`variables.png`
 - `screenshots/fusion_lab_hero.png`、`batch_contact_sheet.png`
+- `screenshots/mcp_card.png`、`mcp_pack_fusion.png`、`mcp_hub_proxy_card.png`（MCP 服务实跑输出）
 
 ## 平台说明
 
-六个演示均已在 Windows x64、Lazarus 4.8 / FPC 3.2.2 上编译并运行验证；Linux x86_64（Ubuntu 22.04，FPC 3.2.2）已验证 `_337_ImLangCLI`、`_341_ImLangBatch`、`_342_ImLangAPI` 三个控制台演示的编译与运行出图，三个 LCL 图形界面演示仅支持 Windows。详见根目录 [`PLATFORM_COMPATIBILITY.md`](../PLATFORM_COMPATIBILITY.md)。
+八个演示均已在 Windows x64、Lazarus 4.8 / FPC 3.2.2 上编译并运行验证；Linux x86_64（Ubuntu 22.04，FPC 3.2.2）已验证 `_337_ImLangCLI`、`_341_ImLangBatch`、`_342_ImLangAPI`、`_344_ImLangMCP` 四个控制台演示的编译与运行出图（MCP 完成 stdio 与 HTTP 实际渲染），三个 LCL 图形界面演示与人类工作台仅支持 Windows。详见根目录 [`PLATFORM_COMPATIBILITY.md`](../PLATFORM_COMPATIBILITY.md)。

@@ -1,9 +1,9 @@
 ; Z.ImLang Workbench installer (Inno Setup 6)
 ; Build through build-installer.ps1, or call ISCC directly with:
-;   ISCC.exe /DAppVersion=1.1.0 /DStageDir=<staged files> /DOutputDir=<out> /DAppIcon=<imlang.ico> imlang.iss
+;   ISCC.exe /DAppVersion=1.2.0 /DStageDir=<staged files> /DOutputDir=<out> /DAppIcon=<imlang.ico> imlang.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 #ifndef StageDir
   #define StageDir "stage"
@@ -51,7 +51,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 VersionInfoVersion={#AppVersion}
 VersionInfoProductName={#AppName}
 VersionInfoCompany=Z.Studio
-VersionInfoDescription=Z.ImLang image generation language workbench
+VersionInfoDescription=Z.ImLang image generation language workbench and native MCP server
 MinVersion=10.0
 
 [Languages]
@@ -66,7 +66,9 @@ Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs c
 [Icons]
 Name: "{group}\Z.ImLang Workbench"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\imlang.ico"
 Name: "{group}\imlang 命令行工具"; Filename: "{app}\imlang-cli.exe"; WorkingDir: "{app}\examples"
+Name: "{group}\MCP 接口文档 MCP_API.md"; Filename: "{app}\docs\MCP_API.md"
 Name: "{group}\语言参考 LANGUAGE_REFERENCE.md"; Filename: "{app}\docs\LANGUAGE_REFERENCE.md"
+Name: "{group}\Z-AgentHub 集成示例"; Filename: "{app}\integrations\z-agenthub"
 Name: "{group}\示例脚本目录"; Filename: "{app}\examples"
 Name: "{group}\卸载 Z.ImLang Workbench"; Filename: "{uninstallexe}"
 Name: "{userdesktop}\Z.ImLang Workbench"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\imlang.ico"; Tasks: desktopicon

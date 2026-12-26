@@ -1,19 +1,25 @@
 param(
   [Parameter(Mandatory=$true)][string]$IsccPath,
-  [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
+  [string]$RepoRoot = '',
   [Parameter(Mandatory=$true)][string]$WorkbenchExe,
   [Parameter(Mandatory=$true)][string]$CliExe,
+  [Parameter(Mandatory=$true)][string]$McpExe,
   [string]$OutputDir = '',
-  [string]$Version = '1.1.0',
+  [string]$Version = '1.2.0',
   [string]$AppIcon = ''
 )
-# Stages the app + CLI + icon + docs + examples and builds the Inno Setup installer.
+# Stages the app + CLI + MCP server + icon + docs + examples and builds the Inno Setup installer.
 # No machine-specific drive paths are stored in the repository files: every
 # path is supplied as a parameter or derived from the repository layout.
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
+  # $PSScriptRoot is not available in param defaults under Windows PowerShell 5.1 -File; resolve here instead.
+  $RepoRoot = Split-Path -Parent $PSScriptRoot
+}
 if (-not (Test-Path -LiteralPath $IsccPath)) { throw "ISCC not found: $IsccPath" }
 if (-not (Test-Path -LiteralPath $WorkbenchExe)) { throw "Workbench exe not found: $WorkbenchExe" }
 if (-not (Test-Path -LiteralPath $CliExe)) { throw "CLI exe not found: $CliExe" }
+if (-not (Test-Path -LiteralPath $McpExe)) { throw "MCP exe not found: $McpExe" }
 $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
 if ($OutputDir -eq '') { $OutputDir = Join-Path $RepoRoot 'release' }
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
@@ -23,6 +29,7 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 try {
   Copy-Item -LiteralPath $WorkbenchExe -Destination (Join-Path $stage 'Z.ImLang.Workbench.exe') -Force
   Copy-Item -LiteralPath $CliExe -Destination (Join-Path $stage 'imlang-cli.exe') -Force
+  Copy-Item -LiteralPath $McpExe -Destination (Join-Path $stage 'imlang-mcp.exe') -Force
   $ico = if ($AppIcon -ne '') { $AppIcon } else { Join-Path $RepoRoot 'assets\imlang.ico' }
   if (-not (Test-Path -LiteralPath $ico)) { throw "Icon not found: $ico" }
   Copy-Item -LiteralPath $ico -Destination (Join-Path $stage 'imlang.ico') -Force
@@ -31,9 +38,14 @@ try {
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $stage $f) -Force }
   }
   New-Item -ItemType Directory -Force -Path (Join-Path $stage 'docs') | Out-Null
-  foreach ($f in @('LANGUAGE_REFERENCE.md','API.md')) {
+  foreach ($f in @('LANGUAGE_REFERENCE.md','API.md','MCP_API.md','MCP_PRODUCT_DESIGN.md')) {
     $src = Join-Path $RepoRoot "docs\$f"
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $stage "docs\$f") -Force }
+  }
+  New-Item -ItemType Directory -Force -Path (Join-Path $stage 'integrations\z-agenthub') | Out-Null
+  foreach ($f in @('README.md','z_agenthub.imlang.json')) {
+    $src = Join-Path $RepoRoot "integrations\z-agenthub\$f"
+    if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $stage "integrations\z-agenthub\$f") -Force }
   }
   New-Item -ItemType Directory -Force -Path (Join-Path $stage 'examples') | Out-Null
   $exDir = Join-Path $RepoRoot 'demos\lazarus\_343_ImLangWorkbench\data\examples'
@@ -46,6 +58,12 @@ try {
 rem Z.ImLang command line wrapper: file.ims [extra options]
 "%~dp0imlang-cli.exe" -f %* 
 "@ | Set-Content -Encoding ASCII (Join-Path $stage 'imlang.cmd')
+  # MCP server convenience wrapper (stdio by default; pass client arguments, e.g. --http 127.0.0.1:19892 --token demo)
+  @"
+@echo off
+rem Z.ImLang native MCP server wrapper: pass arguments through, e.g. --http 127.0.0.1:19892 --token demo
+"%~dp0imlang-mcp.exe" %*
+"@ | Set-Content -Encoding ASCII (Join-Path $stage 'imlang-mcp.cmd')
   $iss = Join-Path $RepoRoot 'installer\imlang.iss'
   $args = @(
     "/DAppVersion=$Version",
