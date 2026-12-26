@@ -1,0 +1,25 @@
+文字与装饰
+==========
+
+一、文字
+text "内容" X Y [size=48] [color=] [align=0|1|2] [opacity=] [shadow=true] [shadowopacity=] [shadowdx=] [shadowdy=] [maxw=] [minsize=]
+   align：0=左对齐，1=居中，2=右对齐。text 的 X 是对齐锚点；居中时写中心 X。
+para / paragraph / block "内容" X Y [w=宽度] [size=] [lh=1.5] [color=] [align=] [opacity=] [shadow=] [maxh=]
+   自动换行段落，lh 为行高倍数。
+pill / badge / chip "内容" X Y [size=] [fill=] [textcolor=] [align=] [opacity=]
+   圆角标签/药丸，X 是对齐锚点。
+
+二、装饰背景
+vignette [strength]                     暗角
+noise [amount] [seed=]                  噪点
+blur [sigma]                            模糊
+stripes X Y W H [gap=] [thick=] [angle=] [color=] [opacity=]
+grid X Y W H [step=] [color=] [lw=] [opacity=]
+dots X Y W H [gap=] [radius=] [color=] [opacity=]
+rings CX CY [r0=] [rstep=] [count=] [color=] [lw=] [opacity=]
+fade X Y W H [color=] [opacity=]
+
+三、注意事项
+- 含空格、逗号或中文的字符串请加双引号。
+- 字符串支持 \n 换行、\t 制表符与 \\ 反斜杠。
+- 文字阴影不会改变布局，只是叠加阴影层。

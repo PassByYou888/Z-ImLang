@@ -1,0 +1,25 @@
+多图融合 fuse
+=============
+
+fuse / collage / combine images="a.png,b.png,c.png" out="fused.png"
+     [w=1200] [h=630] [layout=grid|row|column|hero|mosaic|overlay]
+     [cols=] [gap=] [pad=] [radius=] [fit=cover|contain|stretch]
+     [bg=颜色] [theme=色板] [opacity=] [mix=0.5] [blend=overlay]
+
+布局说明：
+- grid：网格平铺，cols 指定列数，默认按图片数量自动选 1-4 列。
+- row：横向并排；column：纵向堆叠。
+- hero：第一张大图 + 其余图片在侧栏做缩略图（16:9 单元，不裁切）。
+- mosaic：混合尺寸拼贴。
+- overlay：全部图片叠放混合，mix 控制上层不透明度，blend 选择混合模式。
+
+要点：
+- images 里可用逗号、分号或换行分隔多个图片路径；路径相对输出目录。
+- 可以先在同一脚本里用 canvas 或 card 生成源图，再 fuse 融合，例如：
+  canvas 800x450 bg=#0f172a
+  roundrect 60 70 680 310 r=40 grad="#f97316,#ec4899" angle=135
+  save "a.png"
+  canvas 800x450 bg=#0f172a
+  roundrect 60 70 680 310 r=40 grad="#22d3ee,#3b82f6" angle=135
+  save "b.png"
+  fuse images="a.png,b.png" layout=hero out="fused.png" w=1200 h=630

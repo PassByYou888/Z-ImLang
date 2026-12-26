@@ -1,0 +1,26 @@
+画布与颜色
+==========
+
+一、canvas 语句
+   canvas WxH [bg=颜色] [grad="c1,c2"] [angle=角度] [vignette=0..1] [noise=数值] [grid=间距]
+   例：canvas 1200x675 bg=#0f172a
+   例：canvas 512x512 bg=transparent
+   例：canvas 800x400 grad="#0ea5e9,#7c3aed" angle=135
+   再次写 canvas 会重置画布大小与内容。
+
+二、颜色写法
+   #rgb       例：#f00
+   #rrggbb    例：#0ea5e9
+   #rrggbbaa  例：#111827ee（最后两位是透明度，00 全透明，ff 不透明）
+   #rgba      例：#fff8
+   颜色名：transparent / none / alpha / clear、white、black、slate、ocean 等
+
+三、Alpha 透明
+   1. 画布背景用 bg=transparent 或 bg=none。
+   2. 任意图形/文字/图片都支持带 alpha 的颜色，叠加时按 alpha 混合。
+   3. 导出 PNG、WebP（无损/有损）、BMP 32 位、GIF（1 位透明）、TGA 32 位保留透明。
+   4. 导出 JPG、PNG24、BMP24 会按 matte 底色（默认 #ffffff）合成，不会变黑底。
+   5. 卡片也支持 bg=transparent：调色板驱动的版式会保留透明背景与前景文字。
+
+四、坐标与单位
+   画布左上角为 (0,0)，X 向右，Y 向下，单位为像素；角度单位为度，135 表示从左上到右下。

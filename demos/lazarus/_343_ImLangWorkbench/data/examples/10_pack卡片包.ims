@@ -1,0 +1,6 @@
+# 一次生成一整套卡片：继承主题、作者、标签和尺寸
+pack dir="cards" theme=candy author="Z.Studio" tag="PACK" prefix="demo_" w=1000 h=560
+  item style=hero title="欢迎使用卡片包" subtitle="pack 语句批量生成系列卡片" footer="01"
+  item style=stat number="29" title="内置版式" subtitle="覆盖公告、文章、产品与活动" footer="02"
+  item style=checklist title="发布清单" body="- 选择样式与色板\n- 填写标题和副标题\n- 一键导出全部格式" footer="03"
+endpack

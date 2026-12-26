@@ -1,0 +1,27 @@
+卡片与卡包
+==========
+
+一、card（别名 poster）
+card style=样式 title="标题" subtitle="副标题" body="正文列表" tag="标签"
+     author="作者" date="日期" footer="页脚" number="数字" quote="引语"
+     image="cover.png" avatar="me.png" theme=色板 w=1200 h=630 out="card.png"
+     [bg=背景色] [accent=主色] [accent2=次色] [price="199"]
+
+- 29 套样式：hero、blog、minimal、quote、stat、magazine、product、event、social、profile、terminal、code、newsletter、changelog、checklist、podcast、promo、pricing、steps、note、tweet、art、split、emblem、video、launch、glass、banner、end。
+- 15 套色板：dark、ocean、sunset、forest、candy、mono、gold、cyber、pastel、crimson、mint、ink、sand、lavender、plum。
+- body 中以 "- " 开头的行会画成项目符号列表；行之间用 \n 分隔。
+- bg=transparent 生成透明背景卡片（适合叠加到其他画面）。
+- 输出扩展名决定格式：out="card.webp" 直接导出 WebP，out="card.jpg" 导出 JPG。
+
+二、pack 卡包
+pack [dir=cards] [theme=] [author=] [prefix=] [tag=] [w=] [h=]
+  item style=hero title="..." subtitle="..." footer="..."
+  item style=stat number="42" title="..." subtitle="..."
+endpack
+
+每个 item 输出为 <dir>/<prefix><NN>_<slug>.png，并继承卡包的 theme、author、tag、尺寸。
+例：
+pack dir="cards" theme=candy author="Z.Studio" tag="PACK" w=1000 h=560
+  item style=hero title="欢迎" subtitle="系列卡片第一张"
+  item style=stat number="29" title="内置版式" subtitle="..."
+endpack

@@ -1,0 +1,7 @@
+# 透明徽章：圆环 + 五角星 + 标签
+canvas 360x360 bg=transparent
+circle 180 160 120 grad="#f59e0b,#ef4444" angle=120 shadow=18 shadowcolor=#00000099
+circle 180 160 98 grad="#111827,#1f2937" angle=90
+star 180 158 56 24 5 rot=-90 color=#fde047
+pill "GAME ASSET" 180 300 size=22 fill=#111827ee textcolor=#fde047 align=center
+out "game_badge.png"

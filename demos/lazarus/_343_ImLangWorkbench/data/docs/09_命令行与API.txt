@@ -1,0 +1,39 @@
+命令行与 API 集成
+=================
+
+一、命令行 CLI
+  _337_ImLangCLI -e "card style=hero title=\"Hello\" out=hello.png"
+  _337_ImLangCLI -f script.ims -d outdir
+  _337_ImLangCLI -e "canvas 400x300 bg=transparent; export \"a.webp\"" -o a.png
+  _337_ImLangCLI --list-styles
+  _337_ImLangCLI --list-palettes
+  _337_ImLangCLI --cheatsheet
+  _337_ImLangCLI --ref
+  _337_ImLangCLI --version
+
+参数：
+  -e 直接执行脚本文本     -f 执行脚本文件
+  -o 默认输出文件         -d 输出目录
+  --theme 默认卡片色板    -q 静默输出
+
+二、Lazarus / FPC API
+uses Z.ImLang, Z.ImLang.Engine, Z.ImLang.Export;
+var
+  Opt: TImRunOptions;
+  R: TImRunResult;
+begin
+  Opt := ImDefaultOptions;
+  Opt.OutputDir := 'out';
+  Opt.OutputFile := 'out\preview.png';
+  R := ImRunScript('canvas 400x300 bg=transparent' + #10 +
+    'roundrect 40 40 320 220 r=30 grad="#0ea5e9,#7c3aed" angle=135' + #10 +
+    'export "art.webp" format=webp', Opt);
+  // R.Ok、R.Outputs、R.Diags
+
+三、直接导出光栅
+uses Z.ImLang.Export;
+ImExportRaster(Ras, 'art.gif', 'gif', 92, ImRGBA(255,255,255,255), Res);
+ImExportAll(Ras, 'out\base', 92, ImRGBA(255,255,255,255), Files);
+
+四、可嵌入版本
+Z.ImLang 是纯 Pascal 单元，可编译进 Delphi / Lazarus / FPC（Windows、Linux、macOS）程序，无外部运行时依赖。

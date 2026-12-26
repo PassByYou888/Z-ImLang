@@ -1,0 +1,23 @@
+变量、插值与包含
+================
+
+一、变量
+let name = "value"     定义变量
+var name = "value"     更新变量
+set name = "value"     同 var
+let brand = "Z.ImLang"
+let version = "1.1"
+let title = "$brand $version"
+
+二、插值
+- $name、${name}、$(name) 都可以插入变量；$$ 表示字面量 $。
+- ${name|默认值}：变量不存在时使用默认值。
+- 紧邻逗号的变量请写成 ${name}，例如 grad="${c1},${c2}"。
+
+三、include
+include FILE 内联另一个脚本片段，最多嵌套 8 层（路径相对当前脚本/输出目录）。
+可以把公共配色、常用标题抽取成片段复用。
+
+四、echo 与 end
+echo TEXT   在 CLI 中打印一行文字（静默模式不打印）
+end / stop  停止执行后续语句

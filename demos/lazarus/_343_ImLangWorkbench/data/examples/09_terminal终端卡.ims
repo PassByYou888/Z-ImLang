@@ -1,0 +1,1 @@
+card style=terminal tag="z@studio: ~/imlang" title="1.1.0" body="Build cards from plain text\nExport PNG WebP JPG BMP GIF TGA\nAlpha channel for game assets" footer="exit 0" theme=dark w=1200 h=630 out="terminal.png"

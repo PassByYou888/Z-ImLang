@@ -1,0 +1,10 @@
+# 画布原语综合：渐变面板、圆环、点阵、斜纹、星形、段落
+canvas 1200x675 bg=#0b1220 grad=#111827,#1e1b4b angle=120
+rings 950 180 r0=60 rstep=42 count=6 color=#38bdf8 lw=2 opacity=0.35
+dots 60 60 500 180 gap=28 radius=2.5 color=#94a3b8 opacity=0.35
+roundrect 72 250 760 300 r=32 grad="#0ea5e9,#7c3aed" angle=135 shadow=22 shadowcolor=#000000aa
+star 140 310 42 18 5 rot=-90 color=#fde047
+text "程序制图" 200 288 size=68 color=#ffffff shadow=true
+para "一行一条语句，组合图形、文字、图片与卡片；同一份脚本可在 CLI、API 与工作台中复用。" 108 400 w=660 size=28 lh=1.5 color=#e2e8f0
+stripes 0 590 1200 85 gap=34 thick=10 angle=-30 color=#ffffff opacity=0.08
+out "canvas_shapes_demo.png"
