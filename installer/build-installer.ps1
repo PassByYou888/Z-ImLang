@@ -5,7 +5,7 @@ param(
   [Parameter(Mandatory=$true)][string]$CliExe,
   [Parameter(Mandatory=$true)][string]$McpExe,
   [string]$OutputDir = '',
-  [string]$Version = '1.2.0',
+  [string]$Version = '1.3.0',
   [string]$AppIcon = ''
 )
 # Stages the app + CLI + MCP server + icon + docs + examples and builds the Inno Setup installer.
@@ -38,7 +38,7 @@ try {
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $stage $f) -Force }
   }
   New-Item -ItemType Directory -Force -Path (Join-Path $stage 'docs') | Out-Null
-  foreach ($f in @('LANGUAGE_REFERENCE.md','API.md','MCP_API.md','MCP_PRODUCT_DESIGN.md')) {
+  foreach ($f in @('LANGUAGE_REFERENCE.md','API.md','MCP_API.md','MCP_PRODUCT_DESIGN.md','UI_DESIGN.md','UI_PRODUCT_DESIGN.md')) {
     $src = Join-Path $RepoRoot "docs\$f"
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $stage "docs\$f") -Force }
   }
@@ -51,6 +51,12 @@ try {
   $exDir = Join-Path $RepoRoot 'demos\lazarus\_343_ImLangWorkbench\data\examples'
   if (Test-Path -LiteralPath $exDir) {
     Copy-Item -Path (Join-Path $exDir '*.ims') -Destination (Join-Path $stage 'examples') -Force
+  }
+  # Studio 2.0 built-in card style thumbnails (loaded at runtime from <exe>\data\thumbs)
+  $thumbDir = Join-Path $RepoRoot 'demos\lazarus\_343_ImLangWorkbench\data\thumbs'
+  New-Item -ItemType Directory -Force -Path (Join-Path $stage 'data\thumbs') | Out-Null
+  if (Test-Path -LiteralPath $thumbDir) {
+    Copy-Item -Path (Join-Path $thumbDir '*.png') -Destination (Join-Path $stage 'data\thumbs') -Force
   }
   # command-line convenience wrapper
   @"

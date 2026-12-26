@@ -1,9 +1,9 @@
 ; Z.ImLang Workbench installer (Inno Setup 6)
 ; Build through build-installer.ps1, or call ISCC directly with:
-;   ISCC.exe /DAppVersion=1.2.0 /DStageDir=<staged files> /DOutputDir=<out> /DAppIcon=<imlang.ico> imlang.iss
+;   ISCC.exe /DAppVersion=1.3.0 /DStageDir=<staged files> /DOutputDir=<out> /DAppIcon=<imlang.ico> imlang.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.3.0"
 #endif
 #ifndef StageDir
   #define StageDir "stage"
@@ -28,8 +28,8 @@ AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher=Z.Studio
 AppPublisherURL=https://zpascal.net/project.html?id=Z-ImLang
-AppSupportURL=https://github.com/PassByYou888/Z-ImLang
-AppUpdatesURL=https://github.com/PassByYou888/Z-ImLang/releases
+AppSupportURL=https://gitee.com/passbyyou888/Z-ImLang
+AppUpdatesURL=https://gitee.com/passbyyou888/Z-ImLang/releases
 DefaultDirName={autopf}\Z.ImLang Workbench
 DefaultGroupName=Z.ImLang Workbench
 DisableProgramGroupPage=yes
