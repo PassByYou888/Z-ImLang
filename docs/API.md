@@ -1,10 +1,10 @@
-# Z.ImLang API 参考（v1.0.0）
+# Z.ImLang API 参考（v1.1.0）
 
-六个基础库单元位于 `src/`，门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
+七个基础库单元位于 `src/`，门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
 
 ## 1. 门面函数（Z.ImLang.pas）
 
-- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.0.0`。
+- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.1.0`。
 - `function ImRunText(const Src: string; const OutputDir: string = ''): TImRunResult;` 执行一段脚本文本；`OutputDir` 为空时使用当前目录。返回 `TImRunResult`，含 `Ok`、`Outputs`、`Diags`、`StmtCount`。
 - `function ImRunScriptFile(const FileName: string; const OutputDir: string = ''): TImRunResult;` 读取并执行脚本文件。
 - `function ImLanguageReference: string;` 返回多行语言参考文本（由结构化的单元信息生成）。
@@ -50,13 +50,25 @@ end;
 
 卡片模板与调色板注册表：`ImCardStyleCount`、`ImCardStyleName`、`ImStyleExists`、`ImCanonStyle`、`ImPaletteOf`、`ImDrawCardWithPalette`、`ImCardFieldsInit`。
 
+### Z.ImLang.Export.pas
+
+统一多格式导出层（纯 Pascal，无外部运行时依赖）：
+
+- `function ImExportNormalizeFormat(const S: string): string;` 规范化格式名：`png`、`png24`、`webp`、`webplossy`、`jpg`、`bmp`、`bmp24`、`gif`、`tga`（支持 `jpeg`、`webp-lossy`、`bmp32` 等别名及带点扩展名）。
+- `function ImExportFormatList: string;` 返回可导出格式列表文本。
+- `function ImExportKeepsAlpha(const Format: string): Boolean;` 判断格式是否保留 alpha 通道（png/webp/webplossy/bmp/gif/tga 为 True）。
+- `function ImExportRaster(Ras: TMRaster; const FileName, FormatStr: string; Quality: Integer; const Matte: TImRGBA; out Res: TImExportResult): Boolean; overload;` 将光栅写入指定格式；`Quality` 1..100 用于 JPG 与 WebP 有损，`Matte` 是无 alpha 格式的合成底色。`TImExportResult` 含 `Ok`、`Format`、`Bytes`、`Note`。另有不带 `Matte` 的重载（默认白色）。
+- `function ImExportAll(Ras: TMRaster; const BaseNoExt: string; Quality: Integer; const Matte: TImRGBA; out Files: TImStringArray): Integer;` 一次写出 9 个文件（`.png`、`.24.png`、`.webp`、`.lossy.webp`、`.jpg`、`.bmp`、`.24.bmp`、`.gif`、`.tga`），返回写入数量。
+
+`TImSurface.SaveToFileEx(FileName, Format, Quality, Matte, ExportRes)` 与脚本 `export` / `exportall` 语句都调用这一导出层。
+
 ### Z.ImLang.Engine.pas
 
-解释器：`TImRunOptions`、`ImDefaultOptions`、`ImRunScript`、`ImRunFile`、`ImRunFileSimple`；单条语句执行由内部解释器完成，外部一般通过门面或这些函数调用。
+解释器：`TImRunOptions`、`ImDefaultOptions`、`ImRunScript`、`ImRunFile`、`ImRunFileSimple`；单条语句执行由内部解释器完成，外部一般通过门面或这些函数调用。v1.1 新增 `export` 与 `exportall` 语句，`save` 支持 `format=`、`quality=`、`matte=` 选项。
 
 ## 3. 典型集成方式
 
 1. **脚本驱动**：把 `.ims` 脚本交给 `ImRunScriptFile`，读取 `R.Ok`、`R.Outputs` 与 `R.Diags`。
 2. **文本驱动**：在软件里拼接语句字符串交给 `ImRunText`，适合模板填空、批量换文案。
 3. **模板驱动**：直接用 `ImPaletteOf` + `ImDrawCardWithPalette` 绘制单张卡片，或调用 `TImSurface` 原语完全自绘。
-4. **嵌入图形界面**：参考 `_338_ImLangStudio`、`_339_ImLangPack`、`_340_ImLangFusion` 的窗体实现，把字段编辑、样式选择与预览图绑定到门面调用。
+4. **嵌入图形界面**：参考 `_338_ImLangStudio`、`_339_ImLangPack`、`_340_ImLangFusion` 与 `_343_ImLangWorkbench` 的窗体实现，把脚本编辑、学习文档、实时预览与多格式导出绑定到门面调用。

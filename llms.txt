@@ -20,7 +20,10 @@ Z-ImLang is a pure Object Pascal image generation language (Object Pascal, GPL-3
 - Canvas primitives: rect, roundrect, ellipse, circle, line, polyline, polygon, star, text, para, pill, image
 - Effects: vignette, noise, blur, stripes, grid, dots, rings, fade, shadow, gradients, opacity, eight blend modes
 - Scripts: let/var/set variables, $name, ${name}, ${name|default}, $(name), include, theme, echo, end
-- Output: PNG files via card, pack, fuse or canvas save; relative paths resolve against the output directory
+- Output: 9 export formats via export / exportall / save: png, png24, webp (lossless), webplossy, jpg, bmp (32-bit), bmp24, gif, tga; quality and matte options
+- Alpha channel: canvas bg=transparent (aliases none/alpha/clear), RGBA colours, transparent card backgrounds; alpha kept in png/webp/bmp32/gif/tga, matte-composited in jpg/png24/bmp24
+- Human workbench (_343_ImLangWorkbench): LCL GUI with script editor, embedded 9 learning docs + full reference, 14 runnable examples, live preview, diagnostics log, single-format and all-format export
+- Installer: Inno Setup 6 script (installer/imlang.iss) + build-installer.ps1; programmatic multi-size icon in assets/imlang.ico (tools/make-icon.ps1)
 
 ## Library units (src/)
 
@@ -28,6 +31,7 @@ Z-ImLang is a pure Object Pascal image generation language (Object Pascal, GPL-3
 - Z.ImLang.Syntax.pas
 - Z.ImLang.Surface.pas
 - Z.ImLang.Catalog.pas
+- Z.ImLang.Export.pas (multi-format export: ImExportRaster, ImExportAll, ImExportNormalizeFormat, ImExportKeepsAlpha)
 - Z.ImLang.Engine.pas
 - Z.ImLang.pas (facade: ImRunText, ImRunScriptFile, ImLanguageReference, ImCheatSheet, ImStyleListText, ImPaletteListText, ZImLangVersion)
 
@@ -39,6 +43,7 @@ Z-ImLang is a pure Object Pascal image generation language (Object Pascal, GPL-3
 - _340_ImLangFusion: GUI fusion lab
 - _341_ImLangBatch: console batch packs
 - _342_ImLangAPI: console facade API demo
+- _343_ImLangWorkbench: human GUI workbench (editor, learning docs, live preview, examples, multi-format export)
 
 ## License
 

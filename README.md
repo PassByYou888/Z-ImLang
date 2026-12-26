@@ -2,7 +2,7 @@
 
 > **开发哲学：以人为本，AI 辅助。** 老张的所有项目遵循同一原则：没有 AI，人依然能独立接手并继续开发。拿到仓库源码、文档与标准工程流程即可完全脱离 AI 继续演进；AI 只是加速器，不是接手项目的障碍。
 
-**Z-ImLang 是一个纯 Object Pascal 的图片生成语言（Image Generation Language）**：在命令行或脚本里写一行行简单字符串，就能生成宣传卡片、卡包、海报、信息图和拼贴融合图。它构建在 Z 渲染栈（DrawEngine / MemoryRaster / Agg）之上，把重复的排版、配色、绘制工作封装成一套可编程的文本语言和 6 个基础库单元。
+**Z-ImLang 是一个纯 Object Pascal 的图片生成语言（Image Generation Language）**：在命令行或脚本里写一行行简单字符串，就能生成宣传卡片、卡包、海报、信息图和拼贴融合图。它构建在 Z 渲染栈（DrawEngine / MemoryRaster / Agg）之上，把重复的排版、配色、绘制工作封装成一套可编程的文本语言和 7 个基础库单元，并附带面向人类的一体化图形工作台。
 
 - 仓库：<https://github.com/PassByYou888/Z-ImLang>
 - 中文主文档：本文件；英文文档：[`README_en.md`](README_en.md)；机器可读摘要：[`llms.txt`](llms.txt)
@@ -23,6 +23,9 @@ Z-ImLang 是 Z 图形栈中的"程序制图 / 图片生成语言"分支。它要
 - **底层图形原语**：canvas、rect / roundrect、ellipse / circle、line、polyline / polygon、star、image / photo、text、para、pill、vignette、noise、blur、stripes、grid、dots、rings、fade
 - **脚本能力**：变量 `let / var / set`、`$name` / `${name|default}` 插值、`include` 复用片段、`theme` 切换默认配色、`echo` 输出、`end` 提前结束
 - **图片合成**：`image` 命令支持 cover / contain / stretch、圆角、圆形头像、透明度、灰度、着色、焦点与 8 种混合模式
+- **多格式导出**：`export` / `exportall` / `save` 支持 PNG、PNG24、WebP（无损/有损）、JPG、BMP（32/24 位）、GIF、TGA 共 9 种格式，可设置质量与 matte 底色
+- **Alpha 透明通道**：`canvas ... bg=transparent` 与带 alpha 的颜色/图片/融合/卡片透明背景，面向游戏 UI、图标与贴纸素材
+- **人类工作台（Z.ImLang Workbench）**：左侧写脚本、中间实时预览、右侧看案例，内置 9 篇学习文档、14 个可运行案例与完整语言参考，支持单格式导出与全格式导出
 
 ---
 
@@ -72,7 +75,8 @@ fuse images="src_a.png,src_b.png,src_c.png" out="fusion_hero.png" w=1200 h=630 l
 - `src/Z.ImLang.Syntax.pas`：词法、语句、参数表（位置参数与 key=value）、引号与转义、变量插值。
 - `src/Z.ImLang.Surface.pas`：表面绘制层，封装 Agg / Raster，提供形状、图片、渐变、混合、滤镜、文字与面板绘制原语。
 - `src/Z.ImLang.Catalog.pas`：29 套卡片样式模板与 15 套调色板注册表。
-- `src/Z.ImLang.Engine.pas`：解释器，执行 canvas / 图形 / 图片 / 卡片 / 卡包 / 融合 / 变量 / include 语句。
+- `src/Z.ImLang.Export.pas`：统一多格式导出层（PNG / PNG24 / WebP 无损与有损 / JPG / BMP32 / BMP24 / GIF / TGA），内置纯 Pascal 的 GIF 与 TGA 编码器，负责透明保留与 matte 合成。
+- `src/Z.ImLang.Engine.pas`：解释器，执行 canvas / 图形 / 图片 / 卡片 / 卡包 / 融合 / 变量 / include / export / exportall 语句。
 - `src/Z.ImLang.pas`：门面单元，提供 `ImRunText`、`ImRunScriptFile`、`ImLanguageReference`、`ImCheatSheet`、`ImStyleListText`、`ImPaletteListText`、`ZImLangVersion`。
 - 其余 `src/` 与 `dep/`：Z 渲染栈依赖闭包（DrawEngine、MemoryRaster、Agg、基础库等），来自 Z 图形栈既有源码，未改单元名。
 
@@ -88,6 +92,7 @@ fuse images="src_a.png,src_b.png,src_c.png" out="fusion_hero.png" w=1200 h=630 l
 - `_340_ImLangFusion`：多图融合实验室，4 张源卡 + 6 种融合布局 + 间距 / 圆角滑块，一键融合。
 - `_341_ImLangBatch`：批量卡包生产线，15 个卡包主题批量出图并生成联系表。
 - `_342_ImLangAPI`：库 API 调用演示，用 Pascal 代码直接调用门面函数。
+- `_343_ImLangWorkbench`：人类图片生成语言工作台（LCL 图形界面）：代码编辑器 + 学习文档 + 实时预览 + 案例库 + 多格式导出，全部控件在 `.lfm` 中设计，内置独立图标。
 
 运行截图位于 [`demos/screenshots/`](demos/screenshots/)。
 
@@ -95,13 +100,14 @@ fuse images="src_a.png,src_b.png,src_c.png" out="fusion_hero.png" w=1200 h=630 l
 
 ## 构建
 
-环境：Lazarus 4.8 / FPC 3.2.2（Windows x64 六个演示已验证；Linux x86_64 FPC 3.2.2 已验证 3 个控制台演示与基础库；详见 [`PLATFORM_COMPATIBILITY.md`](PLATFORM_COMPATIBILITY.md)）。
+环境：Lazarus 4.8 / FPC 3.2.2（Windows x64 七个演示已验证；Linux x86_64 FPC 3.2.2 已验证 3 个控制台演示与基础库；详见 [`PLATFORM_COMPATIBILITY.md`](PLATFORM_COMPATIBILITY.md)）。
 
 Windows：
 
 ```powershell
 lazbuild demos\lazarus\_337_ImLangCLI\_337_ImLangCLI.lpi
 lazbuild demos\lazarus\_341_ImLangBatch\_341_ImLangBatch.lpi
+lazbuild demos\lazarus\_343_ImLangWorkbench\_343_ImLangWorkbench.lpi
 ```
 
 Linux（命令行只依赖 FPC，不需要 Lazarus IDE）：
@@ -116,6 +122,23 @@ fpc -MObjFPC -Scghi -O2 -Fu$R/src -Fu$R/dep -Fi$R/src -Fi$R/dep \
 Unix 下控制台演示已按 `{$IFDEF UNIX}cthreads,{$ENDIF}` 引入线程单元；`-Fu/-Fi` 需传绝对路径，换平台时请清空 `-FU` 输出目录。`_338`/`_339`/`_340` 三个 LCL 图形界面仍仅支持 Windows。
 
 每个 `.lpi` 的单元搜索路径已写为相对路径（`..\..\..\src`、`..\..\..\dep`、`..\Common`），仓库可整体搬迁后直接编译。可执行文件输出到 `demos/lazarus/Binary/`，中间文件在 `demos/lazarus/Temp/`，两者已被 `.gitignore` 忽略。
+
+---
+
+## 人类工作台与安装程序
+
+`_343_ImLangWorkbench` 把图片生成语言从“给 AI 用的脚本工具”扩展为“人类可以直接学习、编辑、预览、导出”的桌面产品：
+
+- 左侧「代码编辑 / 学习文档」：输入脚本，或阅读内置 9 篇教程与完整语言参考。
+- 中间「实时预览 / 诊断与日志」：修改代码后自动预览（650ms 防抖），F5 立即渲染，诊断带行列号。
+- 右侧「案例库 / 学习目录」：14 个可运行案例覆盖透明游戏素材、卡片、卡包、融合、多格式导出、变量与装饰；点击即载入并渲染。
+- 导出：顶部选择 9 种格式、质量、matte 底色，单格式导出或一次导出全格式。
+
+图标由 `tools/make-icon.ps1` 程序化绘制并打包为多尺寸 `assets/imlang.ico`（16/24/32/48/64/128/256）。安装程序使用 Inno Setup 6，脚本位于 `installer/imlang.iss`，通过 `installer/build-installer.ps1` 传入 ISCC 路径、可执行文件与输出目录即可生成 `Z.ImLang-Workbench-Setup-<版本>.exe`；安装包自带工作台、CLI、图标、文档与示例脚本。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -IsccPath <ISCC.exe> -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -OutputDir <out>
+```
 
 ---
 

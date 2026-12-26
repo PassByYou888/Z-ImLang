@@ -1,7 +1,7 @@
 # Z-ImLang 许可协议统一说明
 
 > 适用项目：`Z-ImLang`（GitHub：`PassByYou888/Z-ImLang`）
-> 规范版本：Z 系开源项目《许可协议统一规范》v1.0（2026-12-21）
+> 规范版本：Z 系 GitHub 开源项目《许可协议统一规范》v1.0（2026-12-21）
 > 整理基线：`main` 分支提交 `2e24bab`（整理前 HEAD）；本文件只汇总许可事实，不替代根 `LICENSE` 与第三方许可原文，也不构成法律意见。
 
 ## 1. 结论速览
@@ -48,7 +48,7 @@
 
 - `Z.Cipher.imp_TSerpent.inc` 与内置位图字体资源等残余边界见 `THIRD_PARTY_NOTICES.md` §2。
 - CVTool 中 OpenCV 派生单元需在分发时保留 Apache-2.0 NOTICE、修改声明与许可全文；不得声称为完全独立重写。
-- 平台验证范围：Windows x64 验证全部 6 个演示（含 LCL GUI）；Linux x86_64 验证 3 个控制台演示与 Z.ImLang 基础库。macOS 与 Delphi 未验证，其他平台的接口单元可能需要自行调整。
+- 平台验证范围：Windows x64 验证全部 7 个演示（含 LCL GUI 工作台）；Linux x86_64 验证 3 个控制台演示与 Z.ImLang 基础库。macOS 与 Delphi 未验证，其他平台的接口单元可能需要自行调整。
 
 ## 8. 维护规则
 
