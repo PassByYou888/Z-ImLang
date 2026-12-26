@@ -1,9 +1,9 @@
 ; Z.ImLang Workbench installer (Inno Setup 6)
 ; Build through build-installer.ps1, or call ISCC directly with:
-;   ISCC.exe /DAppVersion=1.2.0 /DStageDir=<staged files> /DOutputDir=<out> /DAppIcon=<imlang.ico> imlang.iss
+;   ISCC.exe /DAppVersion=1.3.0 /DStageDir=<staged files> /DOutputDir=<out> /DAppIcon=<imlang.ico> imlang.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.3.0"
 #endif
 #ifndef StageDir
   #define StageDir "stage"
