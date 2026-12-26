@@ -8,7 +8,8 @@ param(
   [string]$Version = '1.4.0',
   [string]$AppIcon = '',
   [string]$AgentHubDir = '',
-  [string]$PythonDir = ''
+  [string]$PythonDir = '',
+  [string]$FontBuilderExe = ''
 )
 # Stages the app + CLI + MCP server + icon + docs + examples + bundled
 # Z-AgentHub runtime and Python runtime, then builds the Inno Setup installer.
@@ -80,6 +81,12 @@ try {
   Copy-Item -LiteralPath $WorkbenchExe -Destination (Join-Path $stage 'Z.ImLang.Workbench.exe') -Force
   Copy-Item -LiteralPath $CliExe -Destination (Join-Path $stage 'imlang-cli.exe') -Force
   Copy-Item -LiteralPath $McpExe -Destination (Join-Path $stage 'imlang-mcp.exe') -Force
+  if ([string]::IsNullOrWhiteSpace($FontBuilderExe)) {
+    $FontBuilderExe = Join-Path (Split-Path -Parent $WorkbenchExe) '_345_ImLangFontBuilder.exe'
+  }
+  if (-not (Test-Path -LiteralPath $FontBuilderExe)) { throw "FontBuilder exe not found: $FontBuilderExe" }
+  New-Item -ItemType Directory -Force -Path (Join-Path $stage 'tools') | Out-Null
+  Copy-Item -LiteralPath $FontBuilderExe -Destination (Join-Path $stage 'tools\_345_ImLangFontBuilder.exe') -Force
   $ico = if ($AppIcon -ne '') { $AppIcon } else { Join-Path $RepoRoot 'assets\imlang.ico' }
   if (-not (Test-Path -LiteralPath $ico)) { throw "Icon not found: $ico" }
   Copy-Item -LiteralPath $ico -Destination (Join-Path $stage 'imlang.ico') -Force
@@ -102,7 +109,19 @@ try {
   if (Test-Path -LiteralPath $exDir) {
     Copy-Item -Path (Join-Path $exDir '*.ims') -Destination (Join-Path $stage 'examples') -Force
   }
-  # Studio 2.0 built-in card style thumbnails (loaded at runtime from <exe>\data\thumbs)
+  # v1.5 sample photos and bundled .zFont for installed examples (../samples, ../fonts)
+  $sampDir = Join-Path $RepoRoot 'demos\samples'
+  if (Test-Path -LiteralPath $sampDir) {
+    New-Item -ItemType Directory -Force -Path (Join-Path $stage 'samples') | Out-Null
+    Copy-Item -Path (Join-Path $sampDir '*') -Destination (Join-Path $stage 'samples') -Force
+  }
+  $fontDir = Join-Path $RepoRoot 'demos\fonts'
+  if (Test-Path -LiteralPath $fontDir) {
+    New-Item -ItemType Directory -Force -Path (Join-Path $stage 'fonts') | Out-Null
+    Copy-Item -Path (Join-Path $fontDir '*') -Destination (Join-Path $stage 'fonts') -Force
+  }
+
+  # Studio 1.5 built-in card style thumbnails (loaded at runtime from <exe>\data\thumbs)
   $thumbDir = Join-Path $RepoRoot 'demos\lazarus\_343_ImLangWorkbench\data\thumbs'
   New-Item -ItemType Directory -Force -Path (Join-Path $stage 'data\thumbs') | Out-Null
   if (Test-Path -LiteralPath $thumbDir) {
