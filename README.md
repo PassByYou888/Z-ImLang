@@ -2,11 +2,12 @@
 
 > **开发哲学：以人为本，AI 辅助。** 老张的所有项目遵循同一原则：没有 AI，人依然能独立接手并继续开发。拿到仓库源码、文档与标准工程流程即可完全脱离 AI 继续演进；AI 只是加速器，不是接手项目的障碍。
 
-**Z-ImLang 是一个纯 Object Pascal 的图片生成语言（Image Generation Language）**：在命令行或脚本里写一行行简单字符串，就能生成宣传卡片、卡包、海报、信息图和拼贴融合图。它构建在 Z 渲染栈（DrawEngine / MemoryRaster / Agg）之上，把重复的排版、配色、绘制工作封装成一套可编程的文本语言和 7 个基础库单元，并附带面向人类的一体化图形工作台。
+**Z-ImLang 是一个纯 Object Pascal 的图片生成语言（Image Generation Language）**：在命令行或脚本里写一行行简单字符串，就能生成宣传卡片、卡包、海报、信息图和拼贴融合图。它构建在 Z 渲染栈（DrawEngine / MemoryRaster / Agg）之上，把重复的排版、配色、绘制工作封装成一套可编程的文本语言和 8 个基础库单元，并附带面向人类的一体化图形工作台与面向 AI 客户端的原生 MCP 服务。
 
 - 仓库：<https://github.com/PassByYou888/Z-ImLang>
 - 中文主文档：本文件；英文文档：[`README_en.md`](README_en.md)；机器可读摘要：[`llms.txt`](llms.txt)
 - 语言参考：[`docs/LANGUAGE_REFERENCE.md`](docs/LANGUAGE_REFERENCE.md)；API 文档：[`docs/API.md`](docs/API.md)
+- MCP 接口：[`docs/MCP_API.md`](docs/MCP_API.md)；产品设计与评审记录：[`docs/MCP_PRODUCT_DESIGN.md`](docs/MCP_PRODUCT_DESIGN.md)；Z-AgentHub 接入示例：[`integrations/z-agenthub/`](integrations/z-agenthub/)
 - 许可：GPL-3.0-or-later（第三方组件见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与 [`LICENSES/`](LICENSES/)）
 
 ---
@@ -26,6 +27,7 @@ Z-ImLang 是 Z 图形栈中的"程序制图 / 图片生成语言"分支。它要
 - **多格式导出**：`export` / `exportall` / `save` 支持 PNG、PNG24、WebP（无损/有损）、JPG、BMP（32/24 位）、GIF、TGA 共 9 种格式，可设置质量与 matte 底色
 - **Alpha 透明通道**：`canvas ... bg=transparent` 与带 alpha 的颜色/图片/融合/卡片透明背景，面向游戏 UI、图标与贴纸素材
 - **人类工作台（Z.ImLang Workbench）**：左侧写脚本、中间实时预览、右侧看案例，内置 9 篇学习文档、14 个可运行案例与完整语言参考，支持单格式导出与全格式导出
+- **原生 MCP 服务（`imlang-mcp`，v1.2.0）**：一个纯 Object Pascal 单一可执行文件，通过 stdio 或 Streamable HTTP（默认 `127.0.0.1:19892/mcp`）暴露 10 个结构化工具（能力查询、脚本渲染、卡片、卡包、多图融合、样式/色板/示例/语言参考），支持 9 种导出格式与 Alpha 透明，可直接接入 Claude Desktop、Cursor、Z-AgentHub 等 MCP 客户端
 
 ---
 
@@ -69,6 +71,31 @@ fuse images="src_a.png,src_b.png,src_c.png" out="fusion_hero.png" w=1200 h=630 l
 
 ---
 
+## 原生 MCP 服务（v1.2.0）
+
+`imlang-mcp` 把同一套语言引擎直接暴露给支持 MCP（Model Context Protocol）的 AI 客户端，定位是“让 AI 通过结构化工具调用 Z.ImLang 制图”，不依赖 Python/Node/浏览器。
+
+```powershell
+REM 方式一：stdio（由 MCP 客户端作为子进程启动）
+imlang-mcp.exe --stdio --workspace .\imlang_out
+
+REM 方式二：Streamable HTTP（默认 127.0.0.1:19892/mcp）
+imlang-mcp.exe --http 127.0.0.1:19892 --http-path /mcp --token mcp-demo-token --workspace .\imlang_out
+```
+
+10 个工具：`imlang_capabilities`、`imlang_render`、`imlang_render_card`、`imlang_render_pack`、`imlang_fuse_images`、`imlang_list_styles`、`imlang_list_palettes`、`imlang_list_examples`、`imlang_get_example`、`imlang_language_reference`；内嵌 7 个可运行示例，协议版本 `2025-06-18`，支持 Bearer token 鉴权与 `/health` 健康检查。
+
+- 完整接口与调用示例：[`docs/MCP_API.md`](docs/MCP_API.md)
+- 产品设计、评审与实测证据：[`docs/MCP_PRODUCT_DESIGN.md`](docs/MCP_PRODUCT_DESIGN.md)
+- Z-AgentHub 接入配置：[`integrations/z-agenthub/`](integrations/z-agenthub/)
+- 端到端测试脚本：[`scripts/test-mcp.ps1`](scripts/test-mcp.ps1)（启动真实 HTTP/stdio 与 Z-AgentHub 进程，Windows 实测 41 项全部通过）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-AgentHub 路径>
+```
+
+---
+
 ## 模块矩阵
 
 - `src/Z.ImLang.Types.pas`：颜色、矩形、断点、诊断、选项、结果等基础类型。
@@ -78,6 +105,7 @@ fuse images="src_a.png,src_b.png,src_c.png" out="fusion_hero.png" w=1200 h=630 l
 - `src/Z.ImLang.Export.pas`：统一多格式导出层（PNG / PNG24 / WebP 无损与有损 / JPG / BMP32 / BMP24 / GIF / TGA），内置纯 Pascal 的 GIF 与 TGA 编码器，负责透明保留与 matte 合成。
 - `src/Z.ImLang.Engine.pas`：解释器，执行 canvas / 图形 / 图片 / 卡片 / 卡包 / 融合 / 变量 / include / export / exportall 语句。
 - `src/Z.ImLang.pas`：门面单元，提供 `ImRunText`、`ImRunScriptFile`、`ImLanguageReference`、`ImCheatSheet`、`ImStyleListText`、`ImPaletteListText`、`ZImLangVersion`。
+- `src/Z.ImLang.MCP.pas`：原生 MCP 服务单元，`TImMCPCore`（JSON-RPC 分发 + 10 工具 + 7 内嵌示例）与 `TImMCPHttpServer`（跨平台 socket、`/health`、`/mcp`、Bearer 鉴权）。
 - 其余 `src/` 与 `dep/`：Z 渲染栈依赖闭包（DrawEngine、MemoryRaster、Agg、基础库等），来自 Z 图形栈既有源码，未改单元名。
 
 ---
@@ -93,14 +121,15 @@ fuse images="src_a.png,src_b.png,src_c.png" out="fusion_hero.png" w=1200 h=630 l
 - `_341_ImLangBatch`：批量卡包生产线，15 个卡包主题批量出图并生成联系表。
 - `_342_ImLangAPI`：库 API 调用演示，用 Pascal 代码直接调用门面函数。
 - `_343_ImLangWorkbench`：人类图片生成语言工作台（LCL 图形界面）：代码编辑器 + 学习文档 + 实时预览 + 案例库 + 多格式导出，全部控件在 `.lfm` 中设计，内置独立图标。
+- `_344_ImLangMCP`：原生 MCP 服务命令行程序（`imlang-mcp.exe`，Windows / Linux 双平台），支持 stdio 与 Streamable HTTP、10 个工具、Bearer 鉴权与 `/health`。
 
-运行截图位于 [`demos/screenshots/`](demos/screenshots/)。
+运行截图位于 [`demos/screenshots/`](demos/screenshots/)，MCP 实跑产物见 `mcp_card.png`、`mcp_pack_fusion.png`、`mcp_hub_proxy_card.png`。
 
 ---
 
 ## 构建
 
-环境：Lazarus 4.8 / FPC 3.2.2（Windows x64 七个演示已验证；Linux x86_64 FPC 3.2.2 已验证 3 个控制台演示与基础库；详见 [`PLATFORM_COMPATIBILITY.md`](PLATFORM_COMPATIBILITY.md)）。
+环境：Lazarus 4.8 / FPC 3.2.2（Windows x64 八个演示已验证；Linux x86_64 FPC 3.2.2 已验证 CLI / Batch / API / MCP 与控制台模式基础库；详见 [`PLATFORM_COMPATIBILITY.md`](PLATFORM_COMPATIBILITY.md)）。
 
 Windows：
 
@@ -108,6 +137,7 @@ Windows：
 lazbuild demos\lazarus\_337_ImLangCLI\_337_ImLangCLI.lpi
 lazbuild demos\lazarus\_341_ImLangBatch\_341_ImLangBatch.lpi
 lazbuild demos\lazarus\_343_ImLangWorkbench\_343_ImLangWorkbench.lpi
+lazbuild demos\lazarus\_344_ImLangMCP\_344_ImLangMCP.lpi
 ```
 
 Linux（命令行只依赖 FPC，不需要 Lazarus IDE）：
@@ -117,6 +147,9 @@ R=$PWD
 fpc -MObjFPC -Scghi -O2 -Fu$R/src -Fu$R/dep -Fi$R/src -Fi$R/dep \
   -FU/tmp/imlang_out -o/tmp/imlang_cli \
   demos/lazarus/_337_ImLangCLI/_337_ImLangCLI.lpr
+fpc -MObjFPC -Scghi -O2 -Fu$R/src -Fu$R/dep -Fi$R/src -Fi$R/dep \
+  -FU/tmp/imlang_mcp_out -o/tmp/imlang-mcp \
+  demos/lazarus/_344_ImLangMCP/_344_ImLangMCP.lpr
 ```
 
 Unix 下控制台演示已按 `{$IFDEF UNIX}cthreads,{$ENDIF}` 引入线程单元；`-Fu/-Fi` 需传绝对路径，换平台时请清空 `-FU` 输出目录。`_338`/`_339`/`_340` 三个 LCL 图形界面仍仅支持 Windows。
@@ -134,10 +167,10 @@ Unix 下控制台演示已按 `{$IFDEF UNIX}cthreads,{$ENDIF}` 引入线程单�
 - 右侧「案例库 / 学习目录」：14 个可运行案例覆盖透明游戏素材、卡片、卡包、融合、多格式导出、变量与装饰；点击即载入并渲染。
 - 导出：顶部选择 9 种格式、质量、matte 底色，单格式导出或一次导出全格式。
 
-图标由 `tools/make-icon.ps1` 程序化绘制并打包为多尺寸 `assets/imlang.ico`（16/24/32/48/64/128/256）。安装程序使用 Inno Setup 6，脚本位于 `installer/imlang.iss`，通过 `installer/build-installer.ps1` 传入 ISCC 路径、可执行文件与输出目录即可生成 `Z.ImLang-Workbench-Setup-<版本>.exe`；安装包自带工作台、CLI、图标、文档与示例脚本。
+图标由 `tools/make-icon.ps1` 程序化绘制并打包为多尺寸 `assets/imlang.ico`（16/24/32/48/64/128/256）。安装程序使用 Inno Setup 6，脚本位于 `installer/imlang.iss`，通过 `installer/build-installer.ps1` 传入 ISCC 路径、可执行文件与输出目录即可生成 `Z.ImLang-Workbench-Setup-<版本>.exe`；v1.2.0 安装包自带工作台、CLI、MCP 服务 `imlang-mcp.exe`、图标、文档（含 MCP 接口文档）与示例脚本。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -IsccPath <ISCC.exe> -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -OutputDir <out>
+powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -IsccPath <ISCC.exe> -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -McpExe <imlang-mcp.exe> -Version 1.2.0 -OutputDir <out>
 ```
 
 ---

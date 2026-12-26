@@ -1,6 +1,6 @@
 # THIRD_PARTY_NOTICES — 第三方来源、版权与许可说明
 
-本文档记录 `Z-ImLang` 仓库（GitHub: `PassByYou888/Z-ImLang`）中不属于作者
+本文档记录 `Z-ImLang` 仓库（GitHub: `passbyyou888/Z-ImLang`）中不属于作者
 （老张 / PassByYou888）完全原创的代码、表格、算法移植、二进制与资源，以及它们各自的版权和许可。
 **本文档与 `LICENSES/` 一起构成仓库的第三方许可合规材料；不是法律意见。**
 

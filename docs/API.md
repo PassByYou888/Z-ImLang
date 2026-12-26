@@ -1,4 +1,4 @@
-# Z.ImLang API 参考（v1.1.0）
+# Z.ImLang API 参考（v1.2.0）
 
 七个基础库单元位于 `src/`，门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
 
@@ -36,7 +36,7 @@ end;
 
 ### Z.ImLang.Types.pas
 
-基础类型：颜色 `TImRGBA`、点与矩形、字符串数组、`TImDiag`（`Line`、`Col`、`Msg`、`Fatal`）、`TImDiags`、`TImRunOptions`（`OutputFile`、`OutputDir`、`Width`、`Height`、`Theme`、`Quiet`）、`TImRunResult`。
+基础类型：颜色 `TImRGBA`、点与矩形、字符串数组、`TImDiag`（`Line`、`Col`、`Msg`、`Fatal`）、`TImDiags`、`TImRunOptions`（`OutputFile`、`OutputDir`、`Width`、`Height`、`Theme`、`Quiet`、`OutputFormat`、`Quality`、`Matte`）、`TImRunResult`。v1.2.0 新增 `OutputFormat/Quality/Matte`，让内嵌自动保存（未在脚本中写 `out=` 时）与 `save/export` 遵循调用方指定的格式、质量与 matte 底色。
 
 ### Z.ImLang.Syntax.pas
 
@@ -66,9 +66,19 @@ end;
 
 解释器：`TImRunOptions`、`ImDefaultOptions`、`ImRunScript`、`ImRunFile`、`ImRunFileSimple`；单条语句执行由内部解释器完成，外部一般通过门面或这些函数调用。v1.1 新增 `export` 与 `exportall` 语句，`save` 支持 `format=`、`quality=`、`matte=` 选项。
 
+### Z.ImLang.MCP.pas（v1.2.0 新增）
+
+原生 MCP 服务单元，不依赖第三方网络库：
+
+- `TImMCPCore`：构造 `Create(const AServerName, AWorkspace: string)`；`HandleJson(const AReqText: string; out ARespText: string): Boolean` 处理一行 JSON-RPC 2.0（无回复的通知返回 False 且 `ARespText` 为空）；属性 `Workspace`。内部实现 MCP `initialize`、`notifications/*`、`tools/list`、`tools/call`，内置 10 个工具、7 个可运行示例与语言参考。
+- `TImMCPHttpServer`：构造 `Create(ACore: TImMCPCore; const ABindAddr: string; const APath: string = '/mcp'; const AToken: string = '')`（`ABindAddr` 形如 `127.0.0.1:19892`）；`Start: Boolean` / `Stop`；属性 `BindHost`、`Port`、`Path`、`LastError`、`RequestCount`。提供 `POST <Path>`（JSON-RPC）、`GET /health`（健康状态，无需鉴权）、`OPTIONS` 204 与 Bearer / `X-MCP-Token` 鉴权。
+- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.2.0'`、`C_IMLANG_MCP_TOOL_COUNT=10`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
+- 工具调用的返回信封与各工具参数见 [`MCP_API.md`](MCP_API.md)。
+
 ## 3. 典型集成方式
 
 1. **脚本驱动**：把 `.ims` 脚本交给 `ImRunScriptFile`，读取 `R.Ok`、`R.Outputs` 与 `R.Diags`。
 2. **文本驱动**：在软件里拼接语句字符串交给 `ImRunText`，适合模板填空、批量换文案。
 3. **模板驱动**：直接用 `ImPaletteOf` + `ImDrawCardWithPalette` 绘制单张卡片，或调用 `TImSurface` 原语完全自绘。
 4. **嵌入图形界面**：参考 `_338_ImLangStudio`、`_339_ImLangPack`、`_340_ImLangFusion` 与 `_343_ImLangWorkbench` 的窗体实现，把脚本编辑、学习文档、实时预览与多格式导出绑定到门面调用。
+5. **接入 AI 客户端（MCP）**：运行 `imlang-mcp --stdio` 或 `imlang-mcp --http 127.0.0.1:19892 --token ...`，由 MCP 客户端调用 `imlang_render_card` / `imlang_render` / `imlang_render_pack` / `imlang_fuse_images` 等 10 个工具；协议与参数见 [`MCP_API.md`](MCP_API.md)。

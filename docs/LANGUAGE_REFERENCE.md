@@ -1,6 +1,6 @@
-# Z.ImLang 语言参考（v1.1.0）
+# Z.ImLang 语言参考（v1.2.0）
 
-Z.ImLang 是一种面向程序制图的文本语言：一行一条语句，直接用简单字符串描述画布、图形、图片、卡片、卡包与多图融合。本页是语言手册；也可以运行 `_337_ImLangCLI.exe --ref` 或 `--cheatsheet` 查看内置版本。
+Z.ImLang 是一种面向程序制图的文本语言：一行一条语句，直接用简单字符串描述画布、图形、图片、卡片、卡包与多图融合。本页是语言手册；也可以运行 `_337_ImLangCLI.exe --ref` 或 `--cheatsheet` 查看内置版本。v1.2.0 起同一套语法可通过原生 MCP 服务调用（`imlang_render` 接受完整脚本，`imlang_render_card` / `imlang_render_pack` / `imlang_fuse_images` 接受结构化字段；详见 [`MCP_API.md`](MCP_API.md)）。
 
 ## 1. 语法约定
 
