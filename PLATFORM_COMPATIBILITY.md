@@ -2,7 +2,7 @@
 
 > 适用项目：`Z-ImLang`（Gitee：`passbyyou888/Z-ImLang`）
 > 规范版本：Z 系 Gitee 开源项目《平台与编译器兼容性统一规范》v1.0（2026-12-21）
-> 整理基线：`main` 分支 `v1.2.0` 版本
+> 整理基线：`main` 分支 `v1.3.0` 版本
 
 ## 1. 规范摘要
 
@@ -72,3 +72,4 @@
 - 2026-12-26：v1.1.0。新增 `Z.ImLang.Export`（9 格式导出、GIF/TGA 纯 Pascal 编码、matte 合成）、`export`/`exportall` 语句与 `bg=transparent` 透明卡片；新增 `_343_ImLangWorkbench` 人类工作台（内嵌 9 篇教程 + 14 案例 + 完整参考）、程序化图标与 Inno Setup 6 安装程序；Windows x64 7/7 演示编译运行，Workbench 交互截图与安装包静默安装启动验证通过。
 - 2026-12-26：v1.1 补丁版。Linux x86_64（Ubuntu 22.04，FPC 3.2.2）验证 3 个控制台演示与基础库：为 Unix 控制台程序补 `cthreads`，修复 `Z.ImLang.Engine` 在 Unix 下的输出路径分隔符，`_341`/`_342` 改用 `PathDelim` 拼接；Windows 侧重编 3 个控制台演示并回归 5 个示例脚本通过。
 - 2026-12-26：v1.2.0。新增 `Z.ImLang.MCP.pas` 与 `_344_ImLangMCP` 原生 MCP 服务（stdio + Streamable HTTP、10 工具、7 内嵌示例、Bearer 鉴权、`/health`）；核心库升 1.2.0 并补充 `OutputFormat/Quality/Matte` 选项；Windows 41 项端到端测试通过、Linux x86_64 编译并完成 stdio/HTTP 实际渲染；安装包纳入 `imlang-mcp.exe`；macOS/ARM64/Delphi 与 Linux GUI 仍未验证。
+- 2026-12-26：v1.3.0（Studio 2.0）。按最新 Z 系 UI 设计与 Z.DrawEngine 规范重构 `_343_ImLangWorkbench`：`.lfm` 仅声明宿主窗体与 OpenGL 视图，全部界面由 `ImLangStudioView`（5 个 Pascal 源文件/包含文件）自绘；新增活动栏、可筛选案例库、学习中心、29 张真实样式缩略图、语法着色编辑器、带标尺/网格/棋盘格与真实 Alpha 检测的实时预览、9 格式检查器、HSV/Alpha 颜色选择器、文档像素坐标状态栏；Windows x64 Lazarus 4.8 / FPC 3.2.2 编译通过，完成实机截图与点击/颜色选择/样式插入交互回归；语言核心与 MCP 服务保持 1.2.0 不变，Linux GUI 未编译。

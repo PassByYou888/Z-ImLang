@@ -25,9 +25,9 @@ Z-ImLang is a pure Object Pascal image generation language (Object Pascal, GPL-3
 - Scripts: let/var/set variables, $name, ${name}, ${name|default}, $(name), include, theme, echo, end
 - Output: 9 export formats via export / exportall / save: png, png24, webp (lossless), webplossy, jpg, bmp (32-bit), bmp24, gif, tga; quality and matte options
 - Alpha channel: canvas bg=transparent (aliases none/alpha/clear), RGBA colours, transparent card backgrounds; alpha kept in png/webp/bmp32/gif/tga, matte-composited in jpg/png24/bmp24
-- Human workbench (_343_ImLangWorkbench): LCL GUI with script editor, embedded 9 learning docs + full reference, 14 runnable examples, live preview, diagnostics log, single-format and all-format export
+- Human workbench (Z.ImLang Studio 2.0, _343_ImLangWorkbench): Z.DrawEngine custom-drawn dark IDE with activity rail, example library (14 runnable examples + search/filter), learning center (10 embedded docs + reference), style library (29 real thumbnails), syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard/zoom/pan, 9-format inspector, quality slider and HSV/alpha color picker; docs/UI_DESIGN.md + docs/UI_PRODUCT_DESIGN.md
 - Native MCP server (imlang-mcp v1.2.0, _344_ImLangMCP): stdio + Streamable HTTP (default 127.0.0.1:19892/mcp), protocol 2025-06-18, Bearer token auth, /health; 10 tools: imlang_capabilities, imlang_render, imlang_render_card, imlang_render_pack, imlang_fuse_images, imlang_list_styles, imlang_list_palettes, imlang_list_examples, imlang_get_example, imlang_language_reference; 7 embedded runnable examples; test script scripts/test-mcp.ps1 (41 checks pass on Windows)
-- Installer: Inno Setup 6 script (installer/imlang.iss) + build-installer.ps1; v1.2.0 bundles Workbench, CLI and imlang-mcp.exe; programmatic multi-size icon in assets/imlang.ico (tools/make-icon.ps1)
+- Installer: Inno Setup 6 script (installer/imlang.iss) + build-installer.ps1; v1.3.0 (Studio 2.0) bundles Workbench, CLI, imlang-mcp.exe and 29 style thumbnails; programmatic multi-size icon in assets/imlang.ico (tools/make-icon.ps1)
 
 ## Library units (src/)
 
