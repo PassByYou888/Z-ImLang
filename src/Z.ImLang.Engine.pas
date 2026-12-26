@@ -37,6 +37,9 @@ type
     Width, Height: Integer; { default canvas size }
     Theme: string;       { default theme for cards }
     Quiet: Boolean;
+    OutputFormat: string; { optional auto-save format ('' = infer from extension) }
+    Quality: Integer;      { quality 1..100 for lossy formats }
+    Matte: TImRGBA;        { matte color for formats without alpha }
   end;
 
   TImRunResult = record
@@ -128,11 +131,14 @@ begin
   Result.Height := 630;
   Result.Theme := 'dark';
   Result.Quiet := True;
+  Result.OutputFormat := '';
+  Result.Quality := 92;
+  Result.Matte := ImRGBA(255, 255, 255, 255);
 end;
 
 function ImLangVersion: string;
 begin
-  Result := '1.1.0';
+  Result := '1.2.0';
 end;
 
 { --------------------------------------------------------------------------- }
@@ -530,7 +536,7 @@ begin
   Result := False;
   if HasCanvas and (not FSaved) and (FDefaultOut <> '') and (FSurface <> nil) then
     begin
-      SaveCanvas(FDefaultOut);
+      SaveCanvasEx(FDefaultOut, FOpt.OutputFormat, FOpt.Quality, FOpt.Matte);
       Result := True;
     end;
 end;
@@ -987,8 +993,10 @@ function TInterp.DoCard(const St: TImStmt; IsItem: Boolean; var OK: Boolean): st
 var
   A: TImArgs;
   F: TImCardFields;
-  Style, Theme, OutS, TitleS: string;
-  W, H: Integer;
+  Style, Theme, OutS, TitleS, FmtS: string;
+  W, H, Q: Integer;
+  Matte: TImRGBA;
+  ExpRes: TImExportResult;
   Surf: TImSurface;
   P: TImPalette;
 begin
@@ -1076,7 +1084,16 @@ begin
       end;
     OutS := ResolveOut(OutS);
     ForceDirectories(ExtractFileDir(OutS));
-    Surf.SaveToFile(OutS);
+    if (ImArg(A, 'format', ImArg(A, 'as', '')) <> '') or
+       (ImArgIndex(A, 'quality') >= 0) or (ImArgIndex(A, 'matte') >= 0) then
+      begin
+        FmtS := ImArg(A, 'format', ImArg(A, 'as', ''));
+        Q := ImArgInt(A, 'quality', 92);
+        Matte := ParseColor(ImArg(A, 'matte', ''), ImRGBA(255, 255, 255, 255));
+        Surf.SaveToFileEx(OutS, FmtS, Q, Matte, ExpRes);
+      end
+    else
+      Surf.SaveToFile(OutS);
     AddOut(OutS);
     Result := OutS;
     OK := True;
@@ -1091,7 +1108,10 @@ function TInterp.DoFuse(const St: TImStmt; var OK: Boolean): Boolean;
 var
   A, Imgs: TImStringArray;
   A1: TImArgs;
-  Raw, Layout, OutS, FitS, BgS, P: string;
+  Raw, Layout, OutS, FitS, BgS, P, FmtS: string;
+  Q: Integer;
+  Matte: TImRGBA;
+  ExpRes: TImExportResult;
   W, H, Pad, Gap, R, Op: Single;
   Cols, N, I, J, Col, Row, Rows: Integer;
   C1, C2, BgC: TImRGBA;
@@ -1281,7 +1301,16 @@ begin
           end;
       end;
     ForceDirectories(ExtractFileDir(OutS));
-    Surf.SaveToFile(OutS);
+    if (ImArg(A1, 'format', ImArg(A1, 'as', '')) <> '') or
+       (ImArgIndex(A1, 'quality') >= 0) or (ImArgIndex(A1, 'matte') >= 0) then
+      begin
+        FmtS := ImArg(A1, 'format', ImArg(A1, 'as', ''));
+        Q := ImArgInt(A1, 'quality', 92);
+        Matte := ParseColor(ImArg(A1, 'matte', ''), ImRGBA(255, 255, 255, 255));
+        Surf.SaveToFileEx(OutS, FmtS, Q, Matte, ExpRes);
+      end
+    else
+      Surf.SaveToFile(OutS);
     AddOut(OutS);
     Result := True;
     OK := True;
@@ -1646,5 +1675,3 @@ begin
 end;
 
 end.
-
-
