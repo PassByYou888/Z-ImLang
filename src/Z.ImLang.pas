@@ -1,0 +1,232 @@
+unit Z.ImLang;
+
+{
+  Z.ImLang - public facade of the Z image generation language ("imlang").
+
+  One unit to `uses` for applications that only need to run scripts or print
+  the language reference:
+
+      uses Z.ImLang;
+      R := ImRunText('card style=hero title="Hello" out="hello.png"');
+
+  Everything below is a thin wrapper over Z.ImLang.Types / Syntax / Surface /
+  Catalog / Engine.  The reference text (ImLanguageReference) is generated from
+  the same tables the renderer uses, so the docs cannot drift from the styles.
+}
+
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+
+interface
+
+uses
+  SysUtils, Classes, Math,
+  Z.Core, Z.Geometry2D, Z.MemoryRaster,
+  Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog,
+  Z.ImLang.Engine;
+
+const
+  ZImLangFileExt = '.ims';
+
+function ZImLangVersion: string;
+
+{ Run a script held in a string.  Empty OutputDir means "current directory". }
+function ImRunText(const Src: string; const OutputDir: string = ''): TImRunResult;
+{ Run a script file; relative paths resolve against the script folder. }
+function ImRunScriptFile(const FileName: string): TImRunResult;
+
+{ Plain text reference: every statement, parameter, style and palette. }
+function ImLanguageReference: string;
+{ Short one-screen cheat sheet. }
+function ImCheatSheet: string;
+{ Comma separated lists for menus / pickers. }
+function ImStyleListText(const Sep: string = ', '): string;
+function ImPaletteListText(const Sep: string = ', '): string;
+
+implementation
+
+function ZImLangVersion: string;
+begin
+  Result := ImLangVersion;
+end;
+
+function ImRunText(const Src: string; const OutputDir: string): TImRunResult;
+var
+  Opt: TImRunOptions;
+begin
+  Opt := ImDefaultOptions;
+  Opt.OutputDir := OutputDir;
+  Result := ImRunScript(Src, Opt);
+end;
+
+function ImRunScriptFile(const FileName: string): TImRunResult;
+var
+  Opt: TImRunOptions;
+begin
+  Opt := ImDefaultOptions;
+  Opt.OutputDir := ExtractFileDir(ExpandFileName(FileName));
+  Result := ImRunFile(FileName, Opt);
+end;
+
+function ImStyleListText(const Sep: string): string;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to ImCardStyleCount - 1 do
+    begin
+      if I > 0 then
+          Result := Result + Sep;
+      Result := Result + ImCardStyleName(I);
+    end;
+end;
+
+function ImPaletteListText(const Sep: string): string;
+var
+  I: Integer;
+  N: TImStringArray;
+begin
+  Result := '';
+  N := ImSplit(ImPaletteNames, ',');
+  for I := 0 to High(N) do
+    begin
+      if I > 0 then
+          Result := Result + Sep;
+      Result := Result + ImTrim(N[I]);
+    end;
+end;
+
+function ImCheatSheet: string;
+begin
+  Result :=
+    'Z.ImLang ' + ImLangVersion + ' cheat sheet' + #10 +
+    '-------------------------------------------' + #10 +
+    'card style=hero title="Hello" subtitle="..." tag="NEW" body="- a\n- b"' + #10 +
+    '     author="Z-Studio" date="2026-12-26" footer="zpascal.net"' + #10 +
+    '     number="42" quote="..." image="cover.png" avatar="me.png"' + #10 +
+    '     theme=ocean w=1200 h=630 out="hero.png"' + #10 +
+    '# -> 29 built-in styles: ' + ImStyleListText(', ') + #10 +
+    '# -> palettes: ' + ImPaletteListText(', ') + #10 + #10 +
+    'pack dir=cards theme=dark w=1200 h=630' + #10 +
+    '  item style=blog title="One" subtitle="..."' + #10 +
+    '  item style=minimal title="Two"' + #10 +
+    'endpack' + #10 + #10 +
+    'fuse images="a.png,b.png,c.png" out="grid.png" layout=grid cols=3 gap=16' + #10 +
+    'fuse images="base.png,logo.png" out="mix.png" layout=overlay mix=0.5 blend=overlay' + #10 + #10 +
+    'canvas 1200x630 bg=#0f172a grad=#1e3a8a,#0f172a angle=135' + #10 +
+    'let title = "My Card"' + #10 +
+    'roundrect 60 80 600 240 r=28 grad=#0ea5e9,#7c3aed angle=135 shadow=18' + #10 +
+    'ellipse 900 200 90 90 fill=#f59e0b  circle 300 500 40 fill=#fff' + #10 +
+    'text "$title" 100 120 size=56 color=#fff shadow=true align=0' + #10 +
+    'para "wrapped paragraph text" 100 220 w=500 size=24 color=#e2e8f0' + #10 +
+    'pill "BADGE" 100 360 size=22 fill=#22c55e textcolor=#052e16' + #10 +
+    'line 0 500 1200 500 color=#ffffff lw=2 opacity=0.3' + #10 +
+    'polygon pts="100,520 200,520 150,600" fill=#f472b6' + #10 +
+    'star 300 300 40 18 n=5 color=#fde047' + #10 +
+    'image photo.jpg 640 80 480 300 fit=cover radius=24 shadow=14' + #10 +
+    'vignette 0.4   noise 6   stripes 0 520 1200 100 gap=28 thick=8 angle=-30' + #10 +
+    'dots 0 0 400 200 gap=28 radius=3  rings 600 300 60 40 4  grid 0 0 800 600 step=40' + #10 +
+    'blur 8   fade 0 500 1200 130 color=#000 opacity=0.6' + #10 +
+    'save out.png   echo "done"   include other.ims   theme ocean' + #10 +
+    'stop';
+end;
+
+function ImLanguageReference: string;
+var
+  Sb: TStringBuilder;
+  I: Integer;
+  N: TImStringArray;
+begin
+  Sb := TStringBuilder.Create;
+  try
+    Sb.AppendLine('Z.ImLang ' + ImLangVersion + ' - Image Generation Language Reference');
+    Sb.AppendLine('===================================================================');
+    Sb.AppendLine('');
+    Sb.AppendLine('SYNTAX');
+    Sb.AppendLine('  One statement per line (or separated by ;).  # and // start comments.');
+    Sb.AppendLine('  Arguments are positional or key=value.  Strings may be quoted with " ... ",');
+    Sb.AppendLine('  '' ... '' or the full-width quotes, and support \n \t \\ escapes.');
+    Sb.AppendLine('  Variables: let name = "value"  |  var / set update it.');
+    Sb.AppendLine('  Interpolation inside any string: $name, ${name}, ${name|default}, $(name), $$ = $.');
+    Sb.AppendLine('  Relative file paths resolve against OutputDir (the script folder for files).');
+    Sb.AppendLine('  Colors accept #rgb #rrggbb #rrggbbaa and names (white, black, slate, ocean ...).');
+    Sb.AppendLine('');
+    Sb.AppendLine('DOCUMENT AND OUTPUT');
+    Sb.AppendLine('  canvas WxH [bg=color] [grad=c1,c2] [angle=deg] [vignette=f] [noise=n] [grid=g]');
+    Sb.AppendLine('      Create (or reset) the drawing surface.  Commands below draw on it in order.');
+    Sb.AppendLine('  out FILE          |  save [FILE]     Write the canvas to a PNG file.');
+    Sb.AppendLine('  theme NAME        Set the default palette for card/item/fuse.');
+    Sb.AppendLine('  echo TEXT         Print a message.');
+    Sb.AppendLine('  include FILE      Inline another script (up to 8 levels).');
+    Sb.AppendLine('  end | stop        Stop executing the script.');
+    Sb.AppendLine('');
+    Sb.AppendLine('SHAPES (canvas)');
+    Sb.AppendLine('  rect|box X Y W H [fill=] [grad=c1,c2] [angle=] [opacity=] [stroke=] [strokew=]');
+    Sb.AppendLine('      [shadow=] [shadowcolor=] [shadowdx=] [shadowdy=] [rotate=]');
+    Sb.AppendLine('  roundrect|rrect|panel ... r=R (same args as rect, rounded corners)');
+    Sb.AppendLine('  ellipse CX CY RX RY [fill=] [grad=] [stroke=] [opacity=] [shadow=]');
+    Sb.AppendLine('  circle CX CY R ...');
+    Sb.AppendLine('  line X1 Y1 X2 Y2 [color=] [lw=2] [opacity=] [round=true]');
+    Sb.AppendLine('  polyline|polygon pts="x,y x,y ..." [fill=] [grad=] [stroke=] [lw=] [opacity=]');
+    Sb.AppendLine('  star CX CY R1 [r2=] [n=5] [rot=0] [color=] [opacity=]');
+    Sb.AppendLine('');
+    Sb.AppendLine('PICTURES');
+    Sb.AppendLine('  image|photo|img FILE X Y W H [fit=cover|contain|stretch] [radius=] [circle=true]');
+    Sb.AppendLine('      [opacity=] [blend=normal|multiply|screen|overlay|softlight|plus|darken|lighten|difference]');
+    Sb.AppendLine('      [gray=true] [tint=color] [focus=x,y]');
+    Sb.AppendLine('  fuse|collage|combine images="a,b,c" [out=] [w=1200] [h=630]');
+    Sb.AppendLine('      [layout=grid|row|column|hero|mosaic|overlay] [cols=] [gap=] [pad=] [radius=]');
+    Sb.AppendLine('      [fit=cover] [bg=] [theme=] [opacity=] [mix=0.5] [blend=overlay]');
+    Sb.AppendLine('      grid/row/column tile every picture; hero = one large + side thumbs;');
+    Sb.AppendLine('      mosaic = mixed sizes; overlay = stack pictures blended on top of each other;');
+    Sb.AppendLine('      a single picture makes a rounded photo frame.');
+    Sb.AppendLine('');
+    Sb.AppendLine('TEXT AND DECORATION');
+    Sb.AppendLine('  text "..." X Y [size=48] [color=] [align=0|1|2] [opacity=] [shadow=true]');
+    Sb.AppendLine('      [shadowopacity=] [shadowdx=] [shadowdy=] [maxw=] [minsize=]');
+    Sb.AppendLine('  para|paragraph|block "..." X Y [w=] [size=] [lh=1.5] [color=] [align=] [opacity=] [shadow=] [maxh=]');
+    Sb.AppendLine('  pill|badge|chip "..." X Y [size=] [fill=] [textcolor=] [align=0|1|2]');
+    Sb.AppendLine('  vignette [strength]     noise [amount] [seed=]     blur [sigma]');
+    Sb.AppendLine('  stripes X Y W H [gap=] [thick=] [angle=] [color=] [opacity=]');
+    Sb.AppendLine('  grid X Y W H [step=] [color=] [lw=] [opacity=]');
+    Sb.AppendLine('  dots X Y W H [gap=] [radius=] [color=] [opacity=]');
+    Sb.AppendLine('  rings CX CY [r0=] [rstep=] [count=] [color=] [lw=] [opacity=]');
+    Sb.AppendLine('  fade X Y W H [color=] [opacity=]');
+    Sb.AppendLine('');
+    Sb.AppendLine('STYLED CARDS  (also `poster`)');
+    Sb.AppendLine('  card style=hero [title=] [subtitle=] [body=] [tag=] [author=] [date=] [footer=]');
+    Sb.AppendLine('       [number=] [quote=] [image=] [avatar=] [theme=] [w=1200] [h=630] [out=]');
+    Sb.AppendLine('       [bg=] [accent=] [accent2=]');
+    Sb.AppendLine('       body lines starting with "- " or a bullet are drawn as a bullet list.');
+    Sb.AppendLine('       Default output: card_<style>.png (or OutputFile / "out=").');
+    Sb.AppendLine('');
+    Sb.AppendLine('  Built-in styles (' + IntToStr(ImCardStyleCount) + '):');
+    for I := 0 to ImCardStyleCount - 1 do
+        Sb.AppendLine('    ' + Format('%.2d', [I]) + '  ' + ImCardStyleName(I));
+    Sb.AppendLine('');
+    Sb.AppendLine('CARD PACKS');
+    Sb.AppendLine('  pack [dir=cards] [theme=] [author=] [prefix=] [tag=] [w=] [h=]');
+    Sb.AppendLine('    item style=hero title="..." [subtitle=] [body=] [tag=] [author=] [date=]');
+    Sb.AppendLine('         [footer=] [number=] [quote=] [image=] [avatar=] [theme=] [out=]');
+    Sb.AppendLine('    item style=blog title="..."');
+    Sb.AppendLine('  endpack');
+    Sb.AppendLine('      Each item becomes <dir>/<prefix><NN>_<slug>.png.  Items inherit theme,');
+    Sb.AppendLine('      author, tag and size from the pack.');
+    Sb.AppendLine('');
+    Sb.AppendLine('  style NAME        Print the canonical style name and exit.');
+    Sb.AppendLine('');
+    N := ImSplit(ImPaletteNames, ',');
+    Sb.AppendLine('PALETTES (' + IntToStr(Length(N)) + ')');
+    for I := 0 to High(N) do
+        Sb.Append('  ' + ImTrim(N[I]));
+    Sb.AppendLine('');
+    Sb.AppendLine('');
+    Sb.AppendLine('DIAGNOSTICS');
+    Sb.AppendLine('  Unknown commands, missing images and unknown styles are reported with line:col.');
+    Sb.AppendLine('  A script succeeds when it has no fatal diagnostic and produced at least one file.');
+    Result := Sb.ToString;
+  finally
+    Sb.Free;
+  end;
+end;
+
+end.
