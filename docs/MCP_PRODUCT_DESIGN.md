@@ -119,5 +119,5 @@
 
 - 文档：本文件、[`MCP_API.md`](MCP_API.md)、README/README_en/llms/API/PLATFORM_COMPATIBILITY/demos README 已补充 MCP 章节。
 - 安装包：Inno Setup 安装程序升级到 1.2.0，随包安装 `imlang-mcp.exe`（与 `imlang-cli.exe`、Workbench 同目录）。
-- 开源发布：GitHub / GitHub v1.2.0，归档与下载入口见 Release。
+- 开源发布：Gitee / GitHub v1.2.0，归档与下载入口见 Release。
 - 复盘沉淀：① 跨平台 socket 必须做双平台编译验证，Windows 上 `WSAStartup` 与 Unix 上 `fpFD_*` 都是编译期不暴露、运行期才致命的坑；② PowerShell 5.1 给子进程重定向 stdin 可能带 BOM，测试脚本应写无 BOM 请求文件并重定向，而不是依赖控制台编码；③ MCP 内嵌示例应与语言语法同步测试，`exportall` 的正确语法是 `exportall "base"` 而非 `path=`。

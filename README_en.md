@@ -4,7 +4,7 @@
 
 **Z-ImLang is a pure Object Pascal image generation language**: plain one-line strings in the command line or a script file produce promo cards, card packs, posters, infographics and fused collages. It sits on the Z rendering stack (DrawEngine / MemoryRaster / Agg) and packages layout, palettes and drawing work behind a small text language, eight library units, a human-facing graphical workbench and a native MCP server for AI clients.
 
-- Repository: <https://github.com/PassByYou888/Z-ImLang>
+- Repository: <https://gitee.com/passbyyou888/Z-ImLang>
 - Chinese main document: [`README.md`](README.md); machine-readable summary: [`llms.txt`](llms.txt)
 - Language reference: [`docs/LANGUAGE_REFERENCE.md`](docs/LANGUAGE_REFERENCE.md); API: [`docs/API.md`](docs/API.md)
 - MCP API: [`docs/MCP_API.md`](docs/MCP_API.md); MCP product design & review: [`docs/MCP_PRODUCT_DESIGN.md`](docs/MCP_PRODUCT_DESIGN.md); Z-AgentHub integration: [`integrations/z-agenthub/`](integrations/z-agenthub/)
@@ -26,7 +26,7 @@ Z-ImLang is the procedural image language branch of the Z graphics stack. It tar
 - **Image compositing**: cover / contain / stretch fit, rounded corners, circular avatars, shadow, opacity, grayscale, tint, focus point and eight blend modes
 - **Multi-format export**: `export` / `exportall` / `save` write PNG, PNG24, WebP (lossless/lossy), JPG, BMP (32/24-bit), GIF and TGA (9 formats) with quality and matte colour controls
 - **Alpha channel**: `canvas ... bg=transparent`, RGBA colours, alpha-preserving fusion and transparent card backgrounds for game UI, icons and stickers
-- **Human workbench (Z.ImLang Workbench)**: script editor, live preview, diagnostics log, 9 embedded learning documents, 14 runnable examples and the full language reference; single-format and all-format export
+- **Human workbench (Z.ImLang Studio 2.0)**: a dark professional IDE drawn entirely with Z.DrawEngine: example library, 10 embedded tutorials, 29 real card-style thumbnails, syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard, a 9-format export matrix, quality slider and an HSV/alpha color picker; one script works across Studio, CLI, API and MCP
 - **Native MCP server (`imlang-mcp`, v1.2.0)**: a single pure Object Pascal executable exposing 10 structured tools over stdio or Streamable HTTP (default `127.0.0.1:19892/mcp`): capabilities, script render, card, card pack, multi-image fusion, styles, palettes, examples and language reference; 9 export formats and Alpha transparency; works with Claude Desktop, Cursor, Z-AgentHub and any MCP client
 
 ---
@@ -103,7 +103,7 @@ Sources under [`demos/lazarus/`](demos/lazarus/), notes in [`demos/README.md`](d
 - `_340_ImLangFusion`: fusion lab with four source cards, six layouts, gap and radius sliders and one-click fusion.
 - `_341_ImLangBatch`: batch pipeline rendering 15 themed packs and a contact sheet.
 - `_342_ImLangAPI`: Pascal library API demo calling the facade directly.
-- `_343_ImLangWorkbench`: human image-language workbench (LCL GUI) with editor, embedded learning docs, live preview, example library and multi-format export; controls are designed in `.lfm`, with a dedicated application icon.
+- `_343_ImLangWorkbench`: Z.ImLang Studio 2.0 human development environment (LCL host + Z.DrawEngine custom-drawn UI): the `.lfm` declares only the host form and OpenGL view while `ImLangStudioView` draws the activity rail, example library, tutorial directory, 29 style thumbnails, editor, ruler/grid/checkerboard preview, inspector and color picker; dedicated application icon.
 - `_344_ImLangMCP`: native MCP server executable (`imlang-mcp.exe`, Windows / Linux) with stdio and Streamable HTTP transports, 10 tools, Bearer auth and `/health`.
 
 Screenshots are in [`demos/screenshots/`](demos/screenshots/); MCP runtime outputs include `mcp_card.png`, `mcp_pack_fusion.png` and `mcp_hub_proxy_card.png`.
@@ -142,12 +142,21 @@ Every `.lpi` uses relative unit search paths (`..\..\..\src`, `..\..\..\dep`, `.
 
 ## Workbench and installer
 
-`_343_ImLangWorkbench` turns the language into a desktop product people can learn and use directly: code editor and learning documents on the left, live preview and diagnostics in the middle, example library and topic directory on the right. Code edits trigger a debounced (650 ms) live render; F5 renders immediately. Export supports 9 formats with quality and matte controls, either one format or all at once.
+`_343_ImLangWorkbench` is **Z.ImLang Studio 2.0**, turning the language into a desktop IDE people can learn, edit, preview and export from directly. The dark professional interface is custom-drawn with Z.DrawEngine; the `.lfm + .pas` design-file rule and its documented exception live in `docs/UI_DESIGN.md`.
 
-The icon is drawn programmatically by `tools/make-icon.ps1` and packed into a multi-size `assets/imlang.ico` (16/24/32/48/64/128/256). The installer is an Inno Setup 6 script (`installer/imlang.iss`) built through `installer/build-installer.ps1`, producing `Z.ImLang-Workbench-Setup-<version>.exe` with the workbench, CLI, MCP server `imlang-mcp.exe`, icon, docs and example scripts (v1.2.0).
+- Activity rail (56 px): Examples, Tutorials, Styles, About; collapsible library panel (268 px).
+- Example library: 14 runnable examples with category chips and keyword search; one click loads and renders.
+- Learning center: 10 embedded syntax docs with scrolling and one-click example loading.
+- Style library: 29 real thumbnails; pick a palette and click a thumbnail to insert an editable card template.
+- Editor: line numbers, syntax highlighting, selection, copy/paste, undo/redo; 650 ms debounced live render, F5 / Ctrl+Enter to render now.
+- Live preview: fit / 50% / 100% / 200% / wheel zoom, pan, rulers (Ctrl+R), adaptive grid (Ctrl+G), alpha checkerboard, true raster alpha detection with an ALPHA badge, and document pixel coordinates in the status bar.
+- Inspector (308 px): 9-format export matrix (PNG, PNG24, WebP, WebP lossy, JPG, BMP, BMP24, GIF, TGA), quality slider, matte swatch plus HSV/hue/alpha/HEX/preset color picker, single export, export-all-9, view toggles and document info.
+- Headless hooks: `--shot`, `--soft`, `--ui-state=...` and `--script "down x,y; up x,y; ..."` for screenshots and real interaction regression.
+
+The icon is drawn programmatically by `tools/make-icon.ps1` and packed into a multi-size `assets/imlang.ico` (16/24/32/48/64/128/256). The installer is an Inno Setup 6 script (`installer/imlang.iss`) built through `installer/build-installer.ps1`, producing `Z.ImLang-Workbench-Setup-<version>.exe` with the workbench, CLI, MCP server `imlang-mcp.exe`, 29 style thumbnails, icon, docs (UI design + MCP API) and example scripts (v1.3.0 / Studio 2.0).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -IsccPath <ISCC.exe> -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -McpExe <imlang-mcp.exe> -Version 1.2.0 -OutputDir <out>
+powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -IsccPath <ISCC.exe> -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -McpExe <imlang-mcp.exe> -Version 1.3.0 -OutputDir <out>
 ```
 
 ---

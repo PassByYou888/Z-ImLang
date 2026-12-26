@@ -1,7 +1,7 @@
 # Z-ImLang 许可协议统一说明
 
-> 适用项目：`Z-ImLang`（GitHub：`passbyyou888/Z-ImLang`）
-> 规范版本：Z 系 GitHub 开源项目《许可协议统一规范》v1.0（2026-12-21）
+> 适用项目：`Z-ImLang`（Gitee：`passbyyou888/Z-ImLang`）
+> 规范版本：Z 系 Gitee 开源项目《许可协议统一规范》v1.0（2026-12-21）
 > 整理基线：`main` 分支提交 `2e24bab`（整理前 HEAD）；本文件只汇总许可事实，不替代根 `LICENSE` 与第三方许可原文，也不构成法律意见。
 
 ## 1. 结论速览
