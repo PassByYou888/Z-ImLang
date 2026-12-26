@@ -1,0 +1,256 @@
+unit ImLangStudioView;
+
+{
+  Z.ImLang Studio 2.0 - full-window procedural workbench view.
+
+  One TUIView paints the entire IDE (top bar, activity rail, library panel,
+  code editor, live preview with rulers and adaptive grid, inspector with a
+  colour picker modal, learning centre, help sheet) and handles all pointer,
+  keyboard and text input.  The only LCL widget on the form is the
+  TDrawEngine_OpenGL host declared in the .lfm; every other pixel is drawn by
+  Z.DrawEngine.  See docs/UI_PRODUCT_DESIGN.md and docs/UI_DESIGN.md.
+}
+
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+
+interface
+
+uses
+  SysUtils, Classes, Math, Forms, Dialogs,
+  Z.Core, Z.Geometry2D, Z.MemoryRaster, Z.DrawEngine,
+  Z.DrawEngine.UI.Types, Z.DrawEngine.UI.Theme, Z.DrawEngine.UI.Core,
+  Z.DrawEngine.UI.Text,
+  Z.PascalStrings,
+  ZUIDemo.Host, ZUIDemo.GDIText,
+  Z.ImLang.Types, Z.ImLang.Catalog, Z.ImLang.Engine, Z.ImLang.Export, Z.ImLang,
+  ImLangWorkbenchData;
+
+type
+  TStudioPanel = (spExamples, spStyles, spAbout);
+  TStudioModal = (smNone, smColor, smLearn, smHelp, smDiags);
+  TStudioDrag = (drNone, drSelect, drPan, drQuality, drSV, drHue, drAlpha);
+
+  TStudioSnap = record
+    Code: string;
+    Caret: Integer;
+  end;
+
+  TStudioLine = record
+    Text: string;
+    Kind: Byte;     // 0 body, 1 title, 2 section, 3 code, 4 blank
+    H: TDEFloat;
+  end;
+
+  TImLangStudioView = class(TUIView)
+  public
+    OwnerForm: TForm;
+  private
+    { ---- document & editor ---- }
+    FCode: string;
+    FCodeLines: TStringList;
+    FLineStarts: array of Integer;
+    FDisplayName, FCurrentFile: string;
+    FDirty: Boolean;
+    FCaret, FSelAnchor: Integer;
+    FEditorFocused, FBlinkOn: Boolean;
+    FCaretTime: Double;
+    FEditorScroll: Integer;
+    FEditorTextX, FEditorTextTop, FEditorTextBottom, FEditorTextW: TDEFloat;
+    FCodeRenderer: TGDITextRenderer;
+    FCodeInkTop: TDEFloat;
+    FLineH: TDEFloat;
+    FUndo, FRedo: array of TStudioSnap;
+    FUndoCount, FRedoCount: Integer;
+
+    { ---- render / preview ---- }
+    FPreviewDir, FDataDir: string;
+    FPreviewRaster: TMRaster;
+    FPreviewW, FPreviewH: Integer;
+    FPreviewFile: string;
+    FPendingUiState: string;
+    FPreviewHasAlpha: Boolean;
+    FNeedFit, FRenderFailed, FFitMode: Boolean;
+    FZoom, FOriginX, FOriginY: Double;
+    FPanStartX, FPanStartY, FPanOriginX, FPanOriginY: TDEFloat;
+    FShowRulers, FShowGrid, FShowChecker: Boolean;
+    FLive, FRenderPending: Boolean;
+    FNextRenderAt: QWord;
+    FLastStmtCount: Integer;
+    FLastRenderMs: Int64;
+    FLastOK: Boolean;
+    FLastMsg, FLastOutName: string;
+    FDiagLines: TStringList;
+    FDiagHasError: Boolean;
+
+    { ---- panels & library ---- }
+    FPanel: TStudioPanel;
+    FPanelOpen: Boolean;
+    FExampleFilter: array of Integer;
+    FCat, FSearchText: string;
+    FSearchActive: Boolean;
+    FExampleSel, FExampleScroll: Integer;
+    FChipRects: array of TUIRect;
+    FChipLabels: array of string;
+    FStyleIndex, FPaletteIndex, FStyleScroll: Integer;
+    FPaletteNames: TImStringArray;
+    FThumbs: array of TMRaster;
+    FThumbsTried: Boolean;
+    FStyleRects, FPalRects: array of TUIRect;
+
+    { ---- learning centre ---- }
+    FModal: TStudioModal;
+    FLearnIndex: Integer;
+    FLearnScroll: Double;
+    FLearnDirty: Boolean;
+    FLearnLines: array of TStudioLine;
+    FLearnTotalH: TDEFloat;
+    FLearnTocRects: array of TUIRect;
+    FLearnTocLabels: array of string;
+
+    { ---- export / colour picker ---- }
+    FFormatIndex, FQuality: Integer;
+    FMatte: TImRGBA;
+    FInspScroll: Double;
+    FPickH, FPickS, FPickV: Double;
+    FPickA: Byte;
+    FPickOld: TImRGBA;
+    FColorHexEdit: string;
+    FColorHexFocus, FColorHexBad: Boolean;
+
+    { ---- input / toast ---- }
+    FDrag: TStudioDrag;
+    FMouseX, FMouseY: TDEFloat;
+    FToastTitle, FToastMsg: string;
+    FToastKind: Byte;
+    FToastUntil: QWord;
+
+    { ---- layout ---- }
+    RW, RH: TDEFloat;
+    RTop, RRail, RLib, RPanelBody, REditor, RPreview, RInspector, RStatus: TUIRect;
+    RTopRender, RTopLive, RTopExport, RTopExportAll, RTopHelp, RTopOpen,
+      RTopSave, RTopPanel, RRailHelp: TUIRect;
+    RSearchBox, RSearchClear: TUIRect;
+    REditorTabBar, RDiagBar: TUIRect;
+    RPrevToolbar, RPrevCorner, RPrevRulerH, RPrevRulerV, RCanvas: TUIRect;
+    RPrevBtnMinus, RPrevBtnPlus, RPrevBtnFit, RPrevBtnRulers, RPrevBtnGrid,
+      RPrevBtnChecker, RPrevBtn100: TUIRect;
+    RInspFmt: array[0..8] of TUIRect;
+    RInspQualityTrack, RInspQualityHit, RInspSwatch, RInspMatteText,
+      RInspPick, RInspAlphaHint, RInspExport, RInspExportAll, RInspDoc: TUIRect;
+    RInspQuick: array[0..8] of TUIRect;
+    RInspToggles: array[0..3] of TUIRect;
+    RInspZoom: array[0..3] of TUIRect;
+    RModal, RColorSV, RColorHue, RColorAlpha, RColorHex, RColorApply,
+      RColorCancel, RColorClose, RColorOld, RColorNew: TUIRect;
+    RColorPresets: array[0..19] of TUIRect;
+    RLearnModal, RLearnBody, RLearnClose, RLearnUse: TUIRect;
+    RHelpModal, RHelpClose: TUIRect;
+    RDiagsModal, RDiagsClose: TUIRect;
+
+    { ---- helpers implemented in .inc files ---- }
+    procedure RebuildLines;
+    procedure PushUndo;
+    procedure DoUndo;
+    procedure DoRedo;
+    procedure ScheduleRender;
+    procedure ClearPreviewDir;
+    function PickPreviewFile(const Outputs: TImStringArray): string;
+    function DetectAlpha: Boolean;
+    procedure LoadPreviewFile(const P: string);
+    procedure SetCaret(Pos: Integer; Extend: Boolean);
+    function PosToLine(Pos: Integer): Integer;
+    procedure PosToLineCol(Pos: Integer; out Line, ColByte: Integer);
+    procedure EnsureCaretVisible;
+    procedure ReplaceSelection(const S: string; RecordUndo: Boolean);
+    procedure InsertText(const S: string; RecordUndo: Boolean);
+    function DeleteSelection: Boolean;
+    procedure AfterCodeChange;
+    procedure RefreshExampleFilter;
+    procedure RefreshChips;
+    procedure UpdateLayout;
+    procedure AddToast(const T, M: string; Kind: Byte);
+    procedure SetPickFromRgba(const C: TImRGBA);
+    function PickRgba: TImRGBA;
+    procedure SyncPickToHex;
+    procedure PickFromSV(X, Y: TDEFloat);
+    procedure PickFromHue(X: TDEFloat);
+    procedure PickFromAlpha(X: TDEFloat);
+    procedure TryApplyHexEdit;
+    procedure ApplyColorPick;
+    procedure UpdateLearnCache(D: TDrawEngine);
+    procedure ClampScrolls;
+    procedure SyncThumbs;
+    function FindDataDir: string;
+    function EditorPointToPos(X, Y: TDEFloat): Integer;
+    function QualityEnabled: Boolean;
+    procedure SetQualityFromX(X: TDEFloat);
+    procedure SetZoomAt(const NewZoom: Double; const PX, PY: TDEFloat);
+    procedure ZoomCenter(NewZoom: Double);
+    function ActiveModal: Boolean;
+    procedure PaintTopButton(D: TDrawEngine; const R: TUIRect; const Caption: string;
+      Kind: Byte; Enabled: Boolean = True);
+    procedure ApplyUiStateNow(const S: string);
+
+    { ---- painting ---- }
+    procedure PaintTopBar(D: TDrawEngine);
+    procedure PaintRail(D: TDrawEngine);
+    procedure PaintLibrary(D: TDrawEngine);
+    procedure PaintExamplesPanel(D: TDrawEngine);
+    procedure PaintStylesPanel(D: TDrawEngine);
+    procedure PaintAboutPanel(D: TDrawEngine);
+    procedure PaintEditor(D: TDrawEngine);
+    procedure PaintPreview(D: TDrawEngine);
+    procedure PaintRulers(D: TDrawEngine);
+    procedure PaintPreviewCanvas(D: TDrawEngine);
+    procedure PaintInspector(D: TDrawEngine);
+    procedure PaintStatus(D: TDrawEngine);
+    procedure PaintToasts(D: TDrawEngine);
+    procedure PaintModal(D: TDrawEngine);
+    procedure PaintColorModal(D: TDrawEngine);
+    procedure PaintLearnModal(D: TDrawEngine);
+    procedure PaintHelpModal(D: TDrawEngine);
+    procedure PaintDiagsModal(D: TDrawEngine);
+
+  protected
+    procedure DoPaint(D: TDrawEngine); override;
+    procedure DoMouseDown(const P: TUIPointerEvent; var Handled: Boolean); override;
+    procedure DoMouseMove(const P: TUIPointerEvent; var Handled: Boolean); override;
+    procedure DoMouseUp(const P: TUIPointerEvent; var Handled: Boolean); override;
+    procedure DoMouseWheel(const P: TUIPointerEvent; var Handled: Boolean); override;
+    procedure DoKeyDown(const K: TUIKeyEvent; var Handled: Boolean); override;
+    procedure DoTextInput(const S: SystemString; var Handled: Boolean); override;
+    procedure DoTick(const Dt: Double); override;
+  public
+    constructor Create; override;
+    destructor Destroy; override;
+    procedure ApplyUiState(const S: string);
+    procedure RenderNow(Notify: Boolean);
+    procedure ToggleLive;
+    procedure LoadExample(Index: Integer);
+    procedure InsertStyle(Idx: Integer);
+    procedure OpenLearn(Idx: Integer);
+    procedure OpenColorPick;
+    procedure OpenDiags;
+    procedure OpenHelp;
+    procedure CloseModal;
+    function HandleEscape: Boolean;
+    procedure DoOpenFile;
+    procedure DoSaveFile(AsNew: Boolean);
+    procedure DoExportCurrent;
+    procedure DoExportAllFormats;
+    procedure ToggleRulers;
+    procedure ToggleGrid;
+    procedure ToggleChecker;
+    procedure FitPreview;
+    procedure ZoomStep(Dir: Integer);
+    procedure ZoomTo(Z: Double);
+  end;
+
+implementation
+
+{$I ImLangStudioView.Util.inc}
+{$I ImLangStudioView.Logic.inc}
+{$I ImLangStudioView.Paint.inc}
+{$I ImLangStudioView.Input.inc}
+
+end.
