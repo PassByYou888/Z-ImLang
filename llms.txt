@@ -4,9 +4,9 @@ Z-ImLang is a pure Object Pascal image generation language (Object Pascal, GPL-3
 
 ## Links
 
-- Repository: https://gitee.com/passbyyou888/Z-ImLang
-- Chinese README: https://gitee.com/passbyyou888/Z-ImLang/blob/main/README.md
-- English README: https://gitee.com/passbyyou888/Z-ImLang/blob/main/README_en.md
+- Repository: https://github.com/PassByYou888/Z-ImLang
+- Chinese README: https://github.com/PassByYou888/Z-ImLang/blob/main/README.md
+- English README: https://github.com/PassByYou888/Z-ImLang/blob/main/README_en.md
 - Language reference: docs/LANGUAGE_REFERENCE.md
 - API reference: docs/API.md
 - Platform compatibility: PLATFORM_COMPATIBILITY.md

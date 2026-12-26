@@ -4,7 +4,7 @@
 
 **Z-ImLang is a pure Object Pascal image generation language**: plain one-line strings in the command line or a script file produce promo cards, card packs, posters, infographics and fused collages. It sits on the Z rendering stack (DrawEngine / MemoryRaster / Agg) and packages layout, palettes and drawing work behind a small text language and six library units.
 
-- Repository: <https://gitee.com/passbyyou888/Z-ImLang>
+- Repository: <https://github.com/PassByYou888/Z-ImLang>
 - Chinese main document: [`README.md`](README.md); machine-readable summary: [`llms.txt`](llms.txt)
 - Language reference: [`docs/LANGUAGE_REFERENCE.md`](docs/LANGUAGE_REFERENCE.md); API: [`docs/API.md`](docs/API.md)
 - License: GPL-3.0-or-later (third-party components: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`LICENSES/`](LICENSES/))

@@ -4,7 +4,7 @@
 
 **Z-ImLang 是一个纯 Object Pascal 的图片生成语言（Image Generation Language）**：在命令行或脚本里写一行行简单字符串，就能生成宣传卡片、卡包、海报、信息图和拼贴融合图。它构建在 Z 渲染栈（DrawEngine / MemoryRaster / Agg）之上，把重复的排版、配色、绘制工作封装成一套可编程的文本语言和 6 个基础库单元。
 
-- 仓库：<https://gitee.com/passbyyou888/Z-ImLang>
+- 仓库：<https://github.com/PassByYou888/Z-ImLang>
 - 中文主文档：本文件；英文文档：[`README_en.md`](README_en.md)；机器可读摘要：[`llms.txt`](llms.txt)
 - 语言参考：[`docs/LANGUAGE_REFERENCE.md`](docs/LANGUAGE_REFERENCE.md)；API 文档：[`docs/API.md`](docs/API.md)
 - 许可：GPL-3.0-or-later（第三方组件见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与 [`LICENSES/`](LICENSES/)）
