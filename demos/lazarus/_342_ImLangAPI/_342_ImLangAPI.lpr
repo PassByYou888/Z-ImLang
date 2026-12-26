@@ -4,12 +4,14 @@ program _342_ImLangAPI;
 
   Shows the three layers a host program can call directly:
     1. Surface layer  - TImSurface drawing primitives (roundrect, text, image)
-    2. Catalog layer  - ImDrawCardWithPalette for the 30 built-in card styles
+    2. Catalog layer  - ImDrawCardWithPalette for the 29 built-in card styles
     3. Facade layer   - ImRunText(...) for text scripts, plus the reference text }
 
 {$MODE DELPHI}{$H+}
 
-uses SysUtils, Classes, Math, Z.Core, Z.Geometry2D, Z.MemoryRaster,
+uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
+  SysUtils, Classes, Math, Z.Core, Z.Geometry2D, Z.MemoryRaster,
   Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog,
   Z.ImLang.Engine, Z.ImLang;
 
@@ -19,7 +21,7 @@ var
   I: Integer;
   Ref: TStringArray;
 begin
-  Dir := ExtractFilePath(ParamStr(0)) + 'imlang_out\api';
+  Dir := ExtractFilePath(ParamStr(0)) + 'imlang_out' + PathDelim + 'api';
   ForceDirectories(Dir);
   WriteLn('Z.ImLang API demo  version ', ZImLangVersion);
   WriteLn('styles=', ImCardStyleCount, '  palettes=', Length(ImSplit(ImPaletteNames, ',')));
@@ -29,7 +31,7 @@ begin
   R := ImRunText(
     'let who = "Z.ImLang"' + #10 +
     'card style=hero theme=ocean tag="API DEMO" title="Hello $who" subtitle="rendered by ImRunText from a string" author="Z-Studio" footer="zpascal.net" out="api_script.png"' + #10 +
-    'save "' + StringReplace(Dir + '\api_script.png', '\', '/', [rfReplaceAll]) + '"', Dir);
+    'save "' + StringReplace(Dir + PathDelim + 'api_script.png', '\', '/', [rfReplaceAll]) + '"', Dir);
   { the card already wrote api_script.png; keep the demo output tidy }
   WriteLn('script run ok=', R.Ok, ' outputs=', Length(R.Outputs), ' stmts=', R.StmtCount);
 

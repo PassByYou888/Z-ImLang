@@ -308,15 +308,15 @@ begin
   FBaseDir := BaseDir;
   if FBaseDir <> '' then
     begin
-      if FBaseDir[Length(FBaseDir)] = '\' then
+      if (FBaseDir[Length(FBaseDir)] = '\') or (FBaseDir[Length(FBaseDir)] = '/') then
           Delete(FBaseDir, Length(FBaseDir), 1);
     end;
   FOutDir := Opt.OutputDir;
   if FOutDir = '' then
       FOutDir := FBaseDir;
   if FOutDir = '' then
-      FOutDir := IncludeTrailingBackslash(GetCurrentDir);
-  FOutDir := IncludeTrailingBackslash(ExcludeTrailingPathDelimiter(FOutDir));
+      FOutDir := IncludeTrailingPathDelimiter(GetCurrentDir);
+  FOutDir := IncludeTrailingPathDelimiter(ExcludeTrailingPathDelimiter(FOutDir));
   FTheme := Opt.Theme;
   if FTheme = '' then
       FTheme := 'dark';
@@ -468,7 +468,7 @@ begin
   if IsAbsPath(Path) then
       Result := Path
   else
-      Result := FOutDir + StringReplace(Path, '/', '\', [rfReplaceAll]);
+      Result := FOutDir + StringReplace(StringReplace(Path, '/', PathDelim, [rfReplaceAll]), '\', PathDelim, [rfReplaceAll]);
 end;
 
 function TInterp.EnsureCanvas(W, H: Integer): Boolean;

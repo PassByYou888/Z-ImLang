@@ -14,6 +14,7 @@ program _337_ImLangCLI;
 {$MODE DELPHI}{$H+}
 
 uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
   SysUtils, Classes, Z.Core, Z.Geometry2D, Z.MemoryRaster,
   Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog,
   Z.ImLang.Engine, Z.ImLang;

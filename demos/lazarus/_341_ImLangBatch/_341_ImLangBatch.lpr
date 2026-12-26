@@ -6,7 +6,9 @@ program _341_ImLangBatch;
 
 {$MODE DELPHI}{$H+}
 
-uses SysUtils, Classes, Math, Z.Core, Z.Geometry2D, Z.MemoryRaster,
+uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
+  SysUtils, Classes, Math, Z.Core, Z.Geometry2D, Z.MemoryRaster,
   Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog,
   Z.ImLang.Engine, Z.ImLang;
 
@@ -19,7 +21,7 @@ begin
   if ParamCount >= 1 then
       OutDir := ExpandFileName(ParamStr(1))
   else
-      OutDir := ExtractFilePath(ParamStr(0)) + 'imlang_out\batch';
+      OutDir := ExtractFilePath(ParamStr(0)) + 'imlang_out' + PathDelim + 'batch';
   Dir := OutDir;
   ForceDirectories(Dir);
   Pal := ImSplit(ImPaletteNames, ',');
@@ -53,7 +55,7 @@ begin
           SheetIn := SheetIn + StringReplace(R.Outputs[I], '\', '/', [rfReplaceAll]);
         end;
     end;
-  Src := 'fuse out="' + StringReplace(Dir + '\batch_sheet.png', '\', '/', [rfReplaceAll]) +
+  Src := 'fuse out="' + StringReplace(Dir + PathDelim + 'batch_sheet.png', '\', '/', [rfReplaceAll]) +
     '" w=1800 h=980 layout=grid cols=3 gap=14 pad=20 radius=16 bg=#0b1220 images="' + SheetIn + '"';
   R := ImRunText(Src, OutDir);
   WriteLn('contact sheet ok=', R.Ok);
