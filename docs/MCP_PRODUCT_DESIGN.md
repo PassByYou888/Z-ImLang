@@ -121,3 +121,12 @@
 - 安装包：Inno Setup 安装程序升级到 1.2.0，随包安装 `imlang-mcp.exe`（与 `imlang-cli.exe`、Workbench 同目录）。
 - 开源发布：Gitee / GitHub v1.2.0，归档与下载入口见 Release。
 - 复盘沉淀：① 跨平台 socket 必须做双平台编译验证，Windows 上 `WSAStartup` 与 Unix 上 `fpFD_*` 都是编译期不暴露、运行期才致命的坑；② PowerShell 5.1 给子进程重定向 stdin 可能带 BOM，测试脚本应写无 BOM 请求文件并重定向，而不是依赖控制台编码；③ MCP 内嵌示例应与语言语法同步测试，`exportall` 的正确语法是 `exportall "base"` 而非 `path=`。
+
+## 11. v1.4.0 扩展：GUI 原生 MCP、程序图标与 Z-AgentHub 随包闭环
+
+- **产品诉求**：用户希望 GUI 工具本身体系支持 MCP，而不是只有独立控制台服务；FPC 编译出来的 UI/CLI 程序本体要带独立图标；安装包要一起打包 Z-AgentHub（Z 系工作中心）和 Python 运行时，让“用户提需求 → 智能体输出 Z.ImLang 代码 → 工具通过 MCP 生成图片”走通。
+- **GUI 原生 MCP**：`Z.ImLang.Workbench.exe` 直接链接 `Z.ImLang.MCP.pas`。正常启动自动监听 `127.0.0.1:19892`（冲突顺延），底部状态栏新增 `MCP · 已开启` 胶囊：显示开关状态、悬停高亮、点击启停（`TImLangStudioView.McpToggle` 回调宿主窗体 `HandleMcpToggle`，Toast 提示 URL）；启动参数支持 `--no-mcp`、`--mcp-port=`、`--mcp-token=`。同一 exe 支持无界面 `--mcp`（stdio）与 `--mcp-http`，不启动 UI。GUI 为 Windows GUI 子系统，FPC `Output/StdErr` 默认不可用，因此 stdio 模式改用 Win32 标准句柄 `ReadFile/WriteFile` 直接读写管道；HTTP 复用 `TImMCPHttpServer` 的后台监听线程，窗体析构时 `Stop`。
+- **程序本体图标**：此前仅 `.lpi` 设置 `Icon` 与安装包快捷方式图标，FPC 链接出的 exe 仍是默认图标。新增 `assets/imlang.rc`（`1 ICON` + `VERSIONINFO` 1.4.0）与 `tools/build-resource.ps1`（`windres -O coff` 生成 `assets/imlang.res`），8 个 `.lpr` 全部加入 `{$R '..\..\..\assets\imlang.res'}`；实测 8 个 exe 的 `ExtractAssociatedIcon` 均为同一 Z 图标，`VersionInfo.FileVersion=1.4.0.0`。
+- **安装包随带 Z-AgentHub + Python**：`installer/build-installer.ps1` 新增 `-AgentHubDir` 与 `-PythonDir`（可从同盘相邻仓库或环境变量解析）；用 `git archive HEAD` 取 Z-AgentHub 干净跟踪快照（不带本机 `z_agenthub.json` 与未提交改动），复制其 `bin\ZAgentHub.Desktop.exe`，把便携 Python 放到 `tools\python\`；`installer/imlang.iss` 在首次安装时以 `installer/agenthub/z_agenthub.template.json` 生成 `agenthub\z_agenthub.json`（把 `__IMLANG_MCP__` 与 `__IMLANG_WORKSPACE__` 替换为安装后的 `imlang-mcp.exe` 与 `agenthub\workspace`，转义反斜杠），升级时保留已有配置；`workspace\Z-AGENTHUB.md` 写入智能体规则，`workspace\outputs\` 作为默认出图目录。
+- **安全与边界**：默认只监听回环地址；Z-AgentHub 配置 `allow_outside_workspace=false`，MCP 工具通过 `--workspace` 解析相对输出路径；智能体只通过标准 MCP 协议调用，不锁死 Z-AgentHub——同一 `imlang-mcp.exe --stdio` 或工作台 HTTP 端点可直接接入任意 MCP 客户端。
+- **验收证据**：`scripts/test-mcp.ps1` 41/41；`scripts/test-installed-flow.py` 21/21（安装文件、便携 Python、安装版 CLI Alpha PNG、工作台 `--mcp` stdio、工作台正常启动内置 HTTP `/health` 与 `tools/list`、安装版 Hub 10 工具注册与 `/mcp` 代理 `render_card` + 完整脚本透明 PNG、mock 模型驱动的“提示词 → 智能体写 Z.ImLang 脚本 → MCP 出图 → 最终答复”闭环）。安装包 `Z.ImLang-Workbench-Setup-1.4.0.exe` 约 48.3 MB。详见 [`Z_AGENTHUB_INTEGRATION.md`](Z_AGENTHUB_INTEGRATION.md)。

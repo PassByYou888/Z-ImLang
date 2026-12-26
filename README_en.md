@@ -27,7 +27,8 @@ Z-ImLang is the procedural image language branch of the Z graphics stack. It tar
 - **Multi-format export**: `export` / `exportall` / `save` write PNG, PNG24, WebP (lossless/lossy), JPG, BMP (32/24-bit), GIF and TGA (9 formats) with quality and matte colour controls
 - **Alpha channel**: `canvas ... bg=transparent`, RGBA colours, alpha-preserving fusion and transparent card backgrounds for game UI, icons and stickers
 - **Human workbench (Z.ImLang Studio 2.0)**: a dark professional IDE drawn entirely with Z.DrawEngine: example library, 10 embedded tutorials, 29 real card-style thumbnails, syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard, a 9-format export matrix, quality slider and an HSV/alpha color picker; one script works across Studio, CLI, API and MCP
-- **Native MCP server (`imlang-mcp`, v1.2.0)**: a single pure Object Pascal executable exposing 10 structured tools over stdio or Streamable HTTP (default `127.0.0.1:19892/mcp`): capabilities, script render, card, card pack, multi-image fusion, styles, palettes, examples and language reference; 9 export formats and Alpha transparency; works with Claude Desktop, Cursor, Z-AgentHub and any MCP client
+- **Embedded MCP in the GUI binary**: the normal Studio launch automatically exposes the built-in Streamable HTTP MCP server at `127.0.0.1:19892/mcp` (green status-bar pill toggles it); the same exe also runs headless as `--mcp` (stdio) or `--mcp-http`; the standalone `imlang-mcp.exe` exposes the same 10 tools, 9 export formats and Alpha transparency
+- **Bundled Z-AgentHub agent loop**: the installer ships the Z-AgentHub runtime (`agenthub\`) and portable Python (`tools\python\`) and generates `agenthub\z_agenthub.json` pointing at `imlang-mcp.exe --stdio`; a user describes a card in Z-AgentHub, the agent writes Z.ImLang code, and MCP renders the image (offline-capable with any model backend the user configures)
 
 ---
 
@@ -76,6 +77,25 @@ imlang-mcp.exe --http 127.0.0.1:19892 --http-path /mcp --token mcp-demo-token --
 - Product design, review and test evidence: [`docs/MCP_PRODUCT_DESIGN.md`](docs/MCP_PRODUCT_DESIGN.md)
 - Z-AgentHub sample config: [`integrations/z-agenthub/`](integrations/z-agenthub/)
 - End-to-end test script: [`scripts/test-mcp.ps1`](scripts/test-mcp.ps1) (real HTTP/stdio + Z-AgentHub processes; 41 checks pass on Windows)
+- Installed-package test: [`scripts/test-installed-flow.py`](scripts/test-installed-flow.py) (uses the bundled Python; 21 checks cover workbench `--mcp` stdio, built-in HTTP, installed Z-AgentHub + stdio MCP render, and the prompt → agent writes Z.ImLang code → image flow)
+
+### Embedding the workbench GUI itself as an MCP server
+
+The workbench binary now speaks MCP directly; the separate `imlang-mcp.exe` remains supported for clients that prefer a small console server:
+
+```powershell
+REM same exe as the GUI, headless MCP over stdio
+Z.ImLang.Workbench.exe --mcp --workspace .\imlang_out
+
+REM same exe, headless Streamable HTTP
+Z.ImLang.Workbench.exe --mcp-http 127.0.0.1:19892 --token demo --workspace .\imlang_out
+
+REM normal GUI launch: built-in HTTP MCP is on 127.0.0.1:19892 by default
+Z.ImLang.Workbench.exe
+Z.ImLang.Workbench.exe --no-mcp --mcp-port=19893 --mcp-token=demo
+```
+
+The status-bar `MCP · 已开启` pill shows the server state and toggles the listener on click. All eight FPC executables embed `assets/imlang.res` (custom icon + 1.4.0 version info via `assets/imlang.rc` compiled by `tools/build-resource.ps1`), so GUI, CLI and MCP binaries all display the Z.ImLang icon in Explorer.
 
 ---
 
@@ -103,8 +123,8 @@ Sources under [`demos/lazarus/`](demos/lazarus/), notes in [`demos/README.md`](d
 - `_340_ImLangFusion`: fusion lab with four source cards, six layouts, gap and radius sliders and one-click fusion.
 - `_341_ImLangBatch`: batch pipeline rendering 15 themed packs and a contact sheet.
 - `_342_ImLangAPI`: Pascal library API demo calling the facade directly.
-- `_343_ImLangWorkbench`: Z.ImLang Studio 2.0 human development environment (LCL host + Z.DrawEngine custom-drawn UI): the `.lfm` declares only the host form and OpenGL view while `ImLangStudioView` draws the activity rail, example library, tutorial directory, 29 style thumbnails, editor, ruler/grid/checkerboard preview, inspector and color picker; dedicated application icon.
-- `_344_ImLangMCP`: native MCP server executable (`imlang-mcp.exe`, Windows / Linux) with stdio and Streamable HTTP transports, 10 tools, Bearer auth and `/health`.
+- `_343_ImLangWorkbench`: Z.ImLang Studio 2.0 human development environment (LCL host + Z.DrawEngine custom-drawn UI): the `.lfm` declares only the host form and OpenGL view while `ImLangStudioView` draws the activity rail, example library, tutorial directory, 29 style thumbnails, editor, ruler/grid/checkerboard preview, inspector and color picker; **embedded native MCP server** (auto HTTP on launch, status-bar toggle, `--mcp` / `--mcp-http` headless modes); dedicated icon and version resource embedded in the exe.
+- `_344_ImLangMCP`: standalone native MCP server executable (`imlang-mcp.exe`, Windows / Linux) with stdio and Streamable HTTP transports, 10 tools, Bearer auth and `/health`; icon and version resource embedded.
 
 Screenshots are in [`demos/screenshots/`](demos/screenshots/); MCP runtime outputs include `mcp_card.png`, `mcp_pack_fusion.png` and `mcp_hub_proxy_card.png`.
 
@@ -138,6 +158,8 @@ On Unix the console programs pull in `cthreads` via `{$IFDEF UNIX}cthreads,{$END
 
 Every `.lpi` uses relative unit search paths (`..\..\..\src`, `..\..\..\dep`, `..\Common`), so the repository stays relocatable. Binaries go to `demos/lazarus/Binary/` and intermediates to `demos/lazarus/Temp/`, both ignored by git.
 
+Windows PE icon/version resources: `assets/imlang.rc` references `assets/imlang.ico` and declares 1.4.0 metadata; `tools/build-resource.ps1` runs `windres.exe` to produce `assets/imlang.res`, and all eight `.lpr` files include it with `{$R '..\..\..\assets\imlang.res'}` so every GUI and console executable carries its own icon.
+
 ---
 
 ## Workbench and installer
@@ -152,12 +174,26 @@ Every `.lpi` uses relative unit search paths (`..\..\..\src`, `..\..\..\dep`, `.
 - Live preview: fit / 50% / 100% / 200% / wheel zoom, pan, rulers (Ctrl+R), adaptive grid (Ctrl+G), alpha checkerboard, true raster alpha detection with an ALPHA badge, and document pixel coordinates in the status bar.
 - Inspector (308 px): 9-format export matrix (PNG, PNG24, WebP, WebP lossy, JPG, BMP, BMP24, GIF, TGA), quality slider, matte swatch plus HSV/hue/alpha/HEX/preset color picker, single export, export-all-9, view toggles and document info.
 - Headless hooks: `--shot`, `--soft`, `--ui-state=...` and `--script "down x,y; up x,y; ..."` for screenshots and real interaction regression.
+- Built-in MCP server: normal launch listens on `127.0.0.1:19892/mcp` and `/health` (falls over to the next free port if taken), with a clickable `MCP · 已开启` pill in the status bar; use `--no-mcp`, `--mcp-port=19892` or `--mcp-token=TOKEN` to change startup behaviour. `--mcp-help` prints the headless modes.
 
-The icon is drawn programmatically by `tools/make-icon.ps1` and packed into a multi-size `assets/imlang.ico` (16/24/32/48/64/128/256). The installer is an Inno Setup 6 script (`installer/imlang.iss`) built through `installer/build-installer.ps1`, producing `Z.ImLang-Workbench-Setup-<version>.exe` with the workbench, CLI, MCP server `imlang-mcp.exe`, 29 style thumbnails, icon, docs (UI design + MCP API) and example scripts (v1.3.0 / Studio 2.0).
+The icon is drawn programmatically by `tools/make-icon.ps1` and packed into a multi-size `assets/imlang.ico` (16/24/32/48/64/128/256); `assets/imlang.rc` + `tools/build-resource.ps1` compile `assets/imlang.res` embedded into every FPC executable. The installer is an Inno Setup 6 script (`installer/imlang.iss`) built through `installer/build-installer.ps1`, producing `Z.ImLang-Workbench-Setup-<version>.exe`. Version 1.4.0 bundles the workbench (with embedded MCP), CLI, standalone MCP server, 29 style thumbnails, icon, docs and examples **plus the Z-AgentHub runtime (`agenthub\`) and portable Python (`tools\python\`)**; the installer generates `agenthub\z_agenthub.json` wiring `imlang-mcp.exe --stdio --workspace <install>\agenthub\workspace` into Z-AgentHub.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -IsccPath <ISCC.exe> -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -McpExe <imlang-mcp.exe> -Version 1.3.0 -OutputDir <out>
+powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -IsccPath <ISCC.exe> `
+  -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -McpExe <imlang-mcp.exe> `
+  -Version 1.4.0 -AgentHubDir <Z-AgentHub checkout> -PythonDir <portable python dir> -OutputDir <out>
 ```
+
+### Installed flow: ask the agent for a promo card
+
+1. Install `Z.ImLang-Workbench-Setup-1.4.0.exe`.
+2. Configure a model backend in Z-AgentHub settings (default local OpenAI-compatible endpoint `http://127.0.0.1:1234/v1`, e.g. LM Studio).
+3. Launch **Z-AgentHub 图片助手** from the Start Menu (or open Studio, whose embedded MCP is already running).
+4. Ask: “Make an ocean-themed launch card titled 'Z.ImLang 1.4 Release' and export PNG.”
+5. Following `agenthub\workspace\Z-AGENTHUB.md`, the agent writes Z.ImLang code and calls `mcp__imlang__imlang_render_card` / `imlang_render`; files land in `agenthub\workspace\outputs\` and the path is returned to the user.
+
+From a source checkout, verify an installed directory with the bundled Python:
+`tools\python\python.exe scripts\test-installed-flow.py --install-dir <install dir>` (21 checks, including the prompt → model writes Z.ImLang code → MCP image flow).
 
 ---
 

@@ -27,7 +27,8 @@ Z-ImLang 是 Z 图形栈中的"程序制图 / 图片生成语言"分支。它要
 - **多格式导出**：`export` / `exportall` / `save` 支持 PNG、PNG24、WebP（无损/有损）、JPG、BMP（32/24 位）、GIF、TGA 共 9 种格式，可设置质量与 matte 底色
 - **Alpha 透明通道**：`canvas ... bg=transparent` 与带 alpha 的颜色/图片/融合/卡片透明背景，面向游戏 UI、图标与贴纸素材
 - **人类工作台（Z.ImLang Studio 2.0）**：基于 Z.DrawEngine 纯自绘的深色专业开发环境：案例库、10 篇内置教程、29 套卡片样式真实缩略图、语法着色代码编辑器、带标尺/网格/透明棋盘格的实时预览、9 格式导出矩阵、质量滑杆与 HSV/Alpha 颜色选择器，一份脚本可在工作台、CLI、API 与 MCP 间复用
-- **原生 MCP 服务（`imlang-mcp`，v1.2.0）**：一个纯 Object Pascal 单一可执行文件，通过 stdio 或 Streamable HTTP（默认 `127.0.0.1:19892/mcp`）暴露 10 个结构化工具（能力查询、脚本渲染、卡片、卡包、多图融合、样式/色板/示例/语言参考），支持 9 种导出格式与 Alpha 透明，可直接接入 Claude Desktop、Cursor、Z-AgentHub 等 MCP 客户端
+- **内嵌 MCP 协议（GUI 与 CLI 同体）**：工作台 `Z.ImLang.Workbench.exe` 正常启动时自动开放内置 Streamable HTTP MCP 服务（默认 `127.0.0.1:19892/mcp`，状态栏绿色 `MCP · 已开启` 可点击开关），同一个 exe 也可用 `--mcp`（stdio）或 `--mcp-http` 直接作为 MCP 服务运行；独立命令行服务 `imlang-mcp.exe` 继续提供相同 10 个结构化工具、9 种导出格式与 Alpha 透明
+- **随装 Z-AgentHub 智能体闭环**：安装包把 Z-AgentHub 运行时（`agenthub\`）与便携 Python（`tools\python\`）一起打包，安装时自动生成指向 `imlang-mcp.exe --stdio` 的配置；用户在 Z-AgentHub 里提出宣传卡片等需求，智能体编写 Z.ImLang 代码并通过 MCP 渲染出图片，全流程离线可用（模型后端可由用户自选）
 
 ---
 
@@ -120,8 +121,8 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 - `_340_ImLangFusion`：多图融合实验室，4 张源卡 + 6 种融合布局 + 间距 / 圆角滑块，一键融合。
 - `_341_ImLangBatch`：批量卡包生产线，15 个卡包主题批量出图并生成联系表。
 - `_342_ImLangAPI`：库 API 调用演示，用 Pascal 代码直接调用门面函数。
-- `_343_ImLangWorkbench`：Z.ImLang Studio 2.0 人类图片生成语言开发环境（LCL 宿主 + Z.DrawEngine 全自绘 UI）：`.lfm` 仅声明宿主窗体与 OpenGL 视图，全部界面由 `ImLangStudioView` 自绘——活动栏、案例库、教程目录、29 套样式缩略图、代码编辑器、标尺/网格/棋盘格预览、检查器与颜色选择器；内置独立图标。
-- `_344_ImLangMCP`：原生 MCP 服务命令行程序（`imlang-mcp.exe`，Windows / Linux 双平台），支持 stdio 与 Streamable HTTP、10 个工具、Bearer 鉴权与 `/health`。
+- `_343_ImLangWorkbench`：Z.ImLang Studio 2.0 人类图片生成语言开发环境（LCL 宿主 + Z.DrawEngine 全自绘 UI）：`.lfm` 仅声明宿主窗体与 OpenGL 视图，全部界面由 `ImLangStudioView` 自绘——活动栏、案例库、教程目录、29 套样式缩略图、代码编辑器、标尺/网格/棋盘格预览、检查器与颜色选择器；**内置原生 MCP 服务**（启动自动开放 HTTP 端口、状态栏开关、`--mcp` / `--mcp-http` 独立模式）；程序本体嵌入 `imlang.ico` 图标与版本资源。
+- `_344_ImLangMCP`：独立原生 MCP 服务命令行程序（`imlang-mcp.exe`，Windows / Linux 双平台），支持 stdio 与 Streamable HTTP、10 个工具、Bearer 鉴权与 `/health`；同样嵌入图标与版本资源。
 
 运行截图位于 [`demos/screenshots/`](demos/screenshots/)，MCP 实跑产物见 `mcp_card.png`、`mcp_pack_fusion.png`、`mcp_hub_proxy_card.png`。
 
@@ -156,6 +157,8 @@ Unix 下控制台演示已按 `{$IFDEF UNIX}cthreads,{$ENDIF}` 引入线程单�
 
 每个 `.lpi` 的单元搜索路径已写为相对路径（`..\..\..\src`、`..\..\..\dep`、`..\Common`），仓库可整体搬迁后直接编译。可执行文件输出到 `demos/lazarus/Binary/`，中间文件在 `demos/lazarus/Temp/`，两者已被 `.gitignore` 忽略。
 
+Windows 可执行文件图标与版本资源：`assets/imlang.rc` 引用 `assets/imlang.ico` 并声明 1.4.0 资源版本，`tools/build-resource.ps1` 调用 `windres.exe` 生成 `assets/imlang.res`；全部 8 个 `.lpr` 通过 `{$R '..\..\..\assets\imlang.res'}` 把图标与版本信息嵌进 PE 本体，因此 GUI 与 CLI/MCP 控制台程序在资源管理器里都有独立图标（`.lpi` 的 `Icon` 只影响 IDE/窗体，不等同于 exe 图标）。
+
 ---
 
 ## 人类工作台与安装程序
@@ -170,12 +173,30 @@ Unix 下控制台演示已按 `{$IFDEF UNIX}cthreads,{$ENDIF}` 引入线程单�
 - 实时预览：适应窗口 / 50% / 100% / 200% / 滚轮缩放、拖动平移、标尺 (Ctrl+R)、自适应网格 (Ctrl+G)、透明棋盘格；自动识别真实输出是否含 Alpha 并显示 ALPHA 标记；状态栏显示文档像素坐标。
 - 检查器（308px）：9 种导出格式矩阵（PNG / PNG24 / WebP / WebP 有损 / JPG / BMP / BMP24 / GIF / TGA）、质量滑杆、底色 Matte 色块 + HSV/色相/Alpha/HEX/预设色板颜色选择器、单格式导出、一次导出全部 9 种格式、视图与画布开关、文档信息。
 - 自测钩子：`--shot`、`--soft`、`--ui-state=...`、`--script "down x,y; up x,y; ..."` 支持无头截图与真实交互回归。
+- 内置 MCP 服务：正常启动时自动监听 `127.0.0.1:19892/mcp` 与 `/health`（端口被占用时顺延到下一个可用端口），状态栏 `MCP · 已开启` 胶囊可点击开关并弹出提示；启动选项 `--no-mcp` 关闭自动启动、`--mcp-port=19892` 改端口、`--mcp-token=TOKEN` 要求 Bearer 鉴权。
+- 同一 exe 的 MCP 控制台模式（不启动 UI，适合 stdio 客户端或被智能体拉起）：
+  - `Z.ImLang.Workbench.exe --mcp [--workspace DIR]`：stdin/stdout 换行 JSON-RPC；
+  - `Z.ImLang.Workbench.exe --mcp-http [127.0.0.1:19892] [--token TOKEN] [--run-ms N]`：Streamable HTTP；
+  - `Z.ImLang.Workbench.exe --mcp-help` 查看完整参数。
 
-图标由 `tools/make-icon.ps1` 程序化绘制并打包为多尺寸 `assets/imlang.ico`（16/24/32/48/64/128/256）。安装程序使用 Inno Setup 6，脚本位于 `installer/imlang.iss`，通过 `installer/build-installer.ps1` 传入 ISCC 路径、可执行文件与输出目录即可生成 `Z.ImLang-Workbench-Setup-<版本>.exe`；v1.3.0（Studio 2.0）安装包自带工作台、CLI、MCP 服务 `imlang-mcp.exe`、29 张样式缩略图、图标、文档（含 UI 设计与 MCP 接口文档）与示例脚本。
+图标由 `tools/make-icon.ps1` 程序化绘制并打包为多尺寸 `assets/imlang.ico`（16/24/32/48/64/128/256），`assets/imlang.rc` + `tools/build-resource.ps1` 生成 `assets/imlang.res` 嵌入 FPC 程序本体。安装程序使用 Inno Setup 6，脚本位于 `installer/imlang.iss`，通过 `installer/build-installer.ps1` 传入 ISCC 路径、可执行文件、Z-AgentHub 目录与便携 Python 目录即可生成 `Z.ImLang-Workbench-Setup-<版本>.exe`。v1.4.0 安装包自带工作台（含内嵌 MCP）、CLI、独立 MCP 服务、29 张样式缩略图、图标、文档与示例，并随包安装 **Z-AgentHub 运行时（`agenthub\`）** 与 **便携 Python（`tools\python\`）**，安装时自动生成 `agenthub\z_agenthub.json`（把 `imlang` MCP 以 `imlang-mcp.exe --stdio --workspace <安装目录>\agenthub\workspace` 接入 Hub）。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -IsccPath <ISCC.exe> -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -McpExe <imlang-mcp.exe> -Version 1.3.0 -OutputDir <out>
+powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -IsccPath <ISCC.exe> `
+  -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -McpExe <imlang-mcp.exe> `
+  -Version 1.4.0 -AgentHubDir <Z-AgentHub checkout> -PythonDir <portable python dir> -OutputDir <out>
 ```
+
+### 安装版：用智能体一句话生成宣传卡片
+
+1. 安装 `Z.ImLang-Workbench-Setup-1.4.0.exe`（默认安装到当前用户目录，可自行改路径）。
+2. 在 Z-AgentHub「设置」里配置一个可用的模型后端（默认使用本机 OpenAI 兼容端点 `http://127.0.0.1:1234/v1`，例如 LM Studio；也可改为其他 provider）。
+3. 启动开始菜单里的 **Z-AgentHub 图片助手**（或直接打开工作台，内嵌 MCP 已自动开启）。
+4. 对智能体说：“帮我做一张海洋主题的发布公告卡片，标题「Z.ImLang 1.4 发布」，输出 PNG”。
+5. 智能体按工作区规则 `agenthub\workspace\Z-AGENTHUB.md` 选择 Z.ImLang 语法并调用 `mcp__imlang__imlang_render_card` / `imlang_render` 等工具；成品保存在 `agenthub\workspace\outputs\`，路径由智能体返回给用户。
+
+安装后的端到端验收脚本（用随包 Python 运行）：
+`tools\python\python.exe scripts\test-installed-flow.py --install-dir <安装目录>`（仓库源码里运行；覆盖工作台 `--mcp` stdio、内置 HTTP、安装版 Z-AgentHub + 便携 Python + stdio MCP 渲染及“提示词 → 智能体写 Z.ImLang 代码 → 出图”闭环）。
 
 ---
 

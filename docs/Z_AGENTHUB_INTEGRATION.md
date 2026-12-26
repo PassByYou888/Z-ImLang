@@ -1,0 +1,129 @@
+# Z-AgentHub 图片助手：安装版端到端流程（v1.4.0）
+
+> 目标：用户在 Z-AgentHub 里用自然语言描述需求 → 智能体写出 Z.ImLang 代码 → 通过 MCP 调用 Z.ImLang 渲染成图 → 返回成品路径。  
+> 相关文件：`installer/agenthub/z_agenthub.template.json`、`installer/agenthub/workspace/Z-AGENTHUB.md`、`integrations/z-agenthub/`、`scripts/test-installed-flow.py`。
+
+## 1. 安装包随带什么
+
+`Z.ImLang-Workbench-Setup-1.4.0.exe` 安装到用户选择的目录（默认当前用户目录，不需要管理员权限），包含：
+
+- `Z.ImLang.Workbench.exe`：Studio 2.0 工作台，内嵌原生 MCP（正常启动自动开 HTTP，另支持 `--mcp` / `--mcp-http`）。
+- `imlang-cli.exe`：命令行解释器；`imlang-mcp.exe`：独立原生 MCP 服务（stdio / HTTP）。
+- `imlang.ico`：工作台、CLI、MCP 服务 exe 本体内嵌的同一套图标与 1.4.0 版本资源。
+- `agenthub\`：从 Z-AgentHub 仓库 `git archive HEAD` 取出的干净运行时（`src\`、`bin\ZAgentHub.Desktop.exe`、`docs\` 等），不含本机配置或未提交改动。
+- `tools\python\`：便携 Python 3.12 运行时（标准库即可运行 Z-AgentHub 核心，无第三方依赖）。
+- `agenthub\z_agenthub.json`：安装时由模板生成，把 `imlang` MCP 用 stdio 接进 Z-AgentHub；已有用户配置在升级时保留。
+- `agenthub\workspace\Z-AGENTHUB.md`：智能体工作区规则，教它先查语法、再写代码、调用 MCP 渲染并回报真实路径；成品输出到 `agenthub\workspace\outputs\`。
+- `examples\`、`data\thumbs\`、`docs\`、`integrations\z-agenthub\`：示例脚本、样式缩略图、文档与手工接入示例。
+
+安装版目录结构：
+
+```text
+<安装目录>\
+  Z.ImLang.Workbench.exe
+  imlang-cli.exe
+  imlang-mcp.exe
+  imlang.ico
+  agenthub\
+    bin\ZAgentHub.Desktop.exe
+    src\...
+    workspace\Z-AGENTHUB.md
+    workspace\outputs\
+    z_agenthub.json          （安装时生成，保留用户修改）
+    z_agenthub.template.json
+  tools\python\python.exe
+  docs\Z_AGENTHUB_INTEGRATION.md
+```
+
+## 2. 生成的 MCP 配置
+
+`agenthub\z_agenthub.json` 的关键片段（安装时把占位符替换成实际安装目录并转义反斜杠）：
+
+```json
+{
+  "workspace": "workspace",
+  "agent": {
+    "provider": "local",
+    "model": "",
+    "max_steps": 12,
+    "max_tool_calls": 40,
+    "enable_tools": true
+  },
+  "context": { "rules": ["Z-AGENTHUB.md"] },
+  "sources": {
+    "builtin": { "enabled": true, "allow_write": false },
+    "mcp_servers": [
+      {
+        "id": "imlang",
+        "language": "pascal",
+        "transport": "stdio",
+        "command": [
+          "<安装目录>/imlang-mcp.exe",
+          "--stdio",
+          "--workspace",
+          "<安装目录>/agenthub/workspace"
+        ],
+        "risk": "execute",
+        "timeout_s": 120
+      }
+    ]
+  }
+}
+```
+
+- 默认用 **stdio** 直接拉起 `imlang-mcp.exe`，不依赖工作台是否打开，也不会和 19892 端口冲突。
+- 如果更想用工作台内置 HTTP MCP，把该条改为 `"transport": "http"`、`"url": "http://127.0.0.1:19892/mcp"`（带 `--mcp-token` 时加 `headers.Authorization`），并保持工作台运行即可。
+- 配置是标准 Z-AgentHub 格式，第三方 MCP 客户端（Claude Desktop、Cursor、LM Studio 等）也能直接连接同一个 `imlang-mcp.exe --stdio` 或工作台内嵌 HTTP 端点。
+
+## 3. 模型后端与首次使用
+
+1. Z-AgentHub 默认使用 `provider=local`，指向本机 OpenAI 兼容端点 `http://127.0.0.1:1234/v1`（例如 LM Studio）。打开「设置」填写 `model` 或改为已配置的 provider。
+2. 也可用环境变量覆盖本机后端地址（例如 `Z_AGENTHUB_BACKEND_URL`）后启动 Z-AgentHub。
+3. 从开始菜单启动 **Z-AgentHub 图片助手**（桌面快捷方式可在安装时勾选）。
+4. 直接对智能体说需求，例如：
+   - “帮我做一张海洋主题的发布公告卡片，标题《Z.ImLang 1.4 发布》，输出 PNG。”
+   - “把这张产品卡改成赛博朋克配色，再生成 4 张系列卡片打包。”
+   - “做一张透明背景的游戏按钮，带 START 文字，要 PNG Alpha。”
+5. 智能体按 `agenthub\workspace\Z-AGENTHUB.md` 的规则先查 `imlang_language_reference` / 样式 / 色板，再调用 `imlang_render_card`、`imlang_render_pack`、`imlang_fuse_images` 或 `imlang_render`，成品保存在 `agenthub\workspace\outputs\`，智能体把真实路径与格式回报给用户。
+
+## 4. 工作区规则写了什么
+
+`agenthub\workspace\Z-AGENTHUB.md` 约束智能体：
+
+- 生成卡片/海报/卡包/融合图必须调用 `mcp__imlang__*` 真实出图，不能只回文字。
+- 不确定语法先查语言参考、样式、色板与示例，不编造语法。
+- 单卡用 `imlang_render_card`，系列用 `imlang_render_pack`，排版/叠加用 `imlang_fuse_images`，复杂自定义版式用 `imlang_render` 传入完整 Z.ImLang 脚本。
+- `output_file` 用相对路径（如 `outputs/promo_card.png`），由 MCP 写到工作区并返回实际路径；透明 PNG 用 `bg=transparent` / `format=png`；多格式用 `exportall`。
+- 出错按工具返回的 `error` / `message` 修正后最多重试 2 次，不编造结果。
+
+## 5. 手工接入（从仓库源码或未安装环境）
+
+仓库提供两种现成配置：
+
+- [`integrations/z-agenthub/z_agenthub.imlang.json`](../integrations/z-agenthub/z_agenthub.imlang.json)：HTTP 示例，连接 `http://127.0.0.1:19892/mcp`（Bearer `mcp-demo-token`）。
+- 安装版生成的 `agenthub\z_agenthub.json`：stdio 示例，连接 `imlang-mcp.exe --stdio --workspace <安装目录>\agenthub\workspace`。
+
+手工使用时把配置复制为你的 `z_agenthub.json`，按实际路径修改 `mcp_servers`，确保 `workspace` 下有 `Z-AGENTHUB.md` 规则文件即可。自定义 MCP 客户端的 stdio 配置核心只有一行：
+
+```json
+{ "command": "<安装目录>\\imlang-mcp.exe", "args": ["--stdio", "--workspace", "<工作区目录>"] }
+```
+
+## 6. 验收与排障
+
+- 仓库 MCP 全量回归：`powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-AgentHub 仓库>`（41 项：HTTP/stdio 协议、10 工具、9 格式、Alpha、Z-AgentHub 网关代理）。
+- 安装版端到端（用随包 Python 运行）：
+
+```powershell
+<安装目录>\tools\python\python.exe scripts\test-installed-flow.py --install-dir <安装目录>
+```
+
+覆盖 21 项：安装文件与便携 Python、安装版 CLI Alpha PNG、工作台 `--mcp` stdio、工作台正常启动内置 HTTP `/health` 与 `tools/list`、安装版 Hub `/api/tools` 与 `/mcp` 代理渲染、以及“提示词 → 智能体写 Z.ImLang 脚本 → MCP 出图 → 最终答复”的智能体闭环（测试内置一个 OpenAI 兼容 mock 模型，仅用于离线验收，不替代用户自己的模型后端）。
+
+常见问题：
+
+- **Z-AgentHub 里看不到 `mcp__imlang__*` 工具**：在 `agenthub` 目录用随包 Python 运行 `tools\python\python.exe agenthub\src\z_agenthub.py --config z_agenthub.json --list-tools` 检查；确认 `imlang-mcp.exe` 路径与 `--workspace` 目录存在。
+- **智能体不调用工具**：确认所用模型支持 function calling；在设置里换用支持工具调用的模型，或提高 `agent.max_steps` / `max_tool_calls`。
+- **图片没有出现在预期目录**：检查工具调用里的 `output_file` 是否为相对路径（默认在 `agenthub\workspace\` 下解析），以及工具返回的 `outputs[].path`。
+- **工作台内置 MCP 端口被占用**：会自动顺延到下一个可用端口；状态栏胶囊只显示是否开启，实际端口以启动日志或 `--mcp-port` 指定值为准；也可改用 `imlang-mcp.exe --stdio`。
+- **Windows 图标缓存**：升级安装后如果资源管理器仍显示旧图标，刷新或重开目录即可；用 `(Get-Item <exe>).VersionInfo` 可确认 1.4.0 资源已嵌入。

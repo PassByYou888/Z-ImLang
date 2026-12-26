@@ -1,8 +1,8 @@
-# Z.ImLang MCP API 参考（v1.2.0）
+# Z.ImLang MCP API 参考（核心 1.2.0 / Studio 1.4.0）
 
 > 服务名：`imlang-mcp` · MCP 协议版本：`2025-06-18` · 语言版本：`1.2.0`  
 > 基础库单元：`src/Z.ImLang.MCP.pas`（`TImMCPCore`、`TImMCPHttpServer`）  
-> 可执行文件：`demos/lazarus/Binary/imlang-mcp.exe`（Windows x64） / `imlang-mcp`（Linux x86_64）
+> 可执行文件：`Z.ImLang.Workbench.exe`（GUI 自带同款 MCP）与 `imlang-mcp.exe`（独立命令行服务，Windows x64 / Linux x86_64）
 
 ## 1. 传输方式
 
@@ -23,6 +23,19 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 - `--token TOKEN` 启用 Bearer 鉴权：请求头 `Authorization: Bearer <TOKEN>`（也接受 `X-MCP-Token: <TOKEN>`）；未带或错误返回 HTTP 401。`GET /health` 不需要鉴权。
 - `OPTIONS` 返回 204；请求体上限 8 MiB；`--run-ms` > 0 时到时优雅停止（测试用），0 表示常驻。
 - `--version` 打印 `Z.ImLang MCP 1.2.0 language 1.2.0`；`--help` 打印用法。
+
+### 1.1 工作台 GUI 自带 MCP（v1.4.0）
+
+`Z.ImLang.Workbench.exe` 与 `imlang-mcp.exe` 链接同一套 `Z.ImLang.MCP` 单元，因此 GUI 程序本体就是 MCP 服务：
+
+- **正常启动 GUI**：自动启动内置 Streamable HTTP 服务，默认 `http://127.0.0.1:19892/mcp` 与 `http://127.0.0.1:19892/health`；默认端口被占用时顺延到下一个可用端口。状态栏出现绿色 `MCP · 已开启` 胶囊，点击可停止/重新开启服务并弹 Toast 提示。
+- **GUI 启动参数**：`--no-mcp` 不自动启动、`--mcp-port=19893` 指定起始端口、`--mcp-token=TOKEN` 开启 Bearer / `X-MCP-Token` 鉴权。
+- **无界面 MCP 模式**（不创建窗口，可被 MCP 客户端/智能体直接拉起，stdout 只输出协议 JSON）：
+  - `Z.ImLang.Workbench.exe --mcp [--workspace DIR] [--server-name NAME]`（stdio）
+  - `Z.ImLang.Workbench.exe --mcp-http [127.0.0.1:19892] [--http-path /mcp] [--token TOKEN] [--workspace DIR] [--run-ms 0]`
+  - `--mcp-help` / `--version` 查看帮助与版本。
+- **实现说明**：GUI 是 Windows GUI 子系统程序，无控制台时 FPC 文本输出不可用；`--mcp` 模式改用 Win32 标准句柄（`ReadFile`/`WriteFile`）读写管道，因此对 stdio 客户端完全透明。HTTP 模式复用 `TImMCPHttpServer` 的监听线程，退出时在窗体析构里停止监听并释放核心。
+- **独立服务 `imlang-mcp.exe`** 继续保留且协议、工具、参数完全兼容；安装版 Z-AgentHub 默认通过 stdio 拉起 `imlang-mcp.exe --stdio --workspace <安装目录>\agenthub\workspace`，不依赖 GUI 是否打开。
 
 ## 2. JSON-RPC 方法
 
