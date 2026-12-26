@@ -1,0 +1,14 @@
+# 先渲染三张源图，再用 fuse 融合成一张主视觉（hero 布局）
+canvas 800x450 bg=#0f172a
+roundrect 60 70 680 310 r=40 grad="#f97316,#ec4899" angle=135
+text "01" 400 225 size=150 color=#ffffff align=center shadow=true
+save "fusion_a.png"
+canvas 800x450 bg=#0f172a
+roundrect 60 70 680 310 r=40 grad="#22d3ee,#3b82f6" angle=135
+text "02" 400 225 size=150 color=#ffffff align=center shadow=true
+save "fusion_b.png"
+canvas 800x450 bg=#0f172a
+roundrect 60 70 680 310 r=40 grad="#a3e635,#10b981" angle=135
+text "03" 400 225 size=150 color=#ffffff align=center shadow=true
+save "fusion_c.png"
+fuse images="fusion_a.png,fusion_b.png,fusion_c.png" layout=hero out="fusion_grid.png" w=1200 h=675 gap=16 pad=20 bg=#020617

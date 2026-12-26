@@ -1,6 +1,6 @@
 # Z-ImLang 演示套件
 
-本目录收录 6 个 Lazarus 4.8 / FPC 3.2.2 演示，以及示例脚本、截图与宿主公共单元。
+本目录收录 7 个 Lazarus 4.8 / FPC 3.2.2 演示，以及示例脚本、截图与宿主公共单元。
 
 ## 目录结构
 
@@ -10,6 +10,7 @@
 - `lazarus/_340_ImLangFusion`：多图融合实验室（LCL 图形界面）。
 - `lazarus/_341_ImLangBatch`：批量卡包生产线（控制台）。
 - `lazarus/_342_ImLangAPI`：门面 API 调用示例（控制台）。
+- `lazarus/_343_ImLangWorkbench`：人类图片生成语言工作台（LCL 图形界面，代码编辑 + 学习文档 + 实时预览 + 案例库 + 多格式导出）。
 - `lazarus/Common`：LCL 图形界面演示使用的宿主公共单元（`ZUIDemo.Host.pas`、`ZUIDemo.GDIText.pas`、`ZUIDemo.IME.pas`）。
 - `examples`：可直接运行的 `.ims` 脚本示例。
 - `screenshots`：演示截图与示例输出图。
@@ -25,6 +26,7 @@ lazbuild demos\lazarus\_339_ImLangPack\_339_ImLangPack.lpi
 lazbuild demos\lazarus\_340_ImLangFusion\_340_ImLangFusion.lpi
 lazbuild demos\lazarus\_341_ImLangBatch\_341_ImLangBatch.lpi
 lazbuild demos\lazarus\_342_ImLangAPI\_342_ImLangAPI.lpi
+lazbuild demos\lazarus\_343_ImLangWorkbench\_343_ImLangWorkbench.lpi
 ```
 
 可执行文件输出到 `demos/lazarus/Binary/`，中间文件输出到 `demos/lazarus/Temp/`。
@@ -64,6 +66,17 @@ _337_ImLangCLI.exe --list-palettes
 
 控制台 API 演示：直接调用 `ImRunText`、`ImLanguageReference`、`ZImLangVersion`、`ImStyleListText` 等门面函数，展示在 Pascal 代码中嵌入 Z.ImLang 的方式。
 
+### _343_ImLangWorkbench
+
+人类图片生成语言工作台（窗体在 `_343_ImLangWorkbenchForm.lfm` 中设计，正文不小于 12pt）：
+
+- 左侧「代码编辑 / 学习文档」：输入脚本，或阅读内嵌的 9 篇教程与完整语言参考。
+- 中间「实时预览 / 诊断与日志」：修改代码后 650ms 防抖自动预览，F5 立即渲染，透明区域显示在深色背景上。
+- 右侧「案例库 / 学习目录」：点击 14 个内置案例即可载入并渲染；点击学习目录切换左侧文档。
+- 顶部工具栏：「渲染 F5」「导出...」「导出全格式」「打开...」「保存...」「实时预览」以及导出格式（9 种）、质量、底色 matte 设置。
+- 点击路径：启动程序 → 右侧点「透明游戏按钮」→ 中间即时预览 → 顶部选 `webp` 点「导出...」保存透明素材；或点「导出全格式」一次写出 9 个文件。
+- 数据来源：`data/examples/*.ims` 与 `data/docs/*.txt`，通过 `tools/build_workbench_data.ps1` 生成 `ImLangWorkbenchData.pas` 打包进可执行文件。
+
 ## 示例脚本
 
 - `examples/hello_card.ims`：最小可用卡片。
@@ -77,6 +90,7 @@ _337_ImLangCLI.exe --list-palettes
 - `screenshots/_338_ImLangStudio_1.jpg`、`_2.jpg`、`_3.jpg`
 - `screenshots/_339_ImLangPack_1.jpg`、`_2.jpg`、`_3.jpg`
 - `screenshots/_340_ImLangFusion_1.jpg`、`_2.jpg`、`_3.jpg`
+- `screenshots/_343_ImLangWorkbench_1.png`、`_343_ImLangWorkbench_1.jpg`
 - `screenshots/hello_card.png`、`canvas_shapes.png`、`variables.png`
 - `screenshots/fusion_lab_hero.png`、`batch_contact_sheet.png`
 

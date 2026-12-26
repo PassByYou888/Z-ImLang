@@ -1,0 +1,19 @@
+图形原语
+========
+
+rect / box X Y W H [fill=] [grad="c1,c2"] [angle=] [opacity=] [stroke=] [strokew=] [shadow=] [shadowcolor=] [shadowdx=] [shadowdy=] [rotate=]
+roundrect / rrect / panel X Y W H [r=圆角] ...（参数同 rect，支持圆角与渐变）
+ellipse CX CY RX RY [fill=] [grad=] [stroke=] [opacity=] [shadow=]
+circle CX CY R [fill=] [grad=] [stroke=] [opacity=] [shadow=]
+line X1 Y1 X2 Y2 [color=] [lw=2] [opacity=] [round=true]
+polyline / polygon pts="x,y x,y ..." [fill=] [grad=] [stroke=] [lw=] [opacity=]
+star CX CY R1 [r2=] [n=5] [rot=0] [color=] [opacity=]
+
+要点：
+- grad 含逗号时整体加引号：grad="#0ea5e9,#7c3aed"；也可以先用 let 变量再写 grad="${c1},${c2}"。
+- shadow 是阴影模糊半径，shadowcolor 支持 alpha。
+- 图形默认按调用顺序叠加，后画的在上层。
+- 例：
+  canvas 600x300 bg=transparent
+  roundrect 30 30 540 240 r=36 grad="#0ea5e9,#7c3aed" angle=135 shadow=20 shadowcolor=#000000aa
+  star 300 150 80 36 5 rot=-90 color=#fde047

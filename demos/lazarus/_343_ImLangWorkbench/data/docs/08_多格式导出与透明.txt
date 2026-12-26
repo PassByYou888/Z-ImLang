@@ -1,0 +1,42 @@
+多格式导出与 Alpha 透明
+=======================
+
+一、画布脚本导出
+out "preview.png"              设置默认输出文件
+save ["file.png"]              把当前画布保存为默认文件或指定文件
+save "card.webp"               扩展名决定格式（png/jpg/bmp/webp/gif/tga）
+export "art.webp" [format=webp] [quality=92] [matte=#ffffff]
+exportall "base" [quality=92] [matte=#ffffff]
+
+export 关键字：
+- format：png、png24、webp、webplossy、jpg、bmp、bmp24、gif、tga
+- quality：1-100，用于 jpg 与 webplossy
+- matte：无透明格式的合成底色，默认 #ffffff
+
+exportall 一次写出 9 个文件：
+  base.png（RGBA）  base.24.png（RGB）  base.webp（无损透明）
+  base.lossy.webp（有损透明）  base.jpg  base.bmp（32位透明）
+  base.24.bmp（RGB）  base.gif（1位透明）  base.tga（32位透明）
+
+二、格式与透明能力
+  PNG       32 位 RGBA，保留完整 alpha        推荐：通用透明图
+  PNG24     24 位 RGB，无 alpha，按 matte 合成
+  WebP      无损，保留完整 alpha              推荐：网页/游戏小体积透明图
+  WebP有损  有损，保留 alpha，quality 可调
+  JPG       无 alpha，按 matte 合成
+  BMP       32 位，保留 alpha（文件较大）
+  BMP24     24 位，无 alpha
+  GIF       252 色立方调色板 + 1 位透明（alpha<128 视为透明）
+  TGA       32 位 BGRA，保留完整 alpha，适合游戏引擎素材
+
+三、透明素材示例
+canvas 512x512 bg=transparent
+roundrect 96 150 320 150 r=48 grad="#22d3ee,#6366f1" angle=135 shadow=20 shadowcolor=#000000aa
+text "START" 256 218 size=64 color=#ffffff align=center shadow=true
+export "button.png" format=png
+export "button.webp" format=webp
+export "button.tga" format=tga
+
+四、工作台导出
+- 顶部选择导出格式、质量与底色，点「导出...」保存单个文件。
+- 点「导出全格式」一次生成 9 种格式。

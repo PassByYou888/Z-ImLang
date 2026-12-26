@@ -1,0 +1,7 @@
+# 透明画布 + 渐变圆角按钮 + 高光层：可直接保存为 PNG/WebP 作为游戏 UI 素材
+canvas 512x512 bg=transparent
+roundrect 96 150 320 150 r=48 grad="#22d3ee,#6366f1" angle=135 shadow=22 shadowcolor=#000000aa
+roundrect 108 162 296 126 r=38 grad="#ffffff33,#ffffff08" angle=135
+text "START" 256 218 size=64 color=#ffffff align=center shadow=true
+text "ALPHA READY" 256 356 size=24 color=#e2e8f0 align=center
+out "game_button.png"

@@ -1,0 +1,11 @@
+let brand = "Z.ImLang"
+let version = "1.1"
+let title = "$brand $version"
+let c1 = "#38bdf8"
+let c2 = "#8b5cf6"
+canvas 960x540 bg=#0f172a
+roundrect 48 48 864 444 r=36 grad="${c1},${c2}" angle=135 opacity=0.90
+text "$title" 96 150 size=84 color=#ffffff shadow=true
+text "变量、插值与渐变" 100 280 size=36 color=#e2e8f0
+pill "LET & INTERPOLATION" 100 380 size=22 fill=#ffffff22 textcolor=#ffffff
+out "variables_poster.png"

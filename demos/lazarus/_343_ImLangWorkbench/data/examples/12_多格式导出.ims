@@ -1,0 +1,6 @@
+# 一张透明画布同时导出 9 种格式：exportall 输出基础名，export 单文件可指定格式
+canvas 640x360 bg=transparent
+roundrect 32 32 576 296 r=44 grad="#8b5cf6,#06b6d4" angle=135
+text "Z.ImLang 1.1" 320 165 size=58 color=#ffffff align=center shadow=true
+text "PNG / WebP / JPG / BMP / GIF / TGA" 320 248 size=24 color=#e2e8f0 align=center
+exportall "export_demo"
