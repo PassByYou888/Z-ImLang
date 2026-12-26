@@ -48,7 +48,7 @@
 
 - `Z.Cipher.imp_TSerpent.inc` 与内置位图字体资源等残余边界见 `THIRD_PARTY_NOTICES.md` §2。
 - CVTool 中 OpenCV 派生单元需在分发时保留 Apache-2.0 NOTICE、修改声明与许可全文；不得声称为完全独立重写。
-- 仅在 Windows x64 验证；Linux/macOS 需要自行调整接口单元，未验证。
+- 平台验证范围：Windows x64 验证全部 6 个演示（含 LCL GUI）；Linux x86_64 验证 3 个控制台演示与 Z.ImLang 基础库。macOS 与 Delphi 未验证，其他平台的接口单元可能需要自行调整。
 
 ## 8. 维护规则
 

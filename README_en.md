@@ -82,12 +82,25 @@ Screenshots are in [`demos/screenshots/`](demos/screenshots/).
 
 ## Build
 
-Requirements: Lazarus 4.8 / FPC 3.2.2 (Windows x64 verified, see [`PLATFORM_COMPATIBILITY.md`](PLATFORM_COMPATIBILITY.md)).
+Requirements: Lazarus 4.8 / FPC 3.2.2 (Windows x64: all 6 demos verified; Linux x86_64 with FPC 3.2.2: the 3 console demos and the core library verified; see [`PLATFORM_COMPATIBILITY.md`](PLATFORM_COMPATIBILITY.md)).
+
+Windows:
 
 ```powershell
 lazbuild demos\lazarus\_337_ImLangCLI\_337_ImLangCLI.lpi
 lazbuild demos\lazarus\_341_ImLangBatch\_341_ImLangBatch.lpi
 ```
+
+Linux (console demos only need FPC, no Lazarus IDE):
+
+```bash
+R=$PWD
+fpc -MObjFPC -Scghi -O2 -Fu$R/src -Fu$R/dep -Fi$R/src -Fi$R/dep \
+  -FU/tmp/imlang_out -o/tmp/imlang_cli \
+  demos/lazarus/_337_ImLangCLI/_337_ImLangCLI.lpr
+```
+
+On Unix the console programs pull in `cthreads` via `{$IFDEF UNIX}cthreads,{$ENDIF}` (required by FPC; otherwise you get runtime error 232). Pass absolute paths to `-Fu/-Fi` and clear the `-FU` output directory when switching platforms. The three LCL GUI demos (`_338`/`_339`/`_340`) remain Windows-only.
 
 Every `.lpi` uses relative unit search paths (`..\..\..\src`, `..\..\..\dep`, `..\Common`), so the repository stays relocatable. Binaries go to `demos/lazarus/Binary/` and intermediates to `demos/lazarus/Temp/`, both ignored by git.
 

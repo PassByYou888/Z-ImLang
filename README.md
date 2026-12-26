@@ -95,12 +95,25 @@ fuse images="src_a.png,src_b.png,src_c.png" out="fusion_hero.png" w=1200 h=630 l
 
 ## 构建
 
-环境：Lazarus 4.8 / FPC 3.2.2（Windows x64 已验证，详见 [`PLATFORM_COMPATIBILITY.md`](PLATFORM_COMPATIBILITY.md)）。
+环境：Lazarus 4.8 / FPC 3.2.2（Windows x64 六个演示已验证；Linux x86_64 FPC 3.2.2 已验证 3 个控制台演示与基础库；详见 [`PLATFORM_COMPATIBILITY.md`](PLATFORM_COMPATIBILITY.md)）。
+
+Windows：
 
 ```powershell
 lazbuild demos\lazarus\_337_ImLangCLI\_337_ImLangCLI.lpi
 lazbuild demos\lazarus\_341_ImLangBatch\_341_ImLangBatch.lpi
 ```
+
+Linux（命令行只依赖 FPC，不需要 Lazarus IDE）：
+
+```bash
+R=$PWD
+fpc -MObjFPC -Scghi -O2 -Fu$R/src -Fu$R/dep -Fi$R/src -Fi$R/dep \
+  -FU/tmp/imlang_out -o/tmp/imlang_cli \
+  demos/lazarus/_337_ImLangCLI/_337_ImLangCLI.lpr
+```
+
+Unix 下控制台演示已按 `{$IFDEF UNIX}cthreads,{$ENDIF}` 引入线程单元；`-Fu/-Fi` 需传绝对路径，换平台时请清空 `-FU` 输出目录。`_338`/`_339`/`_340` 三个 LCL 图形界面仍仅支持 Windows。
 
 每个 `.lpi` 的单元搜索路径已写为相对路径（`..\..\..\src`、`..\..\..\dep`、`..\Common`），仓库可整体搬迁后直接编译。可执行文件输出到 `demos/lazarus/Binary/`，中间文件在 `demos/lazarus/Temp/`，两者已被 `.gitignore` 忽略。
 

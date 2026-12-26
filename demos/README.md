@@ -82,4 +82,4 @@ _337_ImLangCLI.exe --list-palettes
 
 ## 平台说明
 
-六个演示均已在 Windows x64、Lazarus 4.8 / FPC 3.2.2 上编译并运行验证；其他平台尚未验证，详见根目录 [`PLATFORM_COMPATIBILITY.md`](../PLATFORM_COMPATIBILITY.md)。
+六个演示均已在 Windows x64、Lazarus 4.8 / FPC 3.2.2 上编译并运行验证；Linux x86_64（Ubuntu 22.04，FPC 3.2.2）已验证 `_337_ImLangCLI`、`_341_ImLangBatch`、`_342_ImLangAPI` 三个控制台演示的编译与运行出图，三个 LCL 图形界面演示仅支持 Windows。详见根目录 [`PLATFORM_COMPATIBILITY.md`](../PLATFORM_COMPATIBILITY.md)。
