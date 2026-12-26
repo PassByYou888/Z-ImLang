@@ -154,6 +154,11 @@ begin
   if UIContains(RTopHelp, P.X, P.Y) then begin OpenHelp; Exit; end;
   if UIContains(RTopOpen, P.X, P.Y) then begin DoOpenFile; Exit; end;
   if UIContains(RTopSave, P.X, P.Y) then begin DoSaveFile(P.Shift); Exit; end;
+  if UIContains(RStatusMcp, P.X, P.Y) then
+  begin
+    if Assigned(McpToggle) then McpToggle(Self);
+    Exit;
+  end;
   if UIContains(RTopPanel, P.X, P.Y) then
   begin
     FPanelOpen := not FPanelOpen;

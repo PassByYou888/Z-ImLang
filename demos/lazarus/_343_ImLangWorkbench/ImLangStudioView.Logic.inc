@@ -80,6 +80,20 @@ begin
   inherited Destroy;
 end;
 
+procedure TImLangStudioView.SetMcpStatus(Active: Boolean; const Url, Err: string);
+begin
+  FMcpActive := Active;
+  FMcpUrl := Url;
+  FMcpError := Err;
+  if Scene <> nil then
+      Repaint;
+end;
+
+procedure TImLangStudioView.ShowToast(const T, M: string; Kind: Byte);
+begin
+  AddToast(T, M, Kind);
+end;
+
 function TImLangStudioView.FindDataDir: string;
 var
   ExeDir, Cur: string;
@@ -1491,6 +1505,7 @@ begin
 
   RTop := UIRectWH(0, 0, W, ST_TOP_H);
   RStatus := UIRectWH(0, H - ST_STATUS_H, W, ST_STATUS_H);
+  RStatusMcp := UIRectWH(296, RY0(RStatus) + 3, 160, ST_STATUS_H - 6);
   RRail := UIRectWH(0, WorkY, ST_RAIL_W, WorkH);
   RRailHelp := UIRectWH(8, H - ST_STATUS_H - 48, 40, 40);
 

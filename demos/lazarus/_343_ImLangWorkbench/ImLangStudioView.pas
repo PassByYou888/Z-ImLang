@@ -124,11 +124,16 @@ type
     FToastKind: Byte;
     FToastUntil: QWord;
 
+    { ---- built-in MCP HTTP status pill ---- }
+    FMcpActive: Boolean;
+    FMcpUrl, FMcpError: string;
+
     { ---- layout ---- }
     RW, RH: TDEFloat;
     RTop, RRail, RLib, RPanelBody, REditor, RPreview, RInspector, RStatus: TUIRect;
     RTopRender, RTopLive, RTopExport, RTopExportAll, RTopHelp, RTopOpen,
       RTopSave, RTopPanel, RRailHelp: TUIRect;
+    RStatusMcp: TUIRect;
     RSearchBox, RSearchClear: TUIRect;
     REditorTabBar, RDiagBar: TUIRect;
     RPrevToolbar, RPrevCorner, RPrevRulerH, RPrevRulerV, RCanvas: TUIRect;
@@ -221,8 +226,12 @@ type
     procedure DoTextInput(const S: SystemString; var Handled: Boolean); override;
     procedure DoTick(const Dt: Double); override;
   public
+    { assigned by the host form: click on the status-bar MCP pill toggles the server }
+    McpToggle: TNotifyEvent;
     constructor Create; override;
     destructor Destroy; override;
+    procedure SetMcpStatus(Active: Boolean; const Url, Err: string);
+    procedure ShowToast(const T, M: string; Kind: Byte);
     procedure ApplyUiState(const S: string);
     procedure RenderNow(Notify: Boolean);
     procedure ToggleLive;

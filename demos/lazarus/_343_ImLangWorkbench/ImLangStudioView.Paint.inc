@@ -1338,7 +1338,38 @@ begin
       S := '代码已修改 · 等待实时预览…'
   else
       S := FLastMsg;
-  TxtLeft(D, 30, RY0(RStatus), 520, ST_STATUS_H, ClipText(D, S, 10.5, 520), 10.5, CText2);
+  TxtLeft(D, 30, RY0(RStatus), 258, ST_STATUS_H, ClipText(D, S, 10.5, 258), 10.5, CText2);
+
+  { Built-in MCP server pill: click to start/stop; hover highlights. }
+  if FMcpActive then
+  begin
+    FillRoundRect(D, RX0(RStatusMcp), RY0(RStatusMcp), RWid(RStatusMcp), RHei(RStatusMcp),
+      11, DEColor(0.09, 0.36, 0.20, 0.72));
+    DrawRoundBorder(D, RX0(RStatusMcp) + 0.5, RY0(RStatusMcp) + 0.5,
+      RWid(RStatusMcp) - 1, RHei(RStatusMcp) - 1, 11, DEColor(0.24, 0.80, 0.50, 0.55), 1.0);
+    D.FillEllipse(RectV2(RX0(RStatusMcp) + 10, RY0(RStatusMcp) + 7,
+      RX0(RStatusMcp) + 18, RY0(RStatusMcp) + 15), CGood);
+    TxtLeft(D, RX0(RStatusMcp) + 24, RY0(RStatusMcp), RWid(RStatusMcp) - 30,
+      RHei(RStatusMcp), 'MCP · 已开启', 10, DEColor(0.72, 0.97, 0.83, 1.0));
+  end
+  else
+  begin
+    if UIContains(RStatusMcp, FMouseX, FMouseY) and (not ActiveModal) then
+        FillRoundRect(D, RX0(RStatusMcp), RY0(RStatusMcp), RWid(RStatusMcp), RHei(RStatusMcp),
+          11, CHover)
+    else
+        FillRoundRect(D, RX0(RStatusMcp), RY0(RStatusMcp), RWid(RStatusMcp), RHei(RStatusMcp),
+          11, CPanel3);
+    D.FillEllipse(RectV2(RX0(RStatusMcp) + 10, RY0(RStatusMcp) + 7,
+      RX0(RStatusMcp) + 18, RY0(RStatusMcp) + 15),
+      DEColor(0.55, 0.60, 0.68, 0.9));
+    if FMcpError <> '' then
+        TxtLeft(D, RX0(RStatusMcp) + 24, RY0(RStatusMcp), RWid(RStatusMcp) - 30,
+          RHei(RStatusMcp), ClipText(D, 'MCP · 离线', 10, RWid(RStatusMcp) - 30), 10, CText2)
+    else
+        TxtLeft(D, RX0(RStatusMcp) + 24, RY0(RStatusMcp), RWid(RStatusMcp) - 30,
+          RHei(RStatusMcp), 'MCP · 已关闭', 10, CText2);
+  end;
 
   if (FPreviewRaster <> nil) and (not ActiveModal) and UIContains(RCanvas, FMouseX, FMouseY) then
   begin
@@ -1348,7 +1379,7 @@ begin
   end
   else
       Coord := 'X —  Y —';
-  TxtCenter(D, RW / 2 - 180, RY0(RStatus), 360, ST_STATUS_H, Coord, 10, CText3);
+  TxtCenter(D, RW / 2 - 150, RY0(RStatus), 300, ST_STATUS_H, Coord, 10, CText3);
 
   Mid := 'F1 指南 · Ctrl+Enter 渲染';
   RightTxt := Format('%d%%  ·  Z.ImLang v%s', [Round(FZoom * 100), ZImLangVersion]);
