@@ -1,4 +1,4 @@
-# Z.ImLang 语言参考（v1.0.0）
+# Z.ImLang 语言参考（v1.1.0）
 
 Z.ImLang 是一种面向程序制图的文本语言：一行一条语句，直接用简单字符串描述画布、图形、图片、卡片、卡包与多图融合。本页是语言手册；也可以运行 `_337_ImLangCLI.exe --ref` 或 `--cheatsheet` 查看内置版本。
 
@@ -27,8 +27,11 @@ text "$title" 80 90 size=64 color=#ffffff
 
 ## 3. 文档与输出
 
-- `canvas WxH [bg=color] [grad=c1,c2] [angle=deg] [vignette=f] [noise=n] [grid=g]`：创建或重置画布；画布尺寸也可写 `w=` `h=`。
-- `out FILE`：设置默认输出文件；`save [FILE]`：把当前画布写成 PNG。
+- `canvas WxH [bg=color] [grad=c1,c2] [angle=deg] [vignette=f] [noise=n] [grid=g]`：创建或重置画布；画布尺寸也可写 `w=` `h=`。`bg=transparent`（别名 `none` / `alpha` / `clear`）得到透明背景。
+- `out FILE`：设置默认输出文件；`save [FILE] [format=] [quality=] [matte=]`：把当前画布写文件，扩展名或 `format=` 决定格式。
+- `export FILE [format=png|png24|webp|webplossy|jpg|bmp|bmp24|gif|tga] [quality=92] [matte=#ffffff]`：导出单个文件；`format` 可省略，按扩展名推断。
+- `exportall BASE [quality=92] [matte=#ffffff]`：一次写出 9 种格式（`BASE.png`、`BASE.24.png`、`BASE.webp`、`BASE.lossy.webp`、`BASE.jpg`、`BASE.bmp`、`BASE.24.bmp`、`BASE.gif`、`BASE.tga`）。
+- 透明能力：PNG、WebP（无损/有损）、BMP 32 位、GIF（alpha<128 视为透明）、TGA 32 位保留 alpha；JPG、PNG24、BMP24 无 alpha，按 `matte` 底色合成（默认白色）。
 - `theme NAME`：设置 `card` / `item` / `fuse` 的默认调色板。
 - `echo TEXT`：打印文本（`-q` 静默模式下不输出）。
 - `include FILE`：内联另一个脚本片段，最多嵌套 8 层。
@@ -77,7 +80,8 @@ card style=hero title="..." subtitle="..." body="..." tag="..." author="..."
      avatar="me.png" theme=ocean w=1200 h=630 out="hero.png" [bg=] [accent=] [accent2=]
 ```
 
-- `card`（别名 `poster`）根据 `style` 选择版式，把字段填入模板并输出 PNG；默认输出 `card_<style>.png`。
+- `bg=transparent` 生成透明背景卡片（调色板驱动的版式保留透明背景与前景）；输出扩展名决定格式，例如 `out="card.webp"`。
+- `card`（别名 `poster`）根据 `style` 选择版式，把字段填入模板并输出；默认输出 `card_<style>.png`。
 - `body` 中以 `- ` 或圆点开头的行会绘制成项目符号列表。
 - 29 套样式：`hero`、`blog`、`minimal`、`quote`、`stat`、`magazine`、`product`、`event`、`social`、`profile`、`terminal`、`code`、`newsletter`、`changelog`、`checklist`、`podcast`、`promo`、`pricing`、`steps`、`note`、`tweet`、`art`、`split`、`emblem`、`video`、`launch`、`glass`、`banner`、`end`。
 - 15 套调色板：`dark`、`ocean`、`sunset`、`forest`、`candy`、`mono`、`gold`、`cyber`、`pastel`、`crimson`、`mint`、`ink`、`sand`、`lavender`、`plum`。
