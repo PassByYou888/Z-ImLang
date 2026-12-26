@@ -16,7 +16,7 @@ unit ImLangStudioView;
 interface
 
 uses
-  SysUtils, Classes, Math, Forms, Dialogs,
+  SysUtils, Classes, Math, Forms, Dialogs, Process,
   Z.Core, Z.Geometry2D, Z.MemoryRaster, Z.DrawEngine,
   Z.DrawEngine.UI.Types, Z.DrawEngine.UI.Theme, Z.DrawEngine.UI.Core,
   Z.DrawEngine.UI.Text,
@@ -26,9 +26,10 @@ uses
   ImLangWorkbenchData;
 
 type
-  TStudioPanel = (spExamples, spStyles, spAbout);
-  TStudioModal = (smNone, smColor, smLearn, smHelp, smDiags);
-  TStudioDrag = (drNone, drSelect, drPan, drQuality, drSV, drHue, drAlpha);
+  TStudioPanel = (spExamples, spStyles, spEffects, spAbout);
+  TStudioModal = (smNone, smColor, smLearn, smHelp, smDiags, smFont, smStyleForm);
+  TStudioDrag = (drNone, drSelect, drPan, drQuality, drSV, drHue, drAlpha,
+    drSplitEditor, drSplitLibrary, drSplitInspector, drSplitStack);
 
   TStudioSnap = record
     Code: string;
@@ -96,6 +97,34 @@ type
     FThumbs: array of TMRaster;
     FThumbsTried: Boolean;
     FStyleRects, FPalRects: array of TUIRect;
+    FStyleVisible: array of Integer;
+    FStyleCatFilter: string;
+    FStyleCatRects: array[0..3] of TUIRect;
+    FStyleCatLabels: array[0..3] of string;
+
+    { ---- style form modal ---- }
+    FStyleFormIdx, FStyleFocusField: Integer;
+    FStyleFieldNames, FStyleFieldVals: TImStringArray;
+    FSFFieldRects: array of TUIRect;
+    RStyleModal, RStyleClose, RStyleInsert, RStyleReset: TUIRect;
+
+    { ---- font manager modal ---- }
+    FFontNames: TStringList;
+    FFontSel, FFontScroll: Integer;
+    FFontCharset: string;
+    FFontStatus, FFontResultPath: string;
+    FFontBusy, FFontOk: Boolean;
+    RFontModal, RFontClose, RFontList, RFontBuild, RFontLatin, RFontCjk, RFontAscii: TUIRect;
+
+    { ---- effects panel ---- }
+    FEffectRects: array of TUIRect;
+
+    { ---- flexible layout / pop-out preview ---- }
+    FLayoutMode: Integer;
+    FLibW, FInspW, FEditorRatio, FStackRatio: TDEFloat;
+    FPrevX, FPrevY: TDEFloat;
+    FLivePreviewFile: string;
+    FPopoutLaunched: Boolean;
 
     { ---- learning centre ---- }
     FModal: TStudioModal;
@@ -132,7 +161,7 @@ type
     RW, RH: TDEFloat;
     RTop, RRail, RLib, RPanelBody, REditor, RPreview, RInspector, RStatus: TUIRect;
     RTopRender, RTopLive, RTopExport, RTopExportAll, RTopHelp, RTopOpen,
-      RTopSave, RTopPanel, RRailHelp: TUIRect;
+      RTopSave, RTopPanel, RRailHelp, RTopLayout, RTopPopout, RTopFont: TUIRect;
     RStatusMcp: TUIRect;
     RSearchBox, RSearchClear: TUIRect;
     REditorTabBar, RDiagBar: TUIRect;
@@ -215,6 +244,9 @@ type
     procedure PaintLearnModal(D: TDrawEngine);
     procedure PaintHelpModal(D: TDrawEngine);
     procedure PaintDiagsModal(D: TDrawEngine);
+    procedure PaintFontModal(D: TDrawEngine);
+    procedure PaintStyleFormModal(D: TDrawEngine);
+    procedure PaintEffectsPanel(D: TDrawEngine);
 
   protected
     procedure DoPaint(D: TDrawEngine); override;
@@ -253,6 +285,16 @@ type
     procedure FitPreview;
     procedure ZoomStep(Dir: Integer);
     procedure ZoomTo(Z: Double);
+    procedure RefreshStyleFilter;
+    procedure OpenStyleForm(Idx: Integer);
+    procedure InsertStyleForm;
+    procedure OpenFontModal;
+    procedure BuildSelectedFont;
+    procedure PopOutPreview;
+    procedure CycleLayout;
+    procedure SetLayoutMode(M: Integer);
+    procedure AppendScriptSnippet(const Src, Msg: string);
+    procedure CopyLivePreview(const P: string);
   end;
 
 implementation

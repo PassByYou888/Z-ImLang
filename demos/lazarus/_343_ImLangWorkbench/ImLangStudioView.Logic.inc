@@ -38,6 +38,29 @@ begin
   FStyleIndex := -1;
   FPaletteIndex := 1;
   FPaletteNames := ImSplit(ImPaletteNames, ',');
+  FStyleCatFilter := 'all';
+  FStyleCatLabels[0] := '全部';
+  FStyleCatLabels[1] := '文字';
+  FStyleCatLabels[2] := '图文';
+  FStyleCatLabels[3] := '叠图';
+  FStyleFormIdx := -1;
+  FStyleFocusField := -1;
+  FFontNames := TStringList.Create;
+  FFontSel := 0;
+  FFontScroll := 0;
+  FFontCharset := 'cjk';
+  FFontStatus := '选择系统字体后点击「提取为 .zFont 并应用」';
+  FFontBusy := False;
+  FFontOk := False;
+  FLayoutMode := 0;
+  FLibW := ST_LIB_W;
+  FInspW := 308;
+  FEditorRatio := 0.42;
+  FStackRatio := 0.46;
+  FLivePreviewFile := IncludeTrailingPathDelimiter(GetTempDir(False)) +
+    'imlang_studio_live' + PathDelim + 'preview.png';
+  ForceDirectories(ExtractFileDir(FLivePreviewFile));
+  FPopoutLaunched := False;
 
   FFormatIndex := 0;
   FQuality := 92;
@@ -74,6 +97,7 @@ begin
     if FThumbs[I] <> nil then
       FreeAndNil(FThumbs[I]);
   FreeAndNil(FPreviewRaster);
+  FreeAndNil(FFontNames);
   FreeAndNil(FCodeLines);
   FreeAndNil(FDiagLines);
   FreeAndNil(FCodeRenderer);
@@ -147,6 +171,29 @@ begin
           FreeAndNil(Ras);
         end;
       end
+    end;
+  RefreshStyleFilter;
+end;
+
+procedure TImLangStudioView.RefreshStyleFilter;
+var
+  I, N: Integer;
+  S: string;
+begin
+  SetLength(FStyleVisible, 0);
+  N := 0;
+  for I := 0 to ImCardStyleCount - 1 do
+    begin
+      S := ImCardStyleCategory(I);
+      if (FStyleCatFilter = '') or (FStyleCatFilter = 'all') or
+         ((FStyleCatFilter = 'text') and (S = 'text')) or
+         ((FStyleCatFilter = 'photo') and (S = 'photo')) or
+         ((FStyleCatFilter = 'layer') and (S = 'layer')) then
+        begin
+          SetLength(FStyleVisible, N + 1);
+          FStyleVisible[N] := I;
+          Inc(N);
+        end;
     end;
 end;
 
@@ -576,6 +623,7 @@ begin
     begin
       FLastOutName := ExtractFileName(P);
       LoadPreviewFile(P);
+      CopyLivePreview(P);
       FPreviewHasAlpha := DetectAlpha;
       if R.Ok and (not FDiagHasError) then
           FLastMsg := Format('渲染成功 · %d ms', [FLastRenderMs])
@@ -1141,6 +1189,31 @@ begin
     OpenHelp
   else if T = 'diags' then
     OpenDiags
+  else if T = 'effects' then
+  begin
+    FPanel := spEffects;
+    FPanelOpen := True;
+  end
+  else if T = 'layout1' then SetLayoutMode(1)
+  else if T = 'layout2' then SetLayoutMode(2)
+  else if T = 'layout3' then SetLayoutMode(3)
+  else if T = 'layout0' then SetLayoutMode(0)
+  else if T = 'styleform' then
+  begin
+    FPanel := spStyles;
+    FPanelOpen := True;
+    SyncThumbs;
+    OpenStyleForm(Max(0, FStyleIndex));
+  end
+  else if T = 'font' then OpenFontModal
+  else if T = 'cattext' then
+  begin
+    FPanel := spStyles;
+    FPanelOpen := True;
+    FStyleCatFilter := 'text';
+    RefreshStyleFilter;
+    SyncThumbs;
+  end
   else if T = 'nogrid' then
   begin
     FShowGrid := False;
@@ -1509,26 +1582,47 @@ begin
   RRail := UIRectWH(0, WorkY, ST_RAIL_W, WorkH);
   RRailHelp := UIRectWH(8, H - ST_STATUS_H - 48, 40, 40);
 
-  if FPanelOpen then LibW := ST_LIB_W else LibW := 0;
+  if FLayoutMode = 3 then
+    begin
+      LibW := 0;
+      InsW := 0;
+    end
+  else
+    begin
+      if FPanelOpen then LibW := ST_LIB_W else LibW := 0;
+      if FLayoutMode = 1 then InsW := 268
+      else InsW := EnsureRange(FInspW, 260, 360);
+    end;
+
   RLib := UIRectWH(ST_RAIL_W, WorkY, LibW, WorkH);
   RPanelBody := UIRectWH(ST_RAIL_W, WorkY + 56, LibW, Max(0, WorkH - 56));
 
-  InsW := 308;
-  if W < 1420 then InsW := 284;
-  if W < 1200 then InsW := 268;
   RInspector := UIRectWH(W - InsW, WorkY, InsW, WorkH);
 
   CenterX := ST_RAIL_W + LibW;
   CenterW := RX0(RInspector) - CenterX;
-  if CenterW < 240 then CenterW := 240;
-  if W < 1360 then
-      EditorW := Round(CenterW * 0.45)
+  if CenterW < 260 then CenterW := 260;
+  if FLayoutMode = 2 then
+    begin
+      EditorW := EnsureRange(WorkH * FStackRatio, 180, Max(200, WorkH - 220));
+      REditor := UIRectWH(CenterX, WorkY, CenterW, EditorW);
+      RPreview := UIRectWH(CenterX, WorkY + EditorW, CenterW, WorkH - EditorW);
+    end
   else
-      EditorW := Round(CenterW * 0.42);
-  EditorW := EnsureRange(EditorW, 360, CenterW - 340);
-  if EditorW < 320 then EditorW := CenterW * 0.5;
-  REditor := UIRectWH(CenterX, WorkY, EditorW, WorkH);
-  RPreview := UIRectWH(CenterX + EditorW, WorkY, CenterW - EditorW, WorkH);
+    begin
+      if FLayoutMode = 1 then
+          FEditorRatio := EnsureRange(FEditorRatio, 0.22, 0.38)
+      else if FLayoutMode = 3 then
+          FEditorRatio := EnsureRange(FEditorRatio, 0.24, 0.55)
+      else
+          FEditorRatio := EnsureRange(FEditorRatio, 0.28, 0.62);
+      EditorW := Round(CenterW * FEditorRatio);
+      EditorW := EnsureRange(EditorW, 300, CenterW - 300);
+      if EditorW < 300 then
+          EditorW := Max(220, CenterW * 0.4);
+      REditor := UIRectWH(CenterX, WorkY, EditorW, WorkH);
+      RPreview := UIRectWH(CenterX + EditorW, WorkY, CenterW - EditorW, WorkH);
+    end;
 
   { top bar buttons, laid out from the right }
   X := W - 16;
@@ -1539,11 +1633,14 @@ begin
   RTopHelp := UIRectWH(X - 66, 11, 66, 34); X := X - 66 - 16;
   RTopSave := UIRectWH(X - 66, 11, 66, 34); X := X - 66 - 8;
   RTopOpen := UIRectWH(X - 66, 11, 66, 34); X := X - 66 - 8;
+  RTopFont := UIRectWH(X - 56, 11, 56, 34); X := X - 56 - 8;
+  RTopPopout := UIRectWH(X - 78, 11, 78, 34); X := X - 78 - 8;
+  RTopLayout := UIRectWH(X - 88, 11, 88, 34); X := X - 88 - 12;
   RTopPanel := UIRectWH(226, 12, 32, 32);
 
   { search box and clear button inside library panel }
-  RSearchBox := UIRectWH(ST_RAIL_W + 12, WorkY + 56, ST_LIB_W - 24, 34);
-  RSearchClear := UIRectWH(ST_RAIL_W + ST_LIB_W - 38, WorkY + 62, 22, 22);
+  RSearchBox := UIRectWH(ST_RAIL_W + 12, WorkY + 56, Max(40, LibW - 24), 34);
+  RSearchClear := UIRectWH(ST_RAIL_W + LibW - 38, WorkY + 62, 22, 22);
 
   { editor }
   REditorTabBar := UIRectWH(RX0(REditor), WorkY, RWid(REditor), 36);
@@ -1554,22 +1651,24 @@ begin
   FEditorTextW := RWid(REditor) - 58 - 16;
   if FEditorTextW < 120 then FEditorTextW := 120;
 
-  { preview }
-  RPrevToolbar := UIRectWH(RX0(RPreview), WorkY, RWid(RPreview), 42);
-  RPrevCorner := UIRectWH(RX0(RPreview), WorkY + 42, 26, 26);
-  RPrevRulerH := UIRectWH(RX0(RPreview) + 26, WorkY + 42, RWid(RPreview) - 26, 26);
-  RPrevRulerV := UIRectWH(RX0(RPreview), WorkY + 42 + 26, 26, WorkH - 42 - 26);
-  RCanvas := UIRectWH(RX0(RPreview) + 26, WorkY + 42 + 26,
-    RWid(RPreview) - 26, WorkH - 42 - 26);
+  { preview (follows RPreview so stacked / focus layouts work too) }
+  FPrevX := RX0(RPreview);
+  FPrevY := RY0(RPreview);
+  RPrevToolbar := UIRectWH(FPrevX, FPrevY, RWid(RPreview), 42);
+  RPrevCorner := UIRectWH(FPrevX, FPrevY + 42, 26, 26);
+  RPrevRulerH := UIRectWH(FPrevX + 26, FPrevY + 42, RWid(RPreview) - 26, 26);
+  RPrevRulerV := UIRectWH(FPrevX, FPrevY + 42 + 26, 26, RHei(RPreview) - 42 - 26);
+  RCanvas := UIRectWH(FPrevX + 26, FPrevY + 42 + 26,
+    RWid(RPreview) - 26, RHei(RPreview) - 42 - 26);
 
   X := RX1(RPrevToolbar) - 10;
-  RPrevBtnChecker := UIRectWH(X - 48, WorkY + 8, 48, 26); X := X - 48 - 6;
-  RPrevBtnGrid := UIRectWH(X - 44, WorkY + 8, 44, 26); X := X - 44 - 6;
-  RPrevBtnRulers := UIRectWH(X - 44, WorkY + 8, 44, 26); X := X - 44 - 12;
-  RPrevBtnFit := UIRectWH(X - 46, WorkY + 8, 46, 26); X := X - 46 - 6;
-  RPrevBtnPlus := UIRectWH(X - 28, WorkY + 8, 28, 26); X := X - 28 - 2;
-  RPrevBtn100 := UIRectWH(X - 50, WorkY + 8, 50, 26); X := X - 50 - 2;
-  RPrevBtnMinus := UIRectWH(X - 28, WorkY + 8, 28, 26);
+  RPrevBtnChecker := UIRectWH(X - 48, FPrevY + 8, 48, 26); X := X - 48 - 6;
+  RPrevBtnGrid := UIRectWH(X - 44, FPrevY + 8, 44, 26); X := X - 44 - 6;
+  RPrevBtnRulers := UIRectWH(X - 44, FPrevY + 8, 44, 26); X := X - 44 - 12;
+  RPrevBtnFit := UIRectWH(X - 46, FPrevY + 8, 46, 26); X := X - 46 - 6;
+  RPrevBtnPlus := UIRectWH(X - 28, FPrevY + 8, 28, 26); X := X - 28 - 2;
+  RPrevBtn100 := UIRectWH(X - 50, FPrevY + 8, 50, 26); X := X - 50 - 2;
+  RPrevBtnMinus := UIRectWH(X - 28, FPrevY + 8, 28, 26);
 
   { inspector content (supports vertical scroll) }
   X := RX0(RInspector) + 16;
@@ -1648,6 +1747,388 @@ begin
   { diagnostics modal }
   RDiagsModal := UIRectWH((W - 680) / 2, (H - 440) / 2, 680, 440);
   RDiagsClose := UIRectWH(RX1(RDiagsModal) - 44, RY0(RDiagsModal) + 12, 30, 30);
+
+  { style category chips inside library panel }
+  CW := (RWid(RLib) - 24 - 18) / 4;
+  for I := 0 to 3 do
+    FStyleCatRects[I] := UIRectWH(RX0(RLib) + 12 + I * (CW + 6), ST_TOP_H + 194, CW, 24);
+
+  { style form modal }
+  ModalW := 640;
+  ModalH := EnsureRange(160 + Length(FStyleFieldNames) * 40, 360, Max(380, H - 80));
+  RStyleModal := UIRectWH((W - ModalW) / 2, (H - ModalH) / 2, ModalW, ModalH);
+  RStyleClose := UIRectWH(RX1(RStyleModal) - 44, RY0(RStyleModal) + 12, 30, 30);
+  RStyleInsert := UIRectWH(RX1(RStyleModal) - 24 - 152, RY1(RStyleModal) - 24 - 36, 152, 36);
+  RStyleReset := UIRectWH(RX0(RStyleInsert) - 10 - 96, RY1(RStyleModal) - 24 - 36, 96, 36);
+  SetLength(FSFFieldRects, Length(FStyleFieldNames));
+  for I := 0 to High(FStyleFieldNames) do
+    FSFFieldRects[I] := UIRectWH(RX0(RStyleModal) + 152, RY0(RStyleModal) + 92 + I * 40,
+      ModalW - 180, 32);
+
+  { font manager modal }
+  ModalW := Min(580, Max(460, W - 80));
+  ModalH := Min(600, Max(440, H - 100));
+  RFontModal := UIRectWH((W - ModalW) / 2, (H - ModalH) / 2, ModalW, ModalH);
+  RFontClose := UIRectWH(RX1(RFontModal) - 44, RY0(RFontModal) + 12, 30, 30);
+  RFontList := UIRectWH(RX0(RFontModal) + 20, RY0(RFontModal) + 70, ModalW - 40, ModalH - 70 - 108);
+  RFontAscii := UIRectWH(RX0(RFontModal) + 20, RY1(RFontModal) - 64, 86, 30);
+  RFontLatin := UIRectWH(RX0(RFontAscii) + 92, RY1(RFontModal) - 64, 86, 30);
+  RFontCjk := UIRectWH(RX0(RFontLatin) + 92, RY1(RFontModal) - 64, 126, 30);
+  RFontBuild := UIRectWH(RX1(RFontModal) - 20 - 184, RY1(RFontModal) - 28 - 36, 184, 36);
+end;
+
+function StudioQuote(const S: string): string;
+begin
+  Result := '"' + StringReplace(StringReplace(S, '\', '\\', [rfReplaceAll]),
+    '"', '\"', [rfReplaceAll]) + '"';
+end;
+
+function StudioFontSizeArg(const Cs: string): string;
+begin
+  if Cs = 'cjk' then Result := '40' else Result := '64';
+end;
+
+function StudioDefaultField(const Field, Style, DataDir: string): string;
+var
+  F, D: string;
+begin
+  F := LowerCase(Trim(Field));
+  D := StringReplace(DataDir, '\', '/', [rfReplaceAll]);
+  if (D <> '') and (D[Length(D)] <> '/') then D := D + '/';
+  if F = 'title' then Result := '在这里写标题'
+  else if F = 'subtitle' then Result := '副标题 · 一句话说明'
+  else if F = 'body' then Result := '第一行要点：文字与图形自由组合\n第二行要点：支持列表与自动换行'
+  else if F = 'tag' then Result := 'Z.ImLang'
+  else if F = 'author' then Result := 'Z-Studio'
+  else if F = 'date' then Result := '2026-12-27'
+  else if F = 'footer' then Result := 'zpascal.net'
+  else if F = 'number' then Result := '69'
+  else if F = 'quote' then Result := '用文字生成图片，让设计像写代码一样自由。'
+  else if F = 'image' then Result := D + 'samples/photo1.jpg'
+  else if F = 'image2' then Result := D + 'samples/photo2.jpg'
+  else if F = 'avatar' then Result := D + 'samples/photo3.jpg'
+  else if F = 'theme' then Result := 'ocean'
+  else if F = 'out' then Result := Style + '_card.png'
+  else Result := '';
+end;
+
+procedure TImLangStudioView.AppendScriptSnippet(const Src, Msg: string);
+begin
+  PushUndo;
+  if (FCode <> '') and (FCode[Length(FCode)] <> #10) then
+      FCode := FCode + #10;
+  if FCode <> '' then
+      FCode := FCode + #10;
+  FCode := FCode + Src + #10;
+  FCaret := Length(FCode) + 1;
+  FSelAnchor := -1;
+  AfterCodeChange;
+  RenderNow(False);
+  AddToast('已插入脚本', Msg, 1);
+end;
+
+procedure TImLangStudioView.CopyLivePreview(const P: string);
+var
+  SrcS, DstS: TFileStream;
+begin
+  try
+    SrcS := TFileStream.Create(P, fmOpenRead or fmShareDenyNone);
+    try
+      DstS := TFileStream.Create(FLivePreviewFile, fmCreate);
+      try
+        if SrcS.Size > 0 then
+            DstS.CopyFrom(SrcS, 0);
+      finally
+        DstS.Free;
+      end;
+    finally
+      SrcS.Free;
+    end;
+  except
+    { pop-out preview is optional; never let a copy failure break rendering }
+  end;
+end;
+
+procedure TImLangStudioView.OpenStyleForm(Idx: Integer);
+var
+  I: Integer;
+  F: TImStringArray;
+  SName: string;
+begin
+  if (Idx < 0) or (Idx >= ImCardStyleCount) then
+      Exit;
+  FStyleFormIdx := Idx;
+  SName := ImCardStyleName(Idx);
+  F := ImSplit(ImCardStyleFields(Idx), ',');
+  SetLength(FStyleFieldNames, 0);
+  SetLength(FStyleFieldVals, 0);
+  for I := 0 to High(F) do
+    if Trim(F[I]) <> '' then
+      begin
+        SetLength(FStyleFieldNames, Length(FStyleFieldNames) + 1);
+        SetLength(FStyleFieldVals, Length(FStyleFieldVals) + 1);
+        FStyleFieldNames[High(FStyleFieldNames)] := LowerCase(Trim(F[I]));
+        FStyleFieldVals[High(FStyleFieldVals)] := StudioDefaultField(Trim(F[I]), SName, FDataDir);
+        if LowerCase(Trim(F[I])) = 'theme' then
+          if (FPaletteIndex >= 0) and (FPaletteIndex <= High(FPaletteNames)) then
+              FStyleFieldVals[High(FStyleFieldVals)] := FPaletteNames[FPaletteIndex];
+      end;
+  FStyleFocusField := 0;
+  if Length(FStyleFieldNames) = 0 then
+      FStyleFocusField := -1;
+  FStyleIndex := Idx;
+  FDrag := drNone;
+  FModal := smStyleForm;
+  UpdateLayout;
+  if Scene <> nil then
+      Repaint;
+end;
+
+procedure TImLangStudioView.InsertStyleForm;
+var
+  Src, SName, Fld, Val, ThemeName, OutName: string;
+  I: Integer;
+  HasTheme, HasOut, HasWH: Boolean;
+begin
+  if (FStyleFormIdx < 0) or (FStyleFormIdx >= ImCardStyleCount) then
+      Exit;
+  SName := ImCardStyleName(FStyleFormIdx);
+  Src := 'card style=' + SName;
+  HasTheme := False;
+  HasOut := False;
+  HasWH := False;
+  for I := 0 to High(FStyleFieldNames) do
+    begin
+      Fld := FStyleFieldNames[I];
+      Val := Trim(FStyleFieldVals[I]);
+      if Fld = 'theme' then
+        begin
+          HasTheme := True;
+          if Val <> '' then
+              Src := Src + ' theme=' + Val;
+        end
+      else if Fld = 'out' then
+        begin
+          HasOut := True;
+          if Val <> '' then
+              Src := Src + ' out=' + StudioQuote(Val);
+        end
+      else if (Fld = 'w') or (Fld = 'h') or (Fld = 'width') or (Fld = 'height') then
+        begin
+          HasWH := True;
+          if Val <> '' then
+              Src := Src + ' ' + Fld + '=' + Val;
+        end
+      else if Val <> '' then
+          Src := Src + ' ' + Fld + '=' + StudioQuote(Val);
+    end;
+  if not HasTheme then
+    begin
+      ThemeName := 'ocean';
+      if (FPaletteIndex >= 0) and (FPaletteIndex <= High(FPaletteNames)) then
+          ThemeName := FPaletteNames[FPaletteIndex];
+      Src := Src + ' theme=' + ThemeName;
+    end;
+  if not HasWH then
+      Src := Src + ' w=1200 h=630';
+  if not HasOut then
+    begin
+      OutName := SName + '_card.png';
+      Src := Src + ' out=' + StudioQuote(OutName);
+    end;
+  CloseModal;
+  FStyleIndex := FStyleFormIdx;
+  AppendScriptSnippet(Src, SName + ' · 已写入编辑器，可继续微调');
+  FModal := smNone;
+  if Scene <> nil then Repaint;
+end;
+
+procedure TImLangStudioView.OpenFontModal;
+var
+  I: Integer;
+  Hit: Integer;
+begin
+  if FFontNames.Count = 0 then
+    try
+      FFontNames.AddStrings(Screen.Fonts);
+      FFontNames.Sort;
+    except
+      FFontNames.Clear;
+    end;
+  Hit := -1;
+  for I := 0 to FFontNames.Count - 1 do
+    if (LowerCase(FFontNames[I]) = 'microsoft yahei') or
+       (FFontNames[I] = '微软雅黑') then
+      begin
+        Hit := I;
+        Break;
+      end;
+  if Hit < 0 then
+    for I := 0 to FFontNames.Count - 1 do
+      if Pos('yahei', LowerCase(FFontNames[I])) > 0 then
+        begin
+          Hit := I;
+          Break;
+        end;
+  if Hit >= 0 then
+      FFontSel := Hit;
+  if FFontSel >= FFontNames.Count then
+      FFontSel := 0;
+  if FFontSel > 10 then
+      FFontScroll := FFontSel - 10
+  else
+      FFontScroll := 0;
+  FFontStatus := '选择系统字体，提取为 .zFont 后自动写入 font 指令';
+  FFontOk := False;
+  FDrag := drNone;
+  FModal := smFont;
+  UpdateLayout;
+  if Scene <> nil then Repaint;
+end;
+
+procedure TImLangStudioView.BuildSelectedFont;
+var
+  Builder, OutPath, FontName, Cs, ExeDir, Line: string;
+  Cands: array[0..5] of string;
+  I, EC: Integer;
+  P: TProcess;
+begin
+  if FFontBusy then
+      Exit;
+  if (FFontNames.Count = 0) or (FFontSel < 0) or (FFontSel >= FFontNames.Count) then
+    begin
+      FFontStatus := '没有可用字体，请先安装系统字体';
+      FFontOk := False;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+  FontName := FFontNames[FFontSel];
+  Cs := FFontCharset;
+  if Cs = '' then Cs := 'cjk';
+  ExeDir := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
+  Cands[0] := ExeDir + '_345_ImLangFontBuilder.exe';
+  Cands[1] := ExeDir + 'tools' + PathDelim + '_345_ImLangFontBuilder.exe';
+  Cands[2] := ExeDir + '..' + PathDelim + 'Binary' + PathDelim + '_345_ImLangFontBuilder.exe';
+  Cands[3] := ExeDir + '..' + PathDelim + '..' + PathDelim + 'demos' + PathDelim +
+    'lazarus' + PathDelim + 'Binary' + PathDelim + '_345_ImLangFontBuilder.exe';
+  Cands[4] := '';
+  Builder := '';
+  for I := 0 to 3 do
+    if FileExists(Cands[I]) then
+      begin
+        Builder := Cands[I];
+        Break;
+      end;
+  if Builder = '' then
+    begin
+      FFontStatus := '未找到 _345_ImLangFontBuilder.exe，请重新安装或放到程序目录';
+      FFontOk := False;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+  OutPath := FDataDir + 'fonts' + PathDelim + 'font_' + IntToStr(FFontSel) + '_' + Cs + '.zFont';
+  ForceDirectories(ExtractFileDir(OutPath));
+  FFontBusy := True;
+  FFontStatus := '正在提取「' + FontName + '」(' + Cs + ')，请稍候…';
+  if Scene <> nil then Repaint;
+  try
+    P := TProcess.Create(nil);
+    try
+      P.Executable := Builder;
+      P.Parameters.Add('--family');
+      P.Parameters.Add(FontName);
+      P.Parameters.Add('--out');
+      P.Parameters.Add(OutPath);
+      P.Parameters.Add('--charset');
+      P.Parameters.Add(Cs);
+      P.Parameters.Add('--size');
+      P.Parameters.Add(StudioFontSizeArg(Cs));
+      P.Parameters.Add('--quiet');
+      P.Options := [poNoConsole, poWaitOnExit];
+      P.Execute;
+      EC := P.ExitStatus;
+    finally
+      P.Free;
+    end;
+    if (EC = 0) and FileExists(OutPath) then
+      begin
+        FFontResultPath := OutPath;
+        FFontOk := True;
+        FFontBusy := False;
+        FFontStatus := '已生成 ' + ExtractFileName(OutPath) + ' · 已写入 font 指令';
+        Line := 'font file=' + StudioQuote(StringReplace(OutPath, '\', '/', [rfReplaceAll]));
+        if Pos('font file=', FCode) = 0 then
+          begin
+            PushUndo;
+            FCode := Line + #10 + FCode;
+            FCaret := Length(FCode) + 1;
+            AfterCodeChange;
+          end;
+        CloseModal;
+        RenderNow(False);
+        AddToast('系统字库已生成', ExtractFileName(OutPath) + ' · 已应用到预览', 1);
+      end
+    else
+      begin
+        FFontOk := False;
+        FFontStatus := '提取失败（退出码 ' + IntToStr(EC) + '），可改用内置字体或不含中文的字体名';
+      end;
+  except
+    on E: Exception do
+      begin
+        FFontOk := False;
+        FFontStatus := '提取异常：' + E.Message;
+      end;
+  end;
+  FFontBusy := False;
+  if Scene <> nil then Repaint;
+end;
+
+procedure TImLangStudioView.PopOutPreview;
+var
+  P: TProcess;
+  Exe: string;
+begin
+  if not FileExists(FLivePreviewFile) then
+      RenderNow(False);
+  Exe := ParamStr(0);
+  try
+    P := TProcess.Create(nil);
+    try
+      P.Executable := Exe;
+      P.Parameters.Add('--preview-window');
+      P.Parameters.Add('--watch=' + FLivePreviewFile);
+      P.Options := [poNoConsole];
+      P.Execute;
+    finally
+      P.Free;
+    end;
+    FPopoutLaunched := True;
+    AddToast('独立预览窗口已打开', '可拖到其他显示器并自由缩放窗口', 1);
+  except
+    on E: Exception do
+        AddToast('无法打开独立预览', E.Message, 2);
+  end;
+end;
+
+procedure TImLangStudioView.SetLayoutMode(M: Integer);
+begin
+  FLayoutMode := EnsureRange(M, 0, 3);
+  FNeedFit := True;
+  FFitMode := True;
+  UpdateLayout;
+  if Scene <> nil then Repaint;
+end;
+
+procedure TImLangStudioView.CycleLayout;
+begin
+  SetLayoutMode((FLayoutMode + 1) mod 4);
+  case FLayoutMode of
+    0: AddToast('布局：标准', '左库 · 编辑器 · 预览 · 检查器', 0);
+    1: AddToast('布局：宽预览', '缩窄编辑区与样式库，预留更多预览空间', 0);
+    2: AddToast('布局：上下分栏', '编辑器在上、预览在下，可拖动分界线', 0);
+    3: AddToast('布局：专注预览', '隐藏库与检查器，全屏专注创作', 0);
+  end;
 end;
 
 function TImLangStudioView.EditorPointToPos(X, Y: TDEFloat): Integer;

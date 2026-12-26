@@ -670,9 +670,23 @@ begin
       D.FillEllipse(RectV2(X + 9, Y + 13, X + 11.5, Y + 15.5), CPanel);
       D.FillEllipse(RectV2(X + 6, Y + 9, X + 8.5, Y + 11.5), CPanel);
     end;
+  3: begin
+      { effects: sparkle / magic wand }
+      DBox(D, X + 10.5, Y + 2, 2, 19, C);
+      DBox(D, X + 2, Y + 10.5, 19, 2, C);
+      DBox(D, X + 5, Y + 5, 2, 2, C);
+      DBox(D, X + 16, Y + 16, 2, 2, C);
+      DBox(D, X + 16, Y + 5, 2, 2, C);
+    end;
+    4: begin
+      { info circle }
+      D.DrawEllipse(RectV2(X + 2, Y + 2, X + 22, Y + 22), C);
+      DBox(D, X + 10.7, Y + 5.5, 1.8, 6.5, C);
+      DBox(D, X + 10.7, Y + 14, 1.8, 1.8, C);
+    end;
   else
     begin
-      { info circle }
+      { fallback info circle }
       D.DrawEllipse(RectV2(X + 2, Y + 2, X + 22, Y + 22), C);
       DBox(D, X + 10.7, Y + 5.5, 1.8, 6.5, C);
       DBox(D, X + 10.7, Y + 14, 1.8, 1.8, C);

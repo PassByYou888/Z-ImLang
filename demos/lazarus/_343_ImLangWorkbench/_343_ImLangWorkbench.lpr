@@ -29,7 +29,103 @@ uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   {$IFDEF MSWINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, Z.Core, Z.ImLang, Z.ImLang.MCP,
-  Interfaces, Forms, _343_ImLangWorkbenchForm;
+  Interfaces, Graphics, Forms, ExtCtrls, Controls, _343_ImLangWorkbenchForm;
+
+type
+  TPreviewWatchForm = class(TForm)
+  public
+    Img: TImage;
+    Timer: TTimer;
+    WatchFile: string;
+    LastStamp: string;
+    procedure Tick(Sender: TObject);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+  end;
+
+procedure TPreviewWatchForm.Tick(Sender: TObject);
+var
+  Stamp: string;
+  FS: TFileStream;
+begin
+  if not FileExists(WatchFile) then
+      Exit;
+  Stamp := IntToStr(FileAge(WatchFile));
+  try
+    FS := TFileStream.Create(WatchFile, fmOpenRead or fmShareDenyNone);
+    try
+      Stamp := Stamp + ':' + IntToStr(FS.Size);
+    finally
+      FS.Free;
+    end;
+  except
+    Exit;
+  end;
+  if Stamp = LastStamp then
+      Exit;
+  try
+    Img.Picture.LoadFromFile(WatchFile);
+    LastStamp := Stamp;
+    Caption := Format('Z.ImLang 实时预览  ·  %dx%d  ·  可拖到任意显示器  ·  Esc 关闭',
+      [Img.Picture.Width, Img.Picture.Height]);
+  except
+    { keep polling; the writer may still be flushing the file }
+  end;
+end;
+
+procedure TPreviewWatchForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = 27 then
+      Close;
+end;
+
+function RunPreviewWindowMode: Boolean;
+var
+  I: Integer;
+  HasPreview: Boolean;
+  Arg, Watch: string;
+  PF: TPreviewWatchForm;
+begin
+  Result := False;
+  HasPreview := False;
+  Watch := '';
+  for I := 1 to ParamCount do
+    begin
+      Arg := ParamStr(I);
+      if Arg = '--preview-window' then
+          HasPreview := True
+      else if Copy(Arg, 1, 8) = '--watch=' then
+          Watch := Copy(Arg, 9, MaxInt)
+      else if (Arg = '--watch') and (I < ParamCount) then
+          Watch := ParamStr(I + 1);
+    end;
+  if not HasPreview then
+      Exit;
+  Result := True;
+  Application.Initialize;
+  Application.Title := 'Z.ImLang Preview';
+  PF := TPreviewWatchForm.Create(Application);
+  PF.WatchFile := Watch;
+  PF.Caption := 'Z.ImLang 实时预览  ·  Esc 关闭';
+  PF.ClientWidth := 1024;
+  PF.ClientHeight := 640;
+  PF.Color := clBlack;
+  PF.KeyPreview := True;
+  PF.OnKeyDown := PF.FormKeyDown;
+  PF.Img := TImage.Create(PF);
+  PF.Img.Parent := PF;
+  PF.Img.Align := alClient;
+  PF.Img.Stretch := True;
+  PF.Img.Proportional := True;
+  PF.Img.Center := True;
+  PF.Timer := TTimer.Create(PF);
+  PF.Timer.Interval := 350;
+  PF.Timer.OnTimer := PF.Tick;
+  PF.Timer.Enabled := True;
+  PF.Show;
+  PF.Tick(nil);
+  Application.Run;
+  Application.Terminate;
+end;
 
 {$IFDEF MSWINDOWS}
 var
@@ -344,10 +440,12 @@ var
 begin
   if RunEmbeddedMcpMode then
       Halt(0);
+  if RunPreviewWindowMode then
+      Halt(0);
   Application.Initialize;
-  Application.Title := 'Z.ImLang Studio 2.0';
+  Application.Title := 'Z.ImLang Studio 1.5';
   F := CreateStudioForm(Application);
-  F.Caption := 'Z.ImLang Studio 2.0  ·  图片生成语言工作台';
+  F.Caption := 'Z.ImLang Studio 1.5  ·  图片生成语言工作台';
   F.Show;
   Application.Run;
 end.

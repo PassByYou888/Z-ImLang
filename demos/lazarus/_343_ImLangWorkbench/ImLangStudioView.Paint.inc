@@ -3,6 +3,66 @@
   TDrawEngine.  No LCL controls are created at runtime.
 }
 
+const
+  WB_EFFECT_COUNT = 10;
+  WB_EffectTitle: array[0..WB_EFFECT_COUNT - 1] of string = (
+    '文字描边 + 阴影', '霓虹发光标题', '字距 + 大写排印', '纵向渐变海报',
+    '图片调色滤镜', '复古双色调', '像素化 + 反色', '叠图混合 screen',
+    '旋转 + 透明度', '艺术胶片边框');
+  WB_EffectDesc: array[0..WB_EFFECT_COUNT - 1] of string = (
+    'stroke / strokecolor / shadowdy',
+    'glow / glowcolor / strokecolor',
+    'spacing / uppercase / 主标题',
+    'grad / angle / rings 视觉海报',
+    'brightness contrast saturation vignette blur',
+    'duotone duodark duolight sepia grain',
+    'pixelate invert（把图片换成你的路径）',
+    'image + blend=screen + opacity',
+    'rotate / opacity / shadow 组合',
+    'photo-frame 样式 + 双图叠加');
+  WB_EffectCode: array[0..WB_EFFECT_COUNT - 1] of string = (
+    'canvas 1200x630 bg=#0f172a' + #10 +
+    'text "STROKE & SHADOW" 600 270 size=112 color=#ffffff align=center stroke=4 strokecolor=#0ea5e9 shadow=true shadowdy=12' + #10 +
+    'text "TEXT EFFECTS · Z.IMLANG 1.5" 600 390 size=28 color=#94a3b8 align=center spacing=2' + #10 +
+    'out "text_stroke.png"',
+    'canvas 1200x630 bg=#050816' + #10 +
+    'text "NEON GLOW" 600 280 size=132 color=#f8fafc align=center stroke=3 strokecolor=#a855f7 glow=14 glowcolor=#38bdf8' + #10 +
+    'text "SIXTEEN-WAY OUTLINE + DOUBLE HALO" 600 410 size=26 color=#7dd3fc align=center spacing=2' + #10 +
+    'out "text_glow.png"',
+    'canvas 1200x630 grad="#111827,#1e1b4b" angle=135' + #10 +
+    'text "SPACED TYPOGRAPHY" 600 280 size=92 color=#ffffff align=center spacing=8 uppercase=true' + #10 +
+    'text "uppercase=true spacing=8" 600 390 size=26 color=#a5b4fc align=center' + #10 +
+    'out "text_spacing.png"',
+    'canvas 1200x630 bg=#0b1220' + #10 +
+    'rings 980 160 r0=70 rstep=46 count=7 color=#38bdf8 lw=3 opacity=0.28' + #10 +
+    'dots 80 90 560 230 gap=28 radius=3 color=#334155' + #10 +
+    'text "GRADIENT" 100 300 size=126 color=#ffffff shadow=true' + #10 +
+    'text "POSTER" 104 430 size=126 color=#38bdf8 shadow=true' + #10 +
+    'out "gradient_poster.png"',
+    'canvas 1200x630 bg=#0b1220' + #10 +
+    'image "photo.jpg" 0 0 1200 630 fit=cover brightness=1.12 contrast=1.18 saturation=1.3 vignette=0.35 blur=1.5' + #10 +
+    'text "CINEMATIC FILTER" 80 520 size=68 color=#ffffff shadow=true' + #10 +
+    'out "photo_filter.jpg"',
+    'canvas 1200x630 bg=#0b1220' + #10 +
+    'image "photo.jpg" 0 0 1200 630 fit=cover duotone=true duodark=#1e1b4b duolight=#f9a8d4 sepia=0.25 grain=0.08' + #10 +
+    'text "RETRO DUOTONE" 80 520 size=68 color=#ffffff shadow=true' + #10 +
+    'out "photo_duotone.jpg"',
+    'canvas 1200x630 bg=#0b1220' + #10 +
+    'image "photo.jpg" 0 0 1200 630 fit=cover pixelate=10 invert=true' + #10 +
+    'text "PIXEL / INVERT" 80 520 size=68 color=#ffffff' + #10 +
+    'out "photo_pixel.jpg"',
+    'canvas 1200x630 bg=#020617' + #10 +
+    'image "photo.jpg" 0 0 1200 630 fit=cover opacity=0.85' + #10 +
+    'image "overlay.png" 0 0 1200 630 fit=cover blend=screen opacity=0.65' + #10 +
+    'text "BLEND MODE" 80 520 size=72 color=#ffffff shadow=true' + #10 +
+    'out "blend_screen.png"',
+    'canvas 1200x630 bg=#0f172a' + #10 +
+    'roundrect 160 140 540 350 r=28 grad="#f97316,#ec4899" angle=135 rotate=-8 shadow=26 shadowcolor=#000000cc' + #10 +
+    'roundrect 520 180 540 350 r=28 grad="#22d3ee,#3b82f6" angle=135 rotate=7 opacity=0.82 shadow=22' + #10 +
+    'text "ROTATE + ALPHA" 600 570 size=48 color=#e2e8f0 align=center' + #10 +
+    'out "rotate_alpha.png"',
+    'card style=photo-frame theme=ocean tag="FRAME" title="Gallery Frame" subtitle="photo-frame + image2 + layers" image="photo.jpg" image2="photo2.jpg" w=1200 h=630 out="frame_card.png"');
+
 function ClipText(D: TDrawEngine; const S: string; Size, MaxW: TDEFloat): string;
 var
   N, P: Integer;
@@ -108,7 +168,7 @@ begin
 
   TxtLeft(D, 56, 8, 98, 25, 'Z.ImLang', 19.5, CText1);
   FillRoundRect(D, 158, 14, 56, 18, 9, CAccentTint);
-  TxtCenter(D, 158, 14, 56, 18, 'STUDIO 2.0', 8.5, DEColor(0.76, 0.87, 1.0, 1.0));
+  TxtCenter(D, 158, 14, 56, 18, 'STUDIO 1.5', 8.5, DEColor(0.76, 0.87, 1.0, 1.0));
   DBox(D, 221, 14, 1, 28, CBorder);
 
   { panel toggle }
@@ -154,11 +214,20 @@ begin
   else
       PaintTopButton(D, RTopLive, '○ 实时', 1);
   PaintTopButton(D, RTopRender, '渲染 Ctrl+Enter', 2);
+  PaintTopButton(D, RTopFont, '字体', 1);
+  PaintTopButton(D, RTopPopout, '独立预览', 1);
+  case FLayoutMode of
+    0: PaintTopButton(D, RTopLayout, '标准布局', 1);
+    1: PaintTopButton(D, RTopLayout, '宽预览', 3);
+    2: PaintTopButton(D, RTopLayout, '上下分栏', 3);
+  else
+    PaintTopButton(D, RTopLayout, '专注预览', 3);
+  end;
 end;
 
 procedure TImLangStudioView.PaintRail(D: TDrawEngine);
 const
-  Names: array[0..3] of string = ('案例', '教程', '风格', '关于');
+  Names: array[0..4] of string = ('案例', '教程', '风格', '效果', '关于');
 var
   I, Sel: Integer;
   R: TUIRect;
@@ -168,16 +237,18 @@ begin
   D.FillBox(RRail, CPanel);
   DBox(D, ST_RAIL_W - 1, RY0(RRail), 1, RHei(RRail), CBorder);
   if FModal = smLearn then Sel := 1
+  else if (FLayoutMode = 3) or (not FPanelOpen) then Sel := -1
   else
   begin
     case FPanel of
       spExamples: Sel := 0;
       spStyles: Sel := 2;
+      spEffects: Sel := 3;
     else
-      Sel := 3;
+      Sel := 4;
     end;
   end;
-  for I := 0 to 3 do
+  for I := 0 to 4 do
     begin
       Y := ST_TOP_H + 20 + I * 64;
       R := UIRectWH(8, Y, 40, 56);
@@ -198,7 +269,7 @@ begin
       TxtCenter(D, 4, Y + 34, 48, 18, Names[I], 10, IfCol(IsOn, CText1, CText3));
     end;
   { rail footer }
-  TxtCenter(D, 4, RH - ST_STATUS_H - 72, 48, 16, 'v2.0', 9, CText3);
+  TxtCenter(D, 4, RH - ST_STATUS_H - 72, 48, 16, 'v1.5', 9, CText3);
   R := RRailHelp;
   Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
   DrawRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 10,
@@ -210,15 +281,16 @@ procedure TImLangStudioView.PaintLibrary(D: TDrawEngine);
 var
   Title, Sub: string;
 begin
-  if not FPanelOpen then
+  if (not FPanelOpen) or (RWid(RLib) <= 1) then
       Exit;
   D.FillBox(RLib, CPanel);
   DBox(D, RX1(RLib) - 1, RY0(RLib), 1, RHei(RLib), CBorder);
   case FPanel of
     spExamples: begin Title := '案例库'; Sub := '点击载入脚本并立即渲染'; end;
-    spStyles: begin Title := '卡片样式库'; Sub := '点击缩略图插入模板'; end;
+    spStyles: begin Title := '卡片样式库'; Sub := Format('选择分类 · 填写字段 · %d 套版式', [ImCardStyleCount]); end;
+    spEffects: begin Title := '特效与滤镜库'; Sub := '点击插入特效/滤镜演示脚本'; end;
   else
-    begin Title := '关于'; Sub := 'Z.ImLang Studio 2.0'; end;
+    begin Title := '关于'; Sub := 'Z.ImLang Studio 1.5'; end;
   end;
   TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 10, 150, 22, Title, 14.5, CText1);
   TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 31, 220, 16, Sub, 10, CText3);
@@ -226,6 +298,7 @@ begin
   case FPanel of
     spExamples: PaintExamplesPanel(D);
     spStyles: PaintStylesPanel(D);
+    spEffects: PaintEffectsPanel(D);
   else
     PaintAboutPanel(D);
   end;
@@ -352,62 +425,85 @@ procedure TImLangStudioView.PaintStylesPanel(D: TDrawEngine);
 const
   PalCols = 5;
 var
-  I, Row, Col, N, Rows, ListTop, ListBottom, ListH, MaxScroll: Integer;
+  I, J, Idx, Row, Col, N, VisN, Rows, ListTop, ListBottom, ListH, MaxScroll: Integer;
   R: TUIRect;
   X, Y, CellW, CellH, Stride, ThumbH, ScrollBarH, ThumbH2, ThumbY: TDEFloat;
   P: TImPalette;
   Hov, Sel: Boolean;
-  Name: string;
+  Name, S: string;
 begin
   SyncThumbs;
-  { palette chips }
-  TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 62, 190, 16, '色板 PALETTE · 15', 10, CText3);
-  for I := 0 to High(FPalRects) do ;
+  { palette chips (compact rows above the style category chips) }
+  TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 60, 190, 16, '色板 PALETTE · 15', 10, CText3);
   SetLength(FPalRects, Length(FPaletteNames));
   for I := 0 to High(FPaletteNames) do
     begin
       Col := I mod PalCols;
       Row := I div PalCols;
-      R := UIRectWH(ST_RAIL_W + 12 + Col * 50, ST_TOP_H + 84 + Row * 36, 44, 30);
+      R := UIRectWH(ST_RAIL_W + 12 + Col * 50, ST_TOP_H + 80 + Row * 35, 44, 29);
       FPalRects[I] := R;
       Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
       Sel := I = FPaletteIndex;
       if Sel then
-          DrawRoundRect(D, RX0(R), RY0(R), 44, 30, 7, CAccentTint, CAccent, 1)
+          DrawRoundRect(D, RX0(R), RY0(R), 44, 29, 7, CAccentTint, CAccent, 1)
       else
-          DrawRoundRect(D, RX0(R), RY0(R), 44, 30, 7,
+          DrawRoundRect(D, RX0(R), RY0(R), 44, 29, 7,
             IfCol(Hov, CPanel3, CPanel2), IfCol(Hov, CBorder2, CBorder), 1);
       P := ImPaletteOf(FPaletteNames[I]);
-      D.FillEllipse(RectV2(RX0(R) + 6, RY0(R) + 5, RX0(R) + 14, RY0(R) + 13), RgbaToCol(P.Bg1));
-      D.FillEllipse(RectV2(RX0(R) + 18, RY0(R) + 5, RX0(R) + 26, RY0(R) + 13), RgbaToCol(P.Accent1));
-      D.FillEllipse(RectV2(RX0(R) + 30, RY0(R) + 5, RX0(R) + 38, RY0(R) + 13), RgbaToCol(P.Accent2));
-      TxtCenter(D, RX0(R) + 1, RY0(R) + 14, 42, 14,
+      D.FillEllipse(RectV2(RX0(R) + 6, RY0(R) + 4, RX0(R) + 14, RY0(R) + 12), RgbaToCol(P.Bg1));
+      D.FillEllipse(RectV2(RX0(R) + 18, RY0(R) + 4, RX0(R) + 26, RY0(R) + 12), RgbaToCol(P.Accent1));
+      D.FillEllipse(RectV2(RX0(R) + 30, RY0(R) + 4, RX0(R) + 38, RY0(R) + 12), RgbaToCol(P.Accent2));
+      TxtCenter(D, RX0(R) + 1, RY0(R) + 13, 42, 14,
         ClipText(D, FPaletteNames[I], 8.5, 42), 8.5, IfCol(Sel, CText1, CText2));
     end;
 
-  DBox(D, ST_RAIL_W + 12, ST_TOP_H + 192, ST_LIB_W - 24, 1, CBorder);
-  TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 198, 210, 16,
-    Format('样式 STYLES · %d', [ImCardStyleCount]), 10, CText3);
+  DBox(D, ST_RAIL_W + 12, ST_TOP_H + 186, ST_LIB_W - 24, 1, CBorder);
 
-  ListTop := Round(ST_TOP_H + 218);
+  { category filter chips: 全部 / 文字 / 图文 / 叠图 }
+  for I := 0 to 3 do
+    begin
+      R := FStyleCatRects[I];
+      case I of
+        0: S := 'all';
+        1: S := 'text';
+        2: S := 'photo';
+      else
+        S := 'layer';
+      end;
+      Sel := (FStyleCatFilter = S);
+      Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
+      if Sel then
+          DrawRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 6, CAccentTint, CAccent, 1)
+      else
+          DrawRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 6,
+            IfCol(Hov, CPanel3, CPanel2), IfCol(Hov, CBorder, CBorder), 1);
+      TxtCenter(D, RX0(R), RY0(R), RWid(R), RHei(R), FStyleCatLabels[I], 9.5,
+        IfCol(Sel, CAccent, CText2));
+    end;
+
+  RefreshStyleFilter;
+  VisN := Length(FStyleVisible);
+  ListTop := Round(ST_TOP_H + 226);
   ListBottom := Round(RH - ST_STATUS_H - 8);
   ListH := ListBottom - ListTop;
   if ListH < 60 then ListH := 60;
-  N := ImCardStyleCount;
-  Rows := (N + 1) div 2;
+  Rows := (VisN + 1) div 2;
   CellW := (ST_LIB_W - 24 - 8) / 2;
   ThumbH := CellW * 9 / 16;
   CellH := ThumbH + 24;
   Stride := CellH + 8;
   MaxScroll := Max(0, Round(Rows * Stride - 8 - ListH));
   FStyleScroll := EnsureRange(FStyleScroll, 0, MaxScroll);
-  SetLength(FStyleRects, N);
+  SetLength(FStyleRects, ImCardStyleCount);
+  for I := 0 to High(FStyleRects) do
+    FStyleRects[I] := UIRectWH(-2000, -2000, 1, 1);
 
   D.PushClip(RectV2(ST_RAIL_W, ListTop, ST_RAIL_W + ST_LIB_W, ListBottom));
-  for I := 0 to N - 1 do
+  for J := 0 to VisN - 1 do
     begin
-      Col := I mod 2;
-      Row := I div 2;
+      I := FStyleVisible[J];
+      Col := J mod 2;
+      Row := J div 2;
       X := ST_RAIL_W + 12 + Col * (CellW + 8);
       Y := ListTop + Row * Stride - FStyleScroll;
       R := UIRectWH(X, Y, CellW, CellH);
@@ -448,8 +544,8 @@ begin
     FillRoundRect(D, ST_RAIL_W + ST_LIB_W - 7, ListTop + 4, 3, ScrollBarH, 1.5, CBorder);
     FillRoundRect(D, ST_RAIL_W + ST_LIB_W - 7, ThumbY, 3, ThumbH2, 1.5, CBorder2);
   end;
-  CellH := 0;
-  Name := '';
+  if VisN = 0 then
+      TxtCenter(D, ST_RAIL_W + 12, ListTop + 30, ST_LIB_W - 24, 24, '该分类暂无样式', 10.5, CText3);
 end;
 
 procedure TImLangStudioView.PaintAboutPanel(D: TDrawEngine);
@@ -495,20 +591,21 @@ var
 begin
   X := ST_RAIL_W + 16;
   Y := ST_TOP_H + 70;
-  Head('Z.ImLang Studio 2.0');
+  Head('Z.ImLang Studio 1.5');
   Para('用一行行文字生成卡片、海报、透明游戏素材与多图融合成品。');
   Head('核心能力');
   Row('语言版本', 'Z.ImLang v' + ZImLangVersion);
-  Row('卡片样式', IntToStr(ImCardStyleCount) + ' 套内置版式');
-  Row('调色板', IntToStr(Length(FPaletteNames)) + ' 套主题色板');
-  Row('导出格式', 'PNG/WebP/JPG/BMP/GIF/TGA');
+  Row('卡片样式', IntToStr(ImCardStyleCount) + ' 套，可按 文字/图文/叠图 筛选');
+  Row('图片与文字特效', '16 种混合 · 13 种滤镜 · 描边/发光/阴影/字距');
+  Row('自定义字库', '系统字体 → .zFont → 引擎光栅化');
+  Row('导出格式', 'PNG/WebP/JPG/BMP/GIF/TGA 共 9 种');
   Row('透明通道', 'PNG · WebP · BMP32 · GIF · TGA');
-  Row('界面引擎', 'Z.DrawEngine + GDI 文本');
+  Row('布局', '4 种布局切换 · 可拖拽分栏 · 独立预览窗口');
   Head('快速上手');
-  Para('1. 在「案例库」点击任意案例载入脚本');
-  Para('2. 在编辑器修改标题、颜色与坐标');
-  Para('3. 预览区实时更新，按需缩放、平移与查看标尺网格');
-  Para('4. 右侧选择格式、质量与底色后导出图片');
+  Para('1. 在「风格」中选择分类，点击任意样式并填写参数生成脚本');
+  Para('2. 在「效果」中一键插入文字描边、发光与图片滤镜示例');
+  Para('3. 顶栏「字体」把系统字体提取为 .zFont 并用于脚本');
+  Para('4. 顶栏切换布局 / 独立预览 / 渲染，右侧选择格式后导出');
   Head('提示');
   Para('按 F1 打开完整快捷键与操作指南。左侧「教程」可以阅读内置语法文档，并可一键载入示例试用。');
   Para('把脚本另存为 .ims 后，可在 CLI、API、MCP 与工作台中复用。');
@@ -1689,7 +1786,7 @@ begin
   FillRoundRect(D, X, Y, W, H, 14, CPanel);
   DrawRoundBorder(D, X, Y, W, H, 14, CBorder2, 1);
   TxtLeft(D, X + 28, Y + 16, 420, 26, '操作指南与快捷键', 17, CText1);
-  TxtLeft(D, X + 28, Y + 40, 560, 16, 'Z.ImLang Studio 2.0 · 全部功能都可以从键盘、鼠标与颜色选择器完成', 10.5, CText3);
+  TxtLeft(D, X + 28, Y + 40, 560, 16, 'Z.ImLang Studio 1.5 · 全部功能都可以从键盘、鼠标与颜色选择器完成', 10.5, CText3);
   DrawCross(D, RX0(RHelpClose) + 15, RY0(RHelpClose) + 15, 5, CText2, 1.7);
   DBox(D, X, Y + 62, W, 1, CBorder);
 
@@ -1783,6 +1880,169 @@ begin
   TxtLeft(D, X + 26, Y + H - 32, W - 52, 20, 'Esc 或点击 × 关闭 · 渲染后自动刷新', 9.5, CText3);
 end;
 
+procedure TImLangStudioView.PaintEffectsPanel(D: TDrawEngine);
+var
+  I: Integer;
+  X, Y, W: TDEFloat;
+  R: TUIRect;
+  Hov: Boolean;
+begin
+  SetLength(FEffectRects, WB_EFFECT_COUNT);
+  X := ST_RAIL_W + 12;
+  Y := ST_TOP_H + 68;
+  W := ST_LIB_W - 24;
+  for I := 0 to WB_EFFECT_COUNT - 1 do
+    begin
+      R := UIRectWH(X, Y + I * 61, W, 55);
+      FEffectRects[I] := R;
+      Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
+      DrawRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 9,
+        IfCol(Hov, CPanel3, CPanel2), IfCol(Hov, CAccentLine, CBorder), 1);
+      FillRoundRect(D, RX0(R) + 8, RY0(R) + 10, 30, 34, 7, CAccentTint);
+      TxtCenter(D, RX0(R) + 8, RY0(R) + 10, 30, 34, Format('%.2d', [I + 1]), 10.5, CAccent);
+      TxtLeft(D, RX0(R) + 46, RY0(R) + 6, W - 54, 20,
+        ClipText(D, WB_EffectTitle[I], 11.5, W - 54), 11.5, CText1);
+      TxtLeft(D, RX0(R) + 46, RY0(R) + 26, W - 54, 18,
+        ClipText(D, WB_EffectDesc[I], 9.5, W - 54), 9.5, CText3);
+    end;
+end;
+
+procedure TImLangStudioView.PaintStyleFormModal(D: TDrawEngine);
+var
+  X, Y, W, H: TDEFloat;
+  I: Integer;
+  R: TUIRect;
+  Focus, Hov: Boolean;
+  Cat, Desc, Val: string;
+begin
+  X := RX0(RStyleModal); Y := RY0(RStyleModal);
+  W := RWid(RStyleModal); H := RHei(RStyleModal);
+  FillRoundRect(D, X, Y, W, H, 14, CPanel);
+  DrawRoundBorder(D, X, Y, W, H, 14, CBorder2, 1);
+  TxtLeft(D, X + 24, Y + 14, 360, 26,
+    '样式参数 · ' + ImCardStyleName(FStyleFormIdx), 16, CText1);
+  Cat := ImCardStyleCategory(FStyleFormIdx);
+  if Cat = 'text' then Cat := '纯文字'
+  else if Cat = 'photo' then Cat := '图文'
+  else if Cat = 'layer' then Cat := '叠图'
+  else Cat := '';
+  Desc := Cat + '  ·  ' + ImCardStyleDesc(FStyleFormIdx);
+  TxtLeft(D, X + 24, Y + 40, W - 90, 18, ClipText(D, Desc, 10, W - 90), 10, CText3);
+  DrawCross(D, RX0(RStyleClose) + 15, RY0(RStyleClose) + 15, 5, CText2, 1.7);
+  DBox(D, X + 22, Y + 68, W - 44, 1, CBorder);
+  for I := 0 to High(FStyleFieldNames) do
+    begin
+      R := FSFFieldRects[I];
+      Focus := I = FStyleFocusField;
+      Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
+      TxtLeft(D, X + 24, RY0(R), 124, 32, FStyleFieldNames[I], 11, CText2);
+      if Focus then
+          DrawRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 7, CPanel2, CAccent, 1.6)
+      else if Hov then
+          DrawRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 7, CPanel2, CBorder2, 1.0)
+      else
+          DrawRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 7, CPanel2, CBorder, 1.0);
+      Val := FStyleFieldVals[I];
+      if Val = '' then
+        begin
+          TxtLeft(D, RX0(R) + 10, RY0(R), RWid(R) - 20, RHei(R),
+            FStyleFieldNames[I] + ' 为空（可选）', 10.5, CText3);
+        end
+      else
+          TxtLeft(D, RX0(R) + 10, RY0(R), RWid(R) - 20, RHei(R),
+            ClipText(D, Val, 11, RWid(R) - 20), 11, CText1);
+      if Focus then
+          DBox(D, RX0(R) + 10, RY1(R) - 4, RWid(R) - 20, 1.5, CAccent);
+    end;
+  Hov := UIContains(RStyleReset, FMouseX, FMouseY) and (not ActiveModal);
+  DrawRoundRect(D, RX0(RStyleReset), RY0(RStyleReset), RWid(RStyleReset), RHei(RStyleReset),
+    8, IfCol(Hov, CPanel3, CPanel2), CBorder, 1);
+  TxtCenter(D, RX0(RStyleReset), RY0(RStyleReset), RWid(RStyleReset), RHei(RStyleReset),
+    '恢复默认', 11, CText2);
+  Hov := UIContains(RStyleInsert, FMouseX, FMouseY) and (not ActiveModal);
+  DrawRoundRect(D, RX0(RStyleInsert), RY0(RStyleInsert), RWid(RStyleInsert), RHei(RStyleInsert),
+    8, IfCol(Hov, CAccent, CAccent2), CAccentLine, 1);
+  TxtCenter(D, RX0(RStyleInsert), RY0(RStyleInsert), RWid(RStyleInsert), RHei(RStyleInsert),
+    '生成并插入脚本', 11.5, CText1);
+  TxtLeft(D, X + 24, Y + H - 50, W - 260, 18,
+    '点击输入框填写 · Tab/↑↓ 切换 · 回车插入 · Esc 取消', 9.5, CText3);
+end;
+
+procedure TImLangStudioView.PaintFontModal(D: TDrawEngine);
+var
+  X, Y, W, H: TDEFloat;
+  RowH, ListTop, ListBottom, I, First, Last: Integer;
+  R: TUIRect;
+  Hov, Sel: Boolean;
+  Name: string;
+
+  procedure DrawChip(const B: TUIRect; const Cap, V: string);
+  var
+    On: Boolean;
+  begin
+    On := FFontCharset = V;
+    Hov := UIContains(B, FMouseX, FMouseY) and (not ActiveModal);
+    DrawRoundRect(D, RX0(B), RY0(B), RWid(B), RHei(B), 7,
+      IfCol(On, CAccentTint, IfCol(Hov, CPanel3, CPanel2)),
+      IfCol(On, CAccent, CBorder), 1);
+    TxtCenter(D, RX0(B), RY0(B), RWid(B), RHei(B), Cap, 10,
+      IfCol(On, CAccent, CText2));
+  end;
+
+begin
+  X := RX0(RFontModal); Y := RY0(RFontModal);
+  W := RWid(RFontModal); H := RHei(RFontModal);
+  FillRoundRect(D, X, Y, W, H, 14, CPanel);
+  DrawRoundBorder(D, X, Y, W, H, 14, CBorder2, 1);
+  TxtLeft(D, X + 22, Y + 14, 360, 26, '系统字体 → Z 字库 (.zFont)', 16, CText1);
+  TxtLeft(D, X + 22, Y + 40, W - 80, 18,
+    '选择系统字体并提取为 .zFont，写回 font 指令后用于引擎光栅化', 10, CText3);
+  DrawCross(D, RX0(RFontClose) + 15, RY0(RFontClose) + 15, 5, CText2, 1.7);
+  DBox(D, X + 20, Y + 64, W - 40, 1, CBorder);
+
+  ListTop := Round(RY0(RFontList));
+  ListBottom := Round(RY1(RFontList));
+  RowH := 26;
+  First := Max(0, FFontScroll);
+  Last := Min(FFontNames.Count - 1, First + (ListBottom - ListTop) div RowH);
+  D.PushClip(RectV2(X + 20, ListTop, X + W - 20, ListBottom));
+  for I := First to Last do
+    begin
+      R := UIRectWH(X + 22, ListTop + (I - First) * RowH, W - 44, RowH - 2);
+      Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
+      Sel := I = FFontSel;
+      if Sel then
+          FillRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 5, CAccentTint)
+      else if Hov then
+          FillRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 5, CHover);
+      Name := FFontNames[I];
+      TxtLeft(D, RX0(R) + 10, RY0(R), RWid(R) - 20, RHei(R),
+        ClipText(D, Name, 11, RWid(R) - 20), 11, IfCol(Sel, CAccent, CText2));
+    end;
+  D.PopClip;
+  if FFontNames.Count = 0 then
+      TxtLeft(D, X + 32, ListTop + 16, W - 64, 22, '未枚举到系统字体', 11, CText3);
+  if FFontNames.Count > 0 then
+      TxtLeft(D, X + 22, ListBottom + 4, W - 44, 18,
+        '当前：' + FFontNames[EnsureRange(FFontSel, 0, FFontNames.Count - 1)], 9.5, CText3);
+
+  DrawChip(RFontAscii, 'ASCII', 'ascii');
+  DrawChip(RFontLatin, 'Latin', 'latin');
+  DrawChip(RFontCjk, '中文常用 CJK', 'cjk');
+
+  Hov := UIContains(RFontBuild, FMouseX, FMouseY) and (not ActiveModal) and (not FFontBusy);
+  DrawRoundRect(D, RX0(RFontBuild), RY0(RFontBuild), RWid(RFontBuild), RHei(RFontBuild),
+    8, IfCol(FFontBusy, CPanel3, IfCol(Hov, CAccent, CAccent2)), CAccentLine, 1);
+  if FFontBusy then
+      TxtCenter(D, RX0(RFontBuild), RY0(RFontBuild), RWid(RFontBuild), RHei(RFontBuild),
+        '正在提取…', 11, CText2)
+  else
+      TxtCenter(D, RX0(RFontBuild), RY0(RFontBuild), RWid(RFontBuild), RHei(RFontBuild),
+        '提取为 .zFont 并应用', 11, CText1);
+  TxtLeft(D, X + 22, ListBottom + 22, W - 44, 18,
+    ClipText(D, FFontStatus, 9.5, W - 44), 9.5, IfCol(FFontOk, CGood, CText3));
+end;
+
 procedure TImLangStudioView.PaintModal(D: TDrawEngine);
 begin
   if FModal = smNone then
@@ -1793,6 +2053,8 @@ begin
     smLearn: PaintLearnModal(D);
     smHelp: PaintHelpModal(D);
     smDiags: PaintDiagsModal(D);
+    smFont: PaintFontModal(D);
+    smStyleForm: PaintStyleFormModal(D);
   end;
 end;
 
@@ -1819,7 +2081,8 @@ begin
   PaintLibrary(D);
   PaintEditor(D);
   PaintPreview(D);
-  PaintInspector(D);
+  if (RWid(RInspector) > 10) and (RHei(RInspector) > 10) then
+      PaintInspector(D);
   PaintStatus(D);
   PaintModal(D);
   PaintToasts(D);

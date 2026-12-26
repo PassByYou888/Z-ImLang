@@ -146,7 +146,122 @@ begin
     Exit;
   end;
 
+  if FModal = smStyleForm then
+  begin
+    if not UIContains(RStyleModal, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RStyleClose, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RStyleInsert, P.X, P.Y) then
+    begin
+      InsertStyleForm;
+      Exit;
+    end;
+    if UIContains(RStyleReset, P.X, P.Y) then
+    begin
+      for I := 0 to High(FStyleFieldNames) do
+        FStyleFieldVals[I] := StudioDefaultField(FStyleFieldNames[I],
+          ImCardStyleName(FStyleFormIdx), FDataDir);
+      if FStyleFocusField >= Length(FStyleFieldNames) then
+          FStyleFocusField := Length(FStyleFieldNames) - 1;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    for I := 0 to High(FSFFieldRects) do
+      if UIContains(FSFFieldRects[I], P.X, P.Y) then
+      begin
+        FStyleFocusField := I;
+        FDrag := drNone;
+        if Scene <> nil then Repaint;
+        Exit;
+      end;
+    Exit;
+  end;
+
+  if FModal = smFont then
+  begin
+    if not UIContains(RFontModal, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RFontClose, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RFontAscii, P.X, P.Y) then
+    begin
+      FFontCharset := 'ascii';
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    if UIContains(RFontLatin, P.X, P.Y) then
+    begin
+      FFontCharset := 'latin';
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    if UIContains(RFontCjk, P.X, P.Y) then
+    begin
+      FFontCharset := 'cjk';
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    if UIContains(RFontBuild, P.X, P.Y) then
+    begin
+      BuildSelectedFont;
+      Exit;
+    end;
+    if UIContains(RFontList, P.X, P.Y) then
+    begin
+      Row := FFontScroll + Floor((P.Y - RY0(RFontList)) / 26);
+      if (Row >= 0) and (Row < FFontNames.Count) then
+      begin
+        FFontSel := Row;
+        if Scene <> nil then Repaint;
+      end;
+      Exit;
+    end;
+    Exit;
+  end;
+
+  { ---- layout splitters (drag boundaries) ---- }
+  if FLayoutMode <> 2 then
+  begin
+    if (P.Y >= ST_TOP_H) and (P.Y <= RH - ST_STATUS_H) and
+       (Abs(P.X - RX0(RPreview)) <= 4) and (RX0(RPreview) > RX1(REditor) - 2) then
+    begin
+      FDrag := drSplitEditor;
+      Exit;
+    end;
+  end
+  else
+  begin
+    if (P.X >= RX0(REditor)) and (P.X <= RX1(REditor)) and
+       (Abs(P.Y - RY0(RPreview)) <= 4) then
+    begin
+      FDrag := drSplitStack;
+      Exit;
+    end;
+  end;
+  if (FLayoutMode <> 3) and (P.Y >= ST_TOP_H) and (P.Y <= RH - ST_STATUS_H) and
+     (Abs(P.X - RX0(RInspector)) <= 4) then
+  begin
+    FDrag := drSplitInspector;
+    Exit;
+  end;
+
   { ---- top bar ---- }
+  if UIContains(RTopLayout, P.X, P.Y) then begin CycleLayout; Exit; end;
+  if UIContains(RTopPopout, P.X, P.Y) then begin PopOutPreview; Exit; end;
+  if UIContains(RTopFont, P.X, P.Y) then begin OpenFontModal; Exit; end;
   if UIContains(RTopRender, P.X, P.Y) then begin RenderNow(True); Exit; end;
   if UIContains(RTopLive, P.X, P.Y) then begin ToggleLive; Exit; end;
   if UIContains(RTopExport, P.X, P.Y) then begin DoExportCurrent; Exit; end;
@@ -178,8 +293,9 @@ begin
     if P.Y >= ST_TOP_H + 12 then
     begin
       Idx := Floor((P.Y - (ST_TOP_H + 20)) / 64);
-      if (Idx >= 0) and (Idx <= 3) and (P.Y < ST_TOP_H + 20 + Idx * 64 + 64) then
+      if (Idx >= 0) and (Idx <= 4) and (P.Y < ST_TOP_H + 20 + Idx * 64 + 64) then
       begin
+        if FLayoutMode = 3 then FLayoutMode := 0;
         case Idx of
           0: begin
             if (FPanel = spExamples) and FPanelOpen then FPanelOpen := False
@@ -194,6 +310,10 @@ begin
             else begin FPanel := spStyles; FPanelOpen := True; SyncThumbs; end;
           end;
           3: begin
+            if (FPanel = spEffects) and FPanelOpen then FPanelOpen := False
+            else begin FPanel := spEffects; FPanelOpen := True; end;
+          end;
+          4: begin
             if (FPanel = spAbout) and FPanelOpen then FPanelOpen := False
             else begin FPanel := spAbout; FPanelOpen := True; end;
           end;
@@ -251,17 +371,33 @@ begin
       end;
       spStyles:
       begin
+        { category filter chips }
+        for I := 0 to 3 do
+          if UIContains(FStyleCatRects[I], P.X, P.Y) then
+          begin
+            case I of
+              0: FStyleCatFilter := 'all';
+              1: FStyleCatFilter := 'text';
+              2: FStyleCatFilter := 'photo';
+            else
+              FStyleCatFilter := 'layer';
+            end;
+            FStyleScroll := 0;
+            RefreshStyleFilter;
+            if Scene <> nil then Repaint;
+            Exit;
+          end;
         X := P.X - (ST_RAIL_W + 12);
-        Y := P.Y - (ST_TOP_H + 84);
+        Y := P.Y - (ST_TOP_H + 80);
         if (X >= 0) and (Y >= 0) then
         begin
           Col := Floor(X / 50);
-          Row := Floor(Y / 36);
+          Row := Floor(Y / 35);
           if (Col >= 0) and (Col < 5) and (Row >= 0) and (Row <= 2) then
           begin
             Idx := Row * 5 + Col;
             if (Idx <= High(FPaletteNames)) and ((X - Col * 50) <= 44) and
-               ((Y - Row * 36) <= 30) then
+               ((Y - Row * 35) <= 29) then
             begin
               FPaletteIndex := Idx;
               if Scene <> nil then Repaint;
@@ -269,7 +405,7 @@ begin
             end;
           end;
         end;
-        ListTop := ST_TOP_H + 218;
+        ListTop := ST_TOP_H + 226;
         CellW := (ST_LIB_W - 24 - 8) / 2;
         Stride := CellW * 9 / 16 + 24 + 8;
         if P.Y >= ListTop then
@@ -279,13 +415,27 @@ begin
           if (Col >= 0) and (Col < 2) and (Row >= 0) then
           begin
             Idx := Row * 2 + Col;
-            if Idx < ImCardStyleCount then
+            if Idx < Length(FStyleVisible) then
             begin
-              InsertStyle(Idx);
-              Exit;
+              Idx := FStyleVisible[Idx];
+              if (Idx < Length(FStyleRects)) and UIContains(FStyleRects[Idx], P.X, P.Y) then
+              begin
+                OpenStyleForm(Idx);
+                Exit;
+              end;
             end;
           end;
         end;
+        Exit;
+      end;
+      spEffects:
+      begin
+        for I := 0 to High(FEffectRects) do
+          if UIContains(FEffectRects[I], P.X, P.Y) then
+          begin
+            AppendScriptSnippet(WB_EffectCode[I], WB_EffectTitle[I]);
+            Exit;
+          end;
         Exit;
       end;
       spAbout:
@@ -471,6 +621,35 @@ begin
         Repaint;
     Exit;
   end;
+  if FDrag = drSplitEditor then
+  begin
+    if RX0(RInspector) > RX0(REditor) + 10 then
+        FEditorRatio := EnsureRange((P.X - RX0(REditor)) / (RX0(RInspector) - RX0(REditor)), 0.22, 0.72);
+    FNeedFit := True;
+    FFitMode := True;
+    UpdateLayout;
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+  if FDrag = drSplitInspector then
+  begin
+    FInspW := EnsureRange(RW - P.X, 260, 360);
+    FNeedFit := True;
+    FFitMode := True;
+    UpdateLayout;
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+  if FDrag = drSplitStack then
+  begin
+    if (RH - ST_STATUS_H - ST_TOP_H) > 10 then
+        FStackRatio := EnsureRange((P.Y - ST_TOP_H) / (RH - ST_STATUS_H - ST_TOP_H), 0.22, 0.72);
+    FNeedFit := True;
+    FFitMode := True;
+    UpdateLayout;
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
   if Scene <> nil then
       Repaint;
 end;
@@ -507,6 +686,16 @@ begin
       MaxScroll := Round(Max(0.0, FLearnTotalH - RHei(RLearnBody) + 4));
       FLearnScroll := EnsureRange(FLearnScroll, 0.0, MaxScroll);
       if Scene <> nil then Repaint;
+    end
+    else if FModal = smFont then
+    begin
+      if UIContains(RFontList, P.X, P.Y) then
+      begin
+        Vis := Max(1, Floor(RHei(RFontList) / 26));
+        FFontScroll := EnsureRange(FFontScroll - Steps * 3, 0, Max(0, FFontNames.Count - Vis));
+        FFontSel := EnsureRange(FFontSel, 0, Max(0, FFontNames.Count - 1));
+        if Scene <> nil then Repaint;
+      end;
     end;
     Exit;
   end;
@@ -601,6 +790,84 @@ begin
       end;
       Exit;
     end;
+    Exit;
+  end;
+
+  if FModal = smStyleForm then
+  begin
+    if K.Key = ST_KEY_ESCAPE then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if K.Key = ST_KEY_RETURN then
+    begin
+      InsertStyleForm;
+      Exit;
+    end;
+    if Length(FStyleFieldNames) > 0 then
+    begin
+      if (K.Key = ST_KEY_TAB) or (K.Key = ST_KEY_DOWN) then
+          FStyleFocusField := (FStyleFocusField + 1) mod Length(FStyleFieldNames)
+      else if K.Key = ST_KEY_UP then
+          FStyleFocusField := (FStyleFocusField + Length(FStyleFieldNames) - 1) mod Length(FStyleFieldNames)
+      else if (K.Key = ST_KEY_LEFT) or (K.Key = ST_KEY_RIGHT) then
+      begin
+        if (K.Key = ST_KEY_RIGHT) then
+            FStyleFocusField := (FStyleFocusField + 1) mod Length(FStyleFieldNames)
+        else
+            FStyleFocusField := (FStyleFocusField + Length(FStyleFieldNames) - 1) mod Length(FStyleFieldNames);
+      end
+      else if K.Key = ST_KEY_BACK then
+      begin
+        S := FStyleFieldVals[FStyleFocusField];
+        if S <> '' then
+        begin
+          L := Length(S);
+          while (L > 1) and ((Ord(S[L]) and $C0) = $80) do Dec(L);
+          Delete(S, L, MaxInt);
+          FStyleFieldVals[FStyleFocusField] := S;
+        end;
+      end
+      else if K.Ctrl and (K.Key = Ord('V')) then
+      begin
+        S := StringReplace(UIClipboardGet, #13, ' ', [rfReplaceAll]);
+        S := StringReplace(S, #10, ' ', [rfReplaceAll]);
+        if (S <> '') and (Length(FStyleFieldVals[FStyleFocusField]) < 600) then
+            FStyleFieldVals[FStyleFocusField] := FStyleFieldVals[FStyleFocusField] + S;
+      end;
+    end;
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+
+  if FModal = smFont then
+  begin
+    if K.Key = ST_KEY_ESCAPE then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if FFontNames.Count > 0 then
+    begin
+      if K.Key = ST_KEY_RETURN then
+      begin
+        BuildSelectedFont;
+        Exit;
+      end;
+      Vis := Max(1, Floor(RHei(RFontList) / 26));
+      if K.Key = ST_KEY_DOWN then Inc(FFontSel)
+      else if K.Key = ST_KEY_UP then Dec(FFontSel)
+      else if K.Key = ST_KEY_NEXT then FFontSel := FFontSel + Vis
+      else if K.Key = ST_KEY_PRIOR then FFontSel := FFontSel - Vis
+      else if K.Key = ST_KEY_HOME then FFontSel := 0
+      else if K.Key = ST_KEY_END then FFontSel := FFontNames.Count - 1;
+      FFontSel := EnsureRange(FFontSel, 0, FFontNames.Count - 1);
+      if FFontSel < FFontScroll then FFontScroll := FFontSel
+      else if FFontSel >= FFontScroll + Vis then FFontScroll := FFontSel - Vis + 1;
+      FFontScroll := EnsureRange(FFontScroll, 0, Max(0, FFontNames.Count - Vis));
+    end;
+    if Scene <> nil then Repaint;
     Exit;
   end;
 
@@ -845,7 +1112,21 @@ begin
     Exit;
   end;
 
-  if FModal in [smLearn, smHelp, smDiags] then
+  if FModal = smStyleForm then
+  begin
+    if (Length(FStyleFieldNames) > 0) and (FStyleFocusField >= 0) and
+       (FStyleFocusField < Length(FStyleFieldNames)) then
+    begin
+      T := StringReplace(T, #13, ' ', [rfReplaceAll]);
+      T := StringReplace(T, #10, ' ', [rfReplaceAll]);
+      if Length(FStyleFieldVals[FStyleFocusField]) + Length(T) <= 600 then
+          FStyleFieldVals[FStyleFocusField] := FStyleFieldVals[FStyleFocusField] + T;
+    end;
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+
+  if FModal in [smLearn, smHelp, smDiags, smFont] then
       Exit;
 
   if FSearchActive then
