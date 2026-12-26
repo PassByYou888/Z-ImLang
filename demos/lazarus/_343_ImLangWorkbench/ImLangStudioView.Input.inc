@@ -1,0 +1,860 @@
+{
+  ImLangStudioView.Input.inc - pointer, wheel, keyboard and text input routing.
+}
+
+procedure TImLangStudioView.DoMouseDown(const P: TUIPointerEvent; var Handled: Boolean);
+var
+  I, Idx, Row, Col, Ln, NewPos: Integer;
+  R: TUIRect;
+  X, Y, ListTop, CellW, Stride, ThumbTop: TDEFloat;
+  S: string;
+  C2: TImRGBA;
+begin
+  Handled := True;
+  FMouseX := P.X;
+  FMouseY := P.Y;
+  UpdateLayout;
+  RefreshChips;
+
+  { ---- modal dialogs ---- }
+  if FModal = smColor then
+  begin
+    if not UIContains(RModal, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RColorClose, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RColorCancel, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RColorApply, P.X, P.Y) then
+    begin
+      ApplyColorPick;
+      Exit;
+    end;
+    for I := 0 to 19 do
+      if UIContains(RColorPresets[I], P.X, P.Y) then
+      begin
+        if ImHex(FmtPresets[I], C2) then
+        begin
+          SetPickFromRgba(C2);
+          FColorHexFocus := False;
+          if Scene <> nil then
+              Repaint;
+        end;
+        Exit;
+      end;
+    if UIContains(RColorOld, P.X, P.Y) then
+    begin
+      SetPickFromRgba(FPickOld);
+      FColorHexFocus := False;
+      if Scene <> nil then
+          Repaint;
+      Exit;
+    end;
+    if UIContains(RColorHex, P.X, P.Y) then
+    begin
+      FColorHexFocus := True;
+      FColorHexBad := False;
+      if Scene <> nil then
+          Repaint;
+      Exit;
+    end;
+    FColorHexFocus := False;
+    if UIContains(RColorSV, P.X, P.Y) then
+    begin
+      FDrag := drSV;
+      PickFromSV(P.X, P.Y);
+      if Scene <> nil then
+          Repaint;
+      Exit;
+    end;
+    if UIContains(RColorHue, P.X, P.Y) then
+    begin
+      FDrag := drHue;
+      PickFromHue(P.X);
+      if Scene <> nil then
+          Repaint;
+      Exit;
+    end;
+    if UIContains(RColorAlpha, P.X, P.Y) then
+    begin
+      FDrag := drAlpha;
+      PickFromAlpha(P.X);
+      if Scene <> nil then
+          Repaint;
+      Exit;
+    end;
+    Exit;
+  end;
+
+  if FModal = smLearn then
+  begin
+    if not UIContains(RLearnModal, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RLearnClose, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RLearnUse, P.X, P.Y) then
+    begin
+      Idx := ExampleDocMap[FLearnIndex];
+      CloseModal;
+      LoadExample(Idx);
+      Exit;
+    end;
+    for I := 0 to High(WbDocs) + 1 do
+    begin
+      R := UIRectWH(RX0(RLearnModal) + 12, RY0(RLearnModal) + 76 + I * 40, 200, 34);
+      if UIContains(R, P.X, P.Y) then
+      begin
+        FLearnIndex := I;
+        FLearnScroll := 0;
+        FLearnDirty := True;
+        if Scene <> nil then
+            Repaint;
+        Exit;
+      end;
+    end;
+    Exit;
+  end;
+
+  if FModal = smHelp then
+  begin
+    if (not UIContains(RHelpModal, P.X, P.Y)) or
+       UIContains(RHelpClose, P.X, P.Y) then
+        CloseModal;
+    Exit;
+  end;
+
+  if FModal = smDiags then
+  begin
+    if (not UIContains(RDiagsModal, P.X, P.Y)) or
+       UIContains(RDiagsClose, P.X, P.Y) then
+        CloseModal;
+    Exit;
+  end;
+
+  { ---- top bar ---- }
+  if UIContains(RTopRender, P.X, P.Y) then begin RenderNow(True); Exit; end;
+  if UIContains(RTopLive, P.X, P.Y) then begin ToggleLive; Exit; end;
+  if UIContains(RTopExport, P.X, P.Y) then begin DoExportCurrent; Exit; end;
+  if UIContains(RTopExportAll, P.X, P.Y) then begin DoExportAllFormats; Exit; end;
+  if UIContains(RTopHelp, P.X, P.Y) then begin OpenHelp; Exit; end;
+  if UIContains(RTopOpen, P.X, P.Y) then begin DoOpenFile; Exit; end;
+  if UIContains(RTopSave, P.X, P.Y) then begin DoSaveFile(P.Shift); Exit; end;
+  if UIContains(RTopPanel, P.X, P.Y) then
+  begin
+    FPanelOpen := not FPanelOpen;
+    UpdateLayout;
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+
+  { ---- activity rail ---- }
+  if P.X < ST_RAIL_W then
+  begin
+    if UIContains(RRailHelp, P.X, P.Y) then
+    begin
+      OpenHelp;
+      Exit;
+    end;
+    if P.Y >= ST_TOP_H + 12 then
+    begin
+      Idx := Floor((P.Y - (ST_TOP_H + 20)) / 64);
+      if (Idx >= 0) and (Idx <= 3) and (P.Y < ST_TOP_H + 20 + Idx * 64 + 64) then
+      begin
+        case Idx of
+          0: begin
+            if (FPanel = spExamples) and FPanelOpen then FPanelOpen := False
+            else begin FPanel := spExamples; FPanelOpen := True; end;
+          end;
+          1: begin
+            OpenLearn(FLearnIndex);
+            Exit;
+          end;
+          2: begin
+            if (FPanel = spStyles) and FPanelOpen then FPanelOpen := False
+            else begin FPanel := spStyles; FPanelOpen := True; SyncThumbs; end;
+          end;
+          3: begin
+            if (FPanel = spAbout) and FPanelOpen then FPanelOpen := False
+            else begin FPanel := spAbout; FPanelOpen := True; end;
+          end;
+        end;
+        UpdateLayout;
+        if Scene <> nil then Repaint;
+        Exit;
+      end;
+    end;
+    Exit;
+  end;
+
+  { ---- library panel ---- }
+  if FPanelOpen and UIContains(RLib, P.X, P.Y) then
+  begin
+    case FPanel of
+      spExamples:
+      begin
+        if UIContains(RSearchBox, P.X, P.Y) then
+        begin
+          FSearchActive := True;
+          FEditorFocused := False;
+          if Scene <> nil then Repaint;
+          Exit;
+        end;
+        if (FSearchText <> '') and UIContains(RSearchClear, P.X, P.Y) then
+        begin
+          FSearchText := '';
+          FSearchActive := True;
+          RefreshExampleFilter;
+          FExampleScroll := 0;
+          if Scene <> nil then Repaint;
+          Exit;
+        end;
+        for I := 0 to High(FChipRects) do
+          if UIContains(FChipRects[I], P.X, P.Y) then
+          begin
+            FCat := FChipLabels[I];
+            RefreshExampleFilter;
+            FExampleScroll := 0;
+            FSearchActive := False;
+            if Scene <> nil then Repaint;
+            Exit;
+          end;
+        if P.Y >= ST_TOP_H + 172 then
+        begin
+          Row := Floor((P.Y - (ST_TOP_H + 172) + FExampleScroll) / 62);
+          if (Row >= 0) and (Row <= High(FExampleFilter)) then
+          begin
+            LoadExample(FExampleFilter[Row]);
+            Exit;
+          end;
+        end;
+        Exit;
+      end;
+      spStyles:
+      begin
+        X := P.X - (ST_RAIL_W + 12);
+        Y := P.Y - (ST_TOP_H + 84);
+        if (X >= 0) and (Y >= 0) then
+        begin
+          Col := Floor(X / 50);
+          Row := Floor(Y / 36);
+          if (Col >= 0) and (Col < 5) and (Row >= 0) and (Row <= 2) then
+          begin
+            Idx := Row * 5 + Col;
+            if (Idx <= High(FPaletteNames)) and ((X - Col * 50) <= 44) and
+               ((Y - Row * 36) <= 30) then
+            begin
+              FPaletteIndex := Idx;
+              if Scene <> nil then Repaint;
+              Exit;
+            end;
+          end;
+        end;
+        ListTop := ST_TOP_H + 218;
+        CellW := (ST_LIB_W - 24 - 8) / 2;
+        Stride := CellW * 9 / 16 + 24 + 8;
+        if P.Y >= ListTop then
+        begin
+          Col := Floor((P.X - (ST_RAIL_W + 12)) / (CellW + 8));
+          Row := Floor((P.Y - ListTop + FStyleScroll) / Stride);
+          if (Col >= 0) and (Col < 2) and (Row >= 0) then
+          begin
+            Idx := Row * 2 + Col;
+            if Idx < ImCardStyleCount then
+            begin
+              InsertStyle(Idx);
+              Exit;
+            end;
+          end;
+        end;
+        Exit;
+      end;
+      spAbout:
+        Exit;
+    end;
+  end;
+
+  { ---- editor ---- }
+  if UIContains(RDiagBar, P.X, P.Y) then
+  begin
+    OpenDiags;
+    Exit;
+  end;
+  if (P.X >= RX0(REditor)) and (P.X <= RX1(REditor)) and
+     (P.Y >= RY0(REditorTabBar)) and (P.Y < RY0(RDiagBar)) then
+  begin
+    FEditorFocused := True;
+    FSearchActive := False;
+    if P.Y >= RY0(REditorTabBar) + 36 then
+    begin
+      NewPos := EditorPointToPos(P.X, P.Y);
+      SetCaret(NewPos, P.Shift);
+      FDrag := drSelect;
+    end;
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+
+  { ---- preview ---- }
+  if UIContains(RPrevToolbar, P.X, P.Y) then
+  begin
+    if UIContains(RPrevBtnMinus, P.X, P.Y) then begin ZoomStep(-1); Exit; end;
+    if UIContains(RPrevBtnPlus, P.X, P.Y) then begin ZoomStep(1); Exit; end;
+    if UIContains(RPrevBtnFit, P.X, P.Y) then begin FitPreview; if Scene <> nil then Repaint; Exit; end;
+    if UIContains(RPrevBtn100, P.X, P.Y) then begin ZoomTo(1.0); Exit; end;
+    if UIContains(RPrevBtnRulers, P.X, P.Y) then begin ToggleRulers; Exit; end;
+    if UIContains(RPrevBtnGrid, P.X, P.Y) then begin ToggleGrid; Exit; end;
+    if UIContains(RPrevBtnChecker, P.X, P.Y) then begin ToggleChecker; Exit; end;
+    Exit;
+  end;
+  if UIContains(RCanvas, P.X, P.Y) then
+  begin
+    FEditorFocused := False;
+    FSearchActive := False;
+    if P.Button = pbLeft then
+    begin
+      FDrag := drPan;
+      FPanStartX := P.X;
+      FPanStartY := P.Y;
+      FPanOriginX := FOriginX;
+      FPanOriginY := FOriginY;
+      FFitMode := False;
+    end;
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+
+  { ---- inspector ---- }
+  if UIContains(RInspector, P.X, P.Y) then
+  begin
+    for I := 0 to 8 do
+      if UIContains(RInspFmt[I], P.X, P.Y) then
+      begin
+        FFormatIndex := I;
+        if Scene <> nil then Repaint;
+        Exit;
+      end;
+    if UIContains(RInspQualityHit, P.X, P.Y) then
+    begin
+      if QualityEnabled then
+      begin
+        FDrag := drQuality;
+        SetQualityFromX(P.X);
+        if Scene <> nil then Repaint;
+      end;
+      Exit;
+    end;
+    if UIContains(RInspSwatch, P.X, P.Y) or UIContains(RInspPick, P.X, P.Y) or
+       UIContains(RInspMatteText, P.X, P.Y) then
+    begin
+      OpenColorPick;
+      Exit;
+    end;
+    for I := 0 to 8 do
+      if UIContains(RInspQuick[I], P.X, P.Y) then
+      begin
+        if I = 0 then FMatte := ImRGBA(255, 255, 255, 255)
+        else if I = 1 then FMatte := ImRGBA(0, 0, 0, 255)
+        else if I = 2 then FMatte := ImRGBA(15, 23, 42, 255)
+        else if I = 3 then FMatte := ImRGBA(56, 189, 248, 255)
+        else if I = 4 then FMatte := ImRGBA(79, 140, 255, 255)
+        else if I = 5 then FMatte := ImRGBA(124, 92, 255, 255)
+        else if I = 6 then FMatte := ImRGBA(16, 185, 129, 255)
+        else if I = 7 then FMatte := ImRGBA(245, 158, 11, 255)
+        else FMatte := ImRGBA(244, 63, 94, 255);
+        AddToast('底色已更新', FormatHex(FMatte, False), 0);
+        Exit;
+      end;
+    if UIContains(RInspExport, P.X, P.Y) then begin DoExportCurrent; Exit; end;
+    if UIContains(RInspExportAll, P.X, P.Y) then begin DoExportAllFormats; Exit; end;
+    for I := 0 to 3 do
+      if UIContains(RInspToggles[I], P.X, P.Y) then
+      begin
+        case I of
+          0: ToggleRulers;
+          1: ToggleGrid;
+          2: ToggleChecker;
+          3: begin FitPreview; if Scene <> nil then Repaint; end;
+        end;
+        Exit;
+      end;
+    for I := 0 to 3 do
+      if UIContains(RInspZoom[I], P.X, P.Y) then
+      begin
+        case I of
+          0: ZoomTo(0.5);
+          1: ZoomTo(1.0);
+          2: ZoomTo(2.0);
+          3: begin FitPreview; if Scene <> nil then Repaint; end;
+        end;
+        Exit;
+      end;
+    Exit;
+  end;
+
+  { click on empty chrome }
+  FDrag := drNone;
+  FEditorFocused := False;
+  FSearchActive := False;
+  if Scene <> nil then
+      Repaint;
+end;
+
+procedure TImLangStudioView.DoMouseMove(const P: TUIPointerEvent; var Handled: Boolean);
+var
+  Pos: Integer;
+begin
+  FMouseX := P.X;
+  FMouseY := P.Y;
+  Handled := True;
+  if FDrag = drSelect then
+  begin
+    Pos := EditorPointToPos(P.X, P.Y);
+    SetCaret(Pos, FSelAnchor >= 0);
+    if Scene <> nil then
+        Repaint;
+    Exit;
+  end;
+  if FDrag = drPan then
+  begin
+    FOriginX := FPanOriginX + (P.X - FPanStartX);
+    FOriginY := FPanOriginY + (P.Y - FPanStartY);
+    FFitMode := False;
+    if Scene <> nil then
+        Repaint;
+    Exit;
+  end;
+  if FDrag = drQuality then
+  begin
+    SetQualityFromX(P.X);
+    if Scene <> nil then
+        Repaint;
+    Exit;
+  end;
+  if FDrag = drSV then
+  begin
+    PickFromSV(P.X, P.Y);
+    if Scene <> nil then
+        Repaint;
+    Exit;
+  end;
+  if FDrag = drHue then
+  begin
+    PickFromHue(P.X);
+    if Scene <> nil then
+        Repaint;
+    Exit;
+  end;
+  if FDrag = drAlpha then
+  begin
+    PickFromAlpha(P.X);
+    if Scene <> nil then
+        Repaint;
+    Exit;
+  end;
+  if Scene <> nil then
+      Repaint;
+end;
+
+procedure TImLangStudioView.DoMouseUp(const P: TUIPointerEvent; var Handled: Boolean);
+begin
+  Handled := True;
+  FMouseX := P.X;
+  FMouseY := P.Y;
+  FDrag := drNone;
+  if Scene <> nil then
+      Repaint;
+end;
+
+procedure TImLangStudioView.DoMouseWheel(const P: TUIPointerEvent; var Handled: Boolean);
+var
+  Steps, Vis: Integer;
+  MaxScroll: Integer;
+  F: Double;
+  TextH: TDEFloat;
+begin
+  Handled := True;
+  UpdateLayout;
+  Steps := P.Wheel div 120;
+  if Steps = 0 then
+  begin
+    if P.Wheel > 0 then Steps := 1 else if P.Wheel < 0 then Steps := -1;
+  end;
+  if FModal <> smNone then
+  begin
+    if FModal = smLearn then
+    begin
+      FLearnScroll := FLearnScroll - Steps * 54;
+      MaxScroll := Round(Max(0.0, FLearnTotalH - RHei(RLearnBody) + 4));
+      FLearnScroll := EnsureRange(FLearnScroll, 0.0, MaxScroll);
+      if Scene <> nil then Repaint;
+    end;
+    Exit;
+  end;
+  if FPanelOpen and UIContains(RLib, P.X, P.Y) then
+  begin
+    if FPanel = spExamples then
+    begin
+      FExampleScroll := FExampleScroll - Steps * 64;
+      ClampScrolls;
+    end
+    else if FPanel = spStyles then
+    begin
+      FStyleScroll := FStyleScroll - Steps * 140;
+      ClampScrolls;
+    end;
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+  if UIContains(REditor, P.X, P.Y) then
+  begin
+    TextH := FEditorTextBottom - FEditorTextTop;
+    Vis := Max(1, Floor(TextH / FLineH));
+    FEditorScroll := FEditorScroll - Steps * 3;
+    MaxScroll := Max(0, FCodeLines.Count - Vis);
+    FEditorScroll := EnsureRange(FEditorScroll, 0, MaxScroll);
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+  if UIContains(RInspector, P.X, P.Y) then
+  begin
+    FInspScroll := FInspScroll - Steps * 54;
+    ClampScrolls;
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+  if UIContains(RCanvas, P.X, P.Y) then
+  begin
+    F := Power(1.12, Steps);
+    SetZoomAt(FZoom * F, P.X, P.Y);
+    Exit;
+  end;
+end;
+
+procedure TImLangStudioView.DoKeyDown(const K: TUIKeyEvent; var Handled: Boolean);
+var
+  Lo, Hi, L, P, Ln, ColByte, TLine, NewPos, Vis, Delta, MaxScroll: Integer;
+  S, LineText, Prefix, Indent: string;
+  ShiftSel: Boolean;
+begin
+  Handled := True;
+  ShiftSel := K.Shift;
+
+  { ---- modal keys ---- }
+  if FModal = smColor then
+  begin
+    if K.Key = ST_KEY_ESCAPE then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if K.Key = ST_KEY_RETURN then
+    begin
+      if FColorHexFocus then
+          TryApplyHexEdit;
+      if not FColorHexBad then
+          ApplyColorPick
+      else if Scene <> nil then
+          Repaint;
+      Exit;
+    end;
+    if FColorHexFocus and (K.Key = ST_KEY_BACK) then
+    begin
+      if Length(FColorHexEdit) > 0 then
+      begin
+        L := Length(FColorHexEdit);
+        while (L > 1) and ((Ord(FColorHexEdit[L]) and $C0) = $80) do
+            Dec(L);
+        Delete(FColorHexEdit, L, MaxInt);
+        TryApplyHexEdit;
+        if Scene <> nil then Repaint;
+      end;
+      Exit;
+    end;
+    if (K.Ctrl and (K.Key = Ord('V'))) and FColorHexFocus then
+    begin
+      S := Trim(UIClipboardGet);
+      if S <> '' then
+      begin
+        FColorHexEdit := S;
+        TryApplyHexEdit;
+        if Scene <> nil then Repaint;
+      end;
+      Exit;
+    end;
+    Exit;
+  end;
+
+  if FModal = smLearn then
+  begin
+    if K.Key = ST_KEY_ESCAPE then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if K.Key = ST_KEY_RETURN then
+    begin
+      Ln := ExampleDocMap[FLearnIndex];
+      CloseModal;
+      LoadExample(Ln);
+      Exit;
+    end;
+    MaxScroll := Round(Max(0.0, FLearnTotalH - RHei(RLearnBody) + 4));
+    if K.Key = ST_KEY_UP then FLearnScroll := FLearnScroll - 48
+    else if K.Key = ST_KEY_DOWN then FLearnScroll := FLearnScroll + 48
+    else if K.Key = ST_KEY_PRIOR then FLearnScroll := FLearnScroll - RHei(RLearnBody) + 40
+    else if K.Key = ST_KEY_NEXT then FLearnScroll := FLearnScroll + RHei(RLearnBody) - 40
+    else if K.Key = ST_KEY_HOME then FLearnScroll := 0
+    else if K.Key = ST_KEY_END then FLearnScroll := MaxScroll;
+    FLearnScroll := EnsureRange(FLearnScroll, 0.0, MaxScroll);
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+
+  if FModal in [smHelp, smDiags] then
+  begin
+    if (K.Key = ST_KEY_ESCAPE) or (K.Key = ST_KEY_RETURN) then
+        CloseModal;
+    Exit;
+  end;
+
+  if K.Key = ST_KEY_ESCAPE then
+  begin
+    if FSearchActive then
+        FSearchActive := False
+    else
+        FSelAnchor := -1;
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+
+  if FSearchActive then
+  begin
+    if K.Key = ST_KEY_BACK then
+    begin
+      if FSearchText <> '' then
+      begin
+        L := Length(FSearchText);
+        while (L > 1) and ((Ord(FSearchText[L]) and $C0) = $80) do Dec(L);
+        Delete(FSearchText, L, MaxInt);
+        RefreshExampleFilter;
+        FExampleScroll := 0;
+        if Scene <> nil then Repaint;
+      end;
+      Exit;
+    end;
+    if K.Key = ST_KEY_RETURN then
+    begin
+      FSearchActive := False;
+      if Scene <> nil then Repaint;
+    end;
+    Exit;
+  end;
+
+  if not FEditorFocused then
+      Exit;
+
+  { ---- editor shortcuts ---- }
+  if K.Ctrl then
+  begin
+    if K.Key = Ord('A') then
+    begin
+      FSelAnchor := 1;
+      FCaret := Length(FCode) + 1;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    if K.Key = Ord('C') then
+    begin
+      if (FSelAnchor >= 0) and (FSelAnchor <> FCaret) then
+      begin
+        Lo := Min(FCaret, FSelAnchor);
+        Hi := Max(FCaret, FSelAnchor);
+        UIClipboardSet(Copy(FCode, Lo, Hi - Lo));
+      end;
+      Exit;
+    end;
+    if K.Key = Ord('X') then
+    begin
+      if (FSelAnchor >= 0) and (FSelAnchor <> FCaret) then
+      begin
+        Lo := Min(FCaret, FSelAnchor);
+        Hi := Max(FCaret, FSelAnchor);
+        UIClipboardSet(Copy(FCode, Lo, Hi - Lo));
+        ReplaceSelection('', True);
+      end;
+      Exit;
+    end;
+    if K.Key = Ord('V') then
+    begin
+      S := UIClipboardGet;
+      if S <> '' then
+          InsertText(ToLF(S), True);
+      Exit;
+    end;
+    if K.Key = Ord('Z') then begin DoUndo; Exit; end;
+    if K.Key = Ord('Y') then begin DoRedo; Exit; end;
+    Exit;
+  end;
+
+  case K.Key of
+    ST_KEY_RETURN:
+    begin
+      Ln := PosToLine(FCaret);
+      LineText := FCodeLines[Ln];
+      Prefix := Copy(FCode, FLineStarts[Ln], FCaret - FLineStarts[Ln]);
+      if Length(Prefix) > Length(LineText) then
+          Prefix := LineText;
+      Indent := '';
+      while (Length(Indent) < Length(LineText)) and
+        (LineText[Length(Indent) + 1] = ' ') do
+          Indent := Indent + ' ';
+      InsertText(#10 + Indent, True);
+    end;
+    ST_KEY_TAB:
+      InsertText('  ', True);
+    ST_KEY_BACK:
+    begin
+      if not DeleteSelection then
+      begin
+        if FCaret > 1 then
+        begin
+          L := Utf8PrevPos(FCode, FCaret);
+          FSelAnchor := L;
+          ReplaceSelection('', True);
+        end;
+      end;
+    end;
+    ST_KEY_DELETE:
+    begin
+      if not DeleteSelection then
+      begin
+        if FCaret <= Length(FCode) then
+        begin
+          L := Utf8NextPos(FCode, FCaret);
+          FSelAnchor := FCaret;
+          FCaret := L;
+          ReplaceSelection('', True);
+        end;
+      end;
+    end;
+    ST_KEY_LEFT:
+    begin
+      if (FSelAnchor >= 0) and (FSelAnchor <> FCaret) and (not ShiftSel) then
+          NewPos := Min(FCaret, FSelAnchor)
+      else
+          NewPos := Utf8PrevPos(FCode, FCaret);
+      SetCaret(NewPos, ShiftSel);
+    end;
+    ST_KEY_RIGHT:
+    begin
+      if (FSelAnchor >= 0) and (FSelAnchor <> FCaret) and (not ShiftSel) then
+          NewPos := Max(FCaret, FSelAnchor)
+      else
+          NewPos := Utf8NextPos(FCode, FCaret);
+      SetCaret(NewPos, ShiftSel);
+    end;
+    ST_KEY_UP, ST_KEY_DOWN:
+    begin
+      PosToLineCol(FCaret, Ln, ColByte);
+      if K.Key = ST_KEY_UP then TLine := Ln - 1 else TLine := Ln + 1;
+      TLine := EnsureRange(TLine, 0, FCodeLines.Count - 1);
+      LineText := FCodeLines[TLine];
+      L := ColByte;
+      if L > Length(LineText) then
+          L := Length(LineText);
+      while (L > 0) and ((Ord(LineText[L]) and $C0) = $80) do
+          Dec(L);
+      SetCaret(FLineStarts[TLine] + L, ShiftSel);
+    end;
+    ST_KEY_HOME:
+    begin
+      Ln := PosToLine(FCaret);
+      SetCaret(FLineStarts[Ln], ShiftSel);
+    end;
+    ST_KEY_END:
+    begin
+      Ln := PosToLine(FCaret);
+      SetCaret(FLineStarts[Ln] + Length(FCodeLines[Ln]), ShiftSel);
+    end;
+    ST_KEY_PRIOR, ST_KEY_NEXT:
+    begin
+      Vis := Max(1, Floor((FEditorTextBottom - FEditorTextTop) / FLineH));
+      PosToLineCol(FCaret, Ln, ColByte);
+      if K.Key = ST_KEY_PRIOR then Delta := -Vis else Delta := Vis;
+      TLine := EnsureRange(Ln + Delta, 0, FCodeLines.Count - 1);
+      LineText := FCodeLines[TLine];
+      L := ColByte;
+      if L > Length(LineText) then L := Length(LineText);
+      while (L > 0) and ((Ord(LineText[L]) and $C0) = $80) do Dec(L);
+      SetCaret(FLineStarts[TLine] + L, ShiftSel);
+    end;
+  end;
+  if Scene <> nil then
+      Repaint;
+end;
+
+procedure TImLangStudioView.DoTextInput(const S: SystemString;
+  var Handled: Boolean);
+var
+  T: string;
+  I: Integer;
+  C: Char;
+begin
+  Handled := True;
+  T := string(S);
+  if T = '' then
+      Exit;
+
+  if FModal = smColor then
+  begin
+    if not FColorHexFocus then
+        Exit;
+    if Length(FColorHexEdit) > 9 then
+        FColorHexEdit := Copy(FColorHexEdit, 1, 9);
+    for I := 1 to Length(T) do
+    begin
+      C := T[I];
+      if (C = '#') or IsHexChar(C) then
+          FColorHexEdit := FColorHexEdit + C;
+    end;
+    if Length(FColorHexEdit) > 9 then
+        FColorHexEdit := Copy(FColorHexEdit, 1, 9);
+    TryApplyHexEdit;
+    if Scene <> nil then
+        Repaint;
+    Exit;
+  end;
+
+  if FModal in [smLearn, smHelp, smDiags] then
+      Exit;
+
+  if FSearchActive then
+  begin
+    if Length(FSearchText) < 60 then
+    begin
+      FSearchText := FSearchText + T;
+      RefreshExampleFilter;
+      FExampleScroll := 0;
+      if Scene <> nil then Repaint;
+    end;
+    Exit;
+  end;
+
+  if FEditorFocused then
+      InsertText(ToLF(T), True);
+end;

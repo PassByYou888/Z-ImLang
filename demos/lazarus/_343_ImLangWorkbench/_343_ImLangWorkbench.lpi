@@ -20,6 +20,9 @@
       <Item>
         <PackageName Value="LCL"/>
       </Item>
+      <Item>
+        <PackageName Value="LazOpenGLContext"/>
+      </Item>
     </RequiredPackages>
     <Units>
       <Unit>
@@ -29,9 +32,13 @@
       <Unit>
         <Filename Value="_343_ImLangWorkbenchForm.pas"/>
         <IsPartOfProject Value="True"/>
-        <ComponentName Value="ImLangWorkbenchForm"/>
+        <ComponentName Value="ImLangStudio"/>
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
+      </Unit>
+      <Unit>
+        <Filename Value="ImLangStudioView.pas"/>
+        <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
         <Filename Value="ImLangWorkbenchData.pas"/>

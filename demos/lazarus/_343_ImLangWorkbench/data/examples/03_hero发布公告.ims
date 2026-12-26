@@ -1,2 +1,2 @@
 # HERO 发布公告卡：标题 + 副标题 + 标签 + 页脚
-card style=hero tag="RELEASE 1.1" title="Z.ImLang 人类工作台" subtitle="写一行文字，立即看到图片；支持多格式导出与 Alpha 透明通道。" author="Z.Studio" footer="zpascal.net" theme=ocean w=1200 h=630 out="hero.png"
+card style=hero tag="STUDIO 2.0" title="Z.ImLang Studio 2.0" subtitle="一行文字生成卡片；标尺网格、颜色选择器、9 种格式与 Alpha 透明。" author="Z.Studio" footer="zpascal.net" theme=ocean w=1200 h=630 out="hero.png"
