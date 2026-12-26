@@ -1,0 +1,2 @@
+# hello_card.ims - the smallest useful card
+card style=hero theme=ocean tag="HELLO" title="Hello Z.ImLang" subtitle="One line of text, one finished card" author="Z-Studio" footer="zpascal.net" out="hello_card.png"

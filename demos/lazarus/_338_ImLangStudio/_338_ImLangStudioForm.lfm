@@ -1,0 +1,15 @@
+object Demo: TDemo
+  Left = 0
+  Top = 0
+  Caption = 'Z.ImLang 338  -  card studio'
+  ClientHeight = 780
+  ClientWidth = 1200
+  Position = poScreenCenter
+  object GLView: TDrawEngine_OpenGL
+    Left = 0
+    Top = 0
+    Width = 1200
+    Height = 780
+    Align = alClient
+  end
+end

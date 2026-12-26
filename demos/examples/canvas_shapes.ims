@@ -1,0 +1,17 @@
+# canvas_shapes.ims - background, shapes, text and effects from one canvas
+let name = "Z.ImLang"
+let accent = "#38bdf8"
+canvas 1200x630 bg=#0f172a grad=#0f172a,#1e3a8a angle=135
+grid 0 0 1200 630 step=48 color=#ffffff lw=1 opacity=0.05
+roundrect 60 70 1080 490 r=36 grad="${accent},#7c3aed" angle=135
+stripes 60 70 1080 490 gap=34 thick=10 angle=-30 color=#ffffff opacity=0.08
+text "$name" 120 130 size=84 color=#ffffff shadow=true
+para "A text language for procedural pictures: shapes, pictures, cards, packs and multi image fusion from plain one-line statements." 120 250 w=760 size=28 lh=1.45 color=#ffffff
+pill "IMLANG 1.0" 120 440 size=24 fill=#ffffff textcolor=#0f172a
+star 920 250 70 32 n=5 rot=-90 color=#fde047
+circle 980 420 54 fill=#ffffff opacity=0.25
+rings 980 420 30 22 4 color=#ffffff lw=2 opacity=0.5
+vignette 0.35
+noise 4 seed=7
+save "canvas_shapes.png"
+

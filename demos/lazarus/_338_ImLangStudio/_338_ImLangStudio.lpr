@@ -1,0 +1,20 @@
+program _338_ImLangStudio;
+
+{$MODE DELPHI}{$H+}
+{$APPTYPE GUI}
+
+uses
+  Interfaces, Forms,
+  _338_ImLangStudioForm;
+
+var
+  Demo: TForm;
+
+begin
+  Application.Initialize;
+  Application.Title := '338_imlangstudio';
+  Demo := CreateDemoForm(Application);
+  Demo.Caption := 'Z.ImLang 338  -  card studio';
+  Demo.Show;
+  Application.Run;
+end.

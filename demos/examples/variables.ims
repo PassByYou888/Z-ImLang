@@ -1,0 +1,9 @@
+# variables.ims - let / var / interpolation / include
+let product = "Z.ImLang"
+let version = "1.0"
+let title = "$product $version"
+canvas 1200x400 bg=#111827
+text "$title" 80 90 size=72 color=#f8fafc shadow=true
+para "Variables interpolate with ${product} and $(version); missing names use ${nope|default text}." 80 200 w=1040 size=26 color=#94a3b8
+include "parts/badge.ims"
+save "variables.png"

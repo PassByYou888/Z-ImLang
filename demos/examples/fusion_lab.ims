@@ -1,0 +1,5 @@
+# fusion_lab.ims - make three cards then fuse them with a layout
+card style=blog theme=dark title="Fusion source A" subtitle="first input" tag="A" author="Z-Studio" footer="zpascal.net" out="src_a.png"
+card style=terminal tag="zsh - imlang" title="Fusion source B" body="# second input\n> fuse layout=hero" author="Z-Studio" out="src_b.png"
+card style=stat theme=sunset tag="C" title="Fusion source C" number="3" subtitle="third input" author="Z-Studio" footer="zpascal.net" out="src_c.png"
+fuse images="src_a.png,src_b.png,src_c.png" out="fusion_hero.png" w=1200 h=630 layout=hero gap=16 radius=18
