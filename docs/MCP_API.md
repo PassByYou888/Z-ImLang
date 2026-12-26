@@ -1,0 +1,173 @@
+# Z.ImLang MCP API 参考（v1.2.0）
+
+> 服务名：`imlang-mcp` · MCP 协议版本：`2025-06-18` · 语言版本：`1.2.0`  
+> 基础库单元：`src/Z.ImLang.MCP.pas`（`TImMCPCore`、`TImMCPHttpServer`）  
+> 可执行文件：`demos/lazarus/Binary/imlang-mcp.exe`（Windows x64） / `imlang-mcp`（Linux x86_64）
+
+## 1. 传输方式
+
+**stdio（默认）**：客户端把 `imlang-mcp --stdio` 作为子进程启动，按行写入/读取 JSON-RPC 2.0；stdout 只输出协议 JSON，启动日志与诊断写入 stderr。
+
+```text
+imlang-mcp --stdio [--workspace DIR] [--server-name NAME]
+```
+
+**Streamable HTTP**：`POST /mcp` 接收 JSON-RPC 2.0，`GET /health` 返回健康状态；默认监听 `127.0.0.1:19892`。
+
+```text
+imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
+           [--workspace DIR] [--server-name NAME] [--run-ms 0]
+```
+
+- `--http-listen HOST:PORT` 等价于 `--http`。
+- `--token TOKEN` 启用 Bearer 鉴权：请求头 `Authorization: Bearer <TOKEN>`（也接受 `X-MCP-Token: <TOKEN>`）；未带或错误返回 HTTP 401。`GET /health` 不需要鉴权。
+- `OPTIONS` 返回 204；请求体上限 8 MiB；`--run-ms` > 0 时到时优雅停止（测试用），0 表示常驻。
+- `--version` 打印 `Z.ImLang MCP 1.2.0 language 1.2.0`；`--help` 打印用法。
+
+## 2. JSON-RPC 方法
+
+- `initialize`：返回 `protocolVersion=2025-06-18`、`capabilities.tools`、`serverInfo={name:"imlang-mcp",version:"1.2.0"}`、`instructions`
+- `notifications/initialized`：无 `id` 通知；HTTP 返回 202 空体，stdio 不回包
+- `tools/list`：返回 10 个工具及其 JSON Schema（`additionalProperties=false`）
+- `tools/call`：参数 `{name, arguments}`；结果 `content:[{type:"text",text:"<ResultEnvelope JSON>"}]`，失败时 `isError=true`
+
+
+协议错误码：`-32700` 非法 JSON；`-32601` 未知方法；`-32602` 参数结构错误；`-32001` 内部错误。工具级错误（未知工具、样式不存在、脚本无输出、非法格式等）通过 `isError=true` + JSON 文本返回。
+
+## 3. 返回信封（ResultEnvelope）
+
+```json
+{
+  "ok": true,
+  "statements": 1,
+  "outputs": [
+    { "path": "/workspace/card_hero.png", "bytes": 245316, "file": "card_hero.png" }
+  ],
+  "diagnostics": [],
+  "output_count": 1,
+  "diag_count": 0
+}
+```
+
+失败时 `ok=false`，`diagnostics` 带 `{line,col,fatal,message}`，或顶层返回 `{ok:false,error:"..."}`。
+
+## 4. 工具清单（10）
+
+### 4.1 发现类
+
+- `imlang_capabilities`：无；`{ok,name,version,language_version,protocol,workspace,formats[9],styles[29],palettes[15],fusion_layouts,tool_count,...}`
+- `imlang_list_styles`：无；`{ok,styles[29],count}`
+- `imlang_list_palettes`：无；`{ok,palettes[15],count}`
+- `imlang_list_examples`：无；`{ok,examples:[{name,title,description}],count}`（7 个）
+- `imlang_get_example`：`name`（必填）；`{ok,name,title,description,script}`；未知名称返回错误
+- `imlang_language_reference`：`mode`：`cheatsheet`（默认）或 `full`；`{ok,mode,text}` 语言速查/完整参考
+
+
+内嵌示例：`hello_card`、`transparent_game_button`、`card_pack`、`fusion_lab`、`poster_glass`、`export_all`、`badge_alpha`。全部可直接交给 `imlang_render` 运行。
+
+### 4.2 渲染类
+
+**`imlang_render`** — 运行完整 Z.ImLang 脚本。
+
+- `script`：string；内联脚本源码（与 `script_file` 二选一）
+- `script_file`：string；`.ims` 脚本路径；相对路径按 workspace 解析
+- `output_file`：string；无 `out/save` 的 canvas 脚本自动保存路径
+- `output_dir`：string；相对输出目录（默认 workspace）
+- `format`：string；`png/png24/webp/webplossy/jpg/bmp/bmp24/gif/tga`；非法值报错
+- `quality`：integer；1–100，默认 92（jpg/webplossy）
+- `matte`：string；无 alpha 格式的合成底色，如 `#ffffff`
+- `theme`：string；默认色板
+- `width` / `height`：integer；未在脚本中指定画布时的默认尺寸
+
+
+**`imlang_render_card`** — 用结构化字段生成单张卡片。
+
+- `title`（必填）：主标题
+- `style`：卡片样式，默认 `hero`；未知样式报错
+- `subtitle` / `body` / `tag` / `author` / `date` / `footer` / `number` / `quote`：卡片字段；`body` 中以 `-` 开头的行转为项目符号
+- `image` / `avatar`：封面图 / 头像路径
+- `theme`：色板名
+- `width` / `height`：卡片尺寸
+- `output_file`：输出路径；默认 `card_<style>.png`
+- `format` / `quality` / `matte`：导出格式与选项（同 `imlang_render`）
+
+
+**`imlang_render_pack`** — 生成整套编号卡包。
+
+- `items`（必填）：卡片对象数组；每项支持 `style,title,subtitle,body,tag,author,date,footer,number,quote,image,avatar`
+- `output_dir` / `dir`：输出根目录 / 子目录（默认 `imlang_pack`）
+- `prefix`：文件名前缀（默认 `card_`）
+- `theme` / `author` / `tag`：卡包级默认字段
+- `width` / `height`：卡包尺寸
+
+
+**`imlang_fuse_images`** — 融合多张图片。
+
+- `images`（必填）：两张及以上图片路径数组
+- `output_file`（必填）：输出文件路径；默认 `fused.png`
+- `layout`：`grid/row/column/hero/mosaic/overlay`，默认 `grid`
+- `width` / `height` / `cols`：画布尺寸与网格列数
+- `gap` / `pad` / `radius`：间距、内边距、圆角
+- `fit`：`cover/contain/stretch`
+- `bg` / `theme`：背景色 / 色板
+- `opacity` / `mix` / `blend`：overlay 不透明度、混合比例与混合模式（`normal,multiply,screen,overlay,softlight,plus,darken,lighten,difference`）
+- `format` / `quality` / `matte`：导出格式与选项
+
+
+## 5. 调用示例
+
+**stdio**（一行一个 JSON-RPC）：
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"demo","version":"1"}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"imlang_render_card","arguments":{"style":"glass","theme":"ocean","title":"Hello MCP","tag":"MCP","output_file":"card.png"}}}
+```
+
+**HTTP**：
+
+```bash
+curl -s http://127.0.0.1:19892/health
+
+curl -s http://127.0.0.1:19892/mcp \
+  -H "Authorization: Bearer mcp-demo-token" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"imlang_render_card","arguments":{"style":"hero","theme":"ocean","title":"HTTP Card","output_file":"http_card.webp","format":"webp","quality":90}}}'
+```
+
+**Z-AgentHub 接入**（`sources.mcp_servers`）：
+
+```json
+{
+  "id": "imlang",
+  "language": "pascal",
+  "transport": "http",
+  "url": "http://127.0.0.1:19892/mcp",
+  "headers": { "Authorization": "Bearer mcp-demo-token" },
+  "risk": "execute",
+  "timeout_s": 120
+}
+```
+
+启动 Hub 后，客户端在 Hub `/mcp` 看到 `mcp__imlang__imlang_capabilities` 等 10 个代理工具；完整示例配置见 `integrations/z-agenthub/z_agenthub.imlang.json`。
+
+## 6. 安全与路径规则
+
+- 相对路径（`script_file`、`output_file`、`output_dir`、`images`、`image`、`avatar`）按服务启动时的 `--workspace` 解析；绝对路径按原样使用。
+- HTTP 默认只绑定 `127.0.0.1`；对外监听请自行加 `--token` 并置于可信网络。
+- 工具只读取脚本/图片并写出图片，不执行系统命令、不提供删除或目录遍历接口。
+- 单次 HTTP 请求体最大 8 MiB；超限拒绝。
+
+## 7. 集成测试
+
+```powershell
+lazbuild demos\lazarus\_344_ImLangMCP\_344_ImLangMCP.lpi
+powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-AgentHub 路径>
+```
+
+测试脚本启动真实 `imlang-mcp`（HTTP/stdio）与 Z-AgentHub 进程，覆盖协议、鉴权、10 工具、7 示例、9 格式、Alpha、错误路径与 Hub 代理调用；Windows 实测 41 项全部通过。
+
+## 8. 平台与版本
+
+- Windows x64（Lazarus 4.8 / FPC 3.2.2）：编译、stdio、HTTP、Z-AgentHub 联调通过。
+- Linux x86_64（FPC 3.2.2，内核 6.x）：编译、stdio、HTTP 渲染通过；未测试 macOS / ARM64（L3）。
+- 版本：MCP 服务与语言均为 `1.2.0`；C API 常量 `C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.2.0'`、`C_IMLANG_MCP_TOOL_COUNT=10`。
