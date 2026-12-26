@@ -24,6 +24,7 @@ program _344_ImLangMCP;
 
 {$IFDEF FPC}
 {$mode delphi}{$H+}
+{$R '..\..\..\assets\imlang.res'}
 {$ENDIF}
 
 uses

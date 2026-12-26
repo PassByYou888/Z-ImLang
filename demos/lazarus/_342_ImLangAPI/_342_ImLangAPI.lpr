@@ -8,6 +8,7 @@ program _342_ImLangAPI;
     3. Facade layer   - ImRunText(...) for text scripts, plus the reference text }
 
 {$MODE DELPHI}{$H+}
+{$R '..\..\..\assets\imlang.res'}
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}

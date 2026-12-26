@@ -12,6 +12,7 @@ program _337_ImLangCLI;
 }
 
 {$MODE DELPHI}{$H+}
+{$R '..\..\..\assets\imlang.res'}
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}

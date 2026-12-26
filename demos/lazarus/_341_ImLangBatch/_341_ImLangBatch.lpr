@@ -5,6 +5,7 @@ program _341_ImLangBatch;
   contact sheet.  Usage: _341_ImLangBatch [out_dir] }
 
 {$MODE DELPHI}{$H+}
+{$R '..\..\..\assets\imlang.res'}
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}

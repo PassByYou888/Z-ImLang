@@ -2,6 +2,7 @@ program _338_ImLangStudio;
 
 {$MODE DELPHI}{$H+}
 {$APPTYPE GUI}
+{$R '..\..\..\assets\imlang.res'}
 
 uses
   Interfaces, Forms,

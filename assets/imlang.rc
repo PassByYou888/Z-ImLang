@@ -1,0 +1,34 @@
+/* Z.ImLang Windows PE resource script (icon + version metadata)
+   Build: windres.exe -i imlang.rc -o imlang.res -O coff
+   The compiled imlang.res is embedded by every demo .lpr via {$R ...\assets\imlang.res}. */
+
+1 ICON "imlang.ico"
+
+1 VERSIONINFO
+FILEVERSION 1,4,0,0
+PRODUCTVERSION 1,4,0,0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Z.Studio"
+      VALUE "FileDescription", "Z.ImLang image generation language tool"
+      VALUE "FileVersion", "1.4.0.0"
+      VALUE "InternalName", "Z.ImLang"
+      VALUE "LegalCopyright", "Copyright (c) Z.Studio"
+      VALUE "OriginalFilename", "Z.ImLang.exe"
+      VALUE "ProductName", "Z.ImLang Workbench"
+      VALUE "ProductVersion", "1.4.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END
