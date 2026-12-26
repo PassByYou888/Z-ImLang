@@ -184,3 +184,8 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 - Windows x64（Lazarus 4.8 / FPC 3.2.2）：编译、stdio、HTTP、Z-AgentHub 联调通过。
 - Linux x86_64（FPC 3.2.2，内核 6.x）：编译、stdio、HTTP 渲染通过；未测试 macOS / ARM64（L3）。
 - 版本：MCP 服务与语言均为 `1.2.0`；C API 常量 `C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.2.0'`、`C_IMLANG_MCP_TOOL_COUNT=10`。
+## 9. v1.5.0 增量
+- `imlang_render` / `imlang_render_card` 继续使用同一套 `.ims` 语法，现支持 `font file=` 字库参数、`image`/`image2` 滤镜与 `blend` 混合、`text/para` 描边/光晕/阴影/字距效果。
+- `imlang_list_styles` 返回 69 套样式，并附带 `category`（text / photo / layer）、`description`、`fields` 字段，便于智能体按分类选样式并自动填表。
+- MCP 服务内嵌字库解析：相对路径先按当前脚本目录解析，再按工作目录/可执行目录查找；`.zFont` 随工程分发时请使用相对路径。
+- 推荐智能体流程：`imlang_list_styles` 选样式 → 按 fields 填文案/图片 → 输出 `.ims` 脚本 → `imlang_render` 生成图片。Studio 顶栏「MCP 开关」与安装包内置 Z-AgentHub + 便携 Python 的联调流程保持不变。

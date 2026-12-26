@@ -17,7 +17,7 @@ Z-ImLang is a pure Object Pascal image generation language (Object Pascal, GPL-3
 
 ## Capabilities
 
-- 29 built-in card styles: hero, blog, minimal, quote, stat, magazine, product, event, social, profile, terminal, code, newsletter, changelog, checklist, podcast, promo, pricing, steps, note, tweet, art, split, emblem, video, launch, glass, banner, end
+- 69 built-in card styles (text / photo / layer): hero, blog, minimal, quote, stat, magazine, product, event, social, profile, terminal, code, newsletter, changelog, checklist, podcast, promo, pricing, steps, note, tweet, art, split, emblem, video, launch, glass, banner, end
 - 15 built-in palettes: dark, ocean, sunset, forest, candy, mono, gold, cyber, pastel, crimson, mint, ink, sand, lavender, plum
 - Card packs: pack + item + endpack emits numbered PNG cards and inherits theme, author, tag and size
 - Multi-image fusion: fuse with layout=grid, row, column, hero, mosaic or overlay; plus single-image frame mode
@@ -26,11 +26,11 @@ Z-ImLang is a pure Object Pascal image generation language (Object Pascal, GPL-3
 - Scripts: let/var/set variables, $name, ${name}, ${name|default}, $(name), include, theme, echo, end
 - Output: 9 export formats via export / exportall / save: png, png24, webp (lossless), webplossy, jpg, bmp (32-bit), bmp24, gif, tga; quality and matte options
 - Alpha channel: canvas bg=transparent (aliases none/alpha/clear), RGBA colours, transparent card backgrounds; alpha kept in png/webp/bmp32/gif/tga, matte-composited in jpg/png24/bmp24
-- Human workbench (Z.ImLang Studio 2.0, _343_ImLangWorkbench): Z.DrawEngine custom-drawn dark IDE with activity rail, example library (14 runnable examples + search/filter), learning center (10 embedded docs + reference), style library (29 real thumbnails), syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard/zoom/pan, 9-format inspector, quality slider and HSV/alpha color picker; docs/UI_DESIGN.md + docs/UI_PRODUCT_DESIGN.md
+- Human workbench (Z.ImLang Studio 1.5, _343_ImLangWorkbench): Z.DrawEngine custom-drawn dark IDE with activity rail, example library (14 runnable examples + search/filter), learning center (10 embedded docs + reference), style library (69 real thumbnails), syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard/zoom/pan, 9-format inspector, quality slider and HSV/alpha color picker; docs/UI_DESIGN.md + docs/UI_PRODUCT_DESIGN.md
 - Native MCP server (imlang-mcp v1.2.0, _344_ImLangMCP): stdio + Streamable HTTP (default 127.0.0.1:19892/mcp), protocol 2025-06-18, Bearer token auth, /health; 10 tools: imlang_capabilities, imlang_render, imlang_render_card, imlang_render_pack, imlang_fuse_images, imlang_list_styles, imlang_list_palettes, imlang_list_examples, imlang_get_example, imlang_language_reference; 7 embedded runnable examples; test script scripts/test-mcp.ps1 (41 checks pass on Windows)
 - Embedded MCP in the GUI binary (v1.4.0): Z.ImLang.Workbench.exe auto-starts Streamable HTTP MCP on 127.0.0.1:19892 (status-bar MCP pill toggles), supports --no-mcp/--mcp-port/--mcp-token, and runs headless with --mcp (stdio) or --mcp-http; same 10 tools as imlang-mcp.exe
 - Program icons embedded in all FPC executables (v1.4.0): assets/imlang.rc + assets/imlang.ico -> assets/imlang.res (tools/build-resource.ps1), included by all 8 demo .lpr files with {$R}; version metadata 1.4.0
-- Installer (v1.4.0): Inno Setup 6 (installer/imlang.iss + build-installer.ps1) bundles Workbench with embedded MCP, CLI, imlang-mcp.exe, 29 style thumbnails, Z-AgentHub runtime (agenthub/) and portable Python (tools/python/); generates agenthub/z_agenthub.json wiring imlang MCP over stdio and workspace rule Z-AGENTHUB.md
+- Installer (v1.4.0): Inno Setup 6 (installer/imlang.iss + build-installer.ps1) bundles Workbench with embedded MCP, CLI, imlang-mcp.exe, 69 style thumbnails, Z-AgentHub runtime (agenthub/) and portable Python (tools/python/); generates agenthub/z_agenthub.json wiring imlang MCP over stdio and workspace rule Z-AGENTHUB.md
 - Installed agent flow: user prompt -> Z-AgentHub agent writes Z.ImLang code -> mcp__imlang__imlang_render / imlang_render_card -> image in agenthub/workspace/outputs; test script scripts/test-installed-flow.py (21 checks, bundled Python, includes mock-model agent loop)
 
 ## Library units (src/)
@@ -57,3 +57,9 @@ Z-ImLang is a pure Object Pascal image generation language (Object Pascal, GPL-3
 ## License
 
 GPL-3.0-or-later. Third-party notices in THIRD_PARTY_NOTICES.md and LICENSES/.
+## v1.5.0 quick facts for agents
+- 69 built-in card styles (`card style=...`) in 3 categories: text / photo / layer; query with `--list-styles` or MCP `imlang_list_styles`.
+- Image FX: `brightness= contrast= saturation=` (multipliers, default 1), `hue= invert sepia duotone duodark duolight vignette grain blur sharpen pixelate flipx flipy`; `blend=` has 16 modes (normal multiply screen overlay softlight hardlight add darken lighten difference exclusion colorburn colordodge hue saturation color luminosity).
+- Text FX: `stroke=/strokewidth= strokecolor= glow=/glowwidth= glowcolor= shadow= shadowdx= shadowdy= shadowcolor= spacing= uppercase=`.
+- Custom font: `font file="font.zFont"`; build with `_345_ImLangFontBuilder.exe --family "Microsoft YaHei" --charset ascii|cjk --out font.zFont`.
+- Example scripts: `data/examples/15_文字特效.ims` ... `20_系统字库.zFont.ims`.

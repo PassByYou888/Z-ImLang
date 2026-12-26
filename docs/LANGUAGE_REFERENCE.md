@@ -120,3 +120,22 @@ fuse|collage|combine images="a.png,b.png,c.png" out="fused.png" [w=1200] [h=630]
 - 未知命令、缺失图片、未知样式都会带行列号报告（`line:col`）。
 - 脚本没有致命诊断且至少产出一个文件时记为成功（CLI 返回 `ok=TRUE`）。
 - `--ref` 输出完整语言参考，`--cheatsheet` 输出速查，`--list-styles` / `--list-palettes` 列出注册表。
+## 10. v1.5.0 增量：滤镜、文字特效、字库与 69 套样式
+
+### 10.1 图片滤镜与 16 种混合模式
+`image` 行在 `fit/radius/opacity/blend` 之外新增滤镜参数：
+`brightness=`（亮度倍率，默认 1）、`contrast=`（对比度倍率，默认 1）、`saturation=`（饱和度倍率，默认 1）、`hue=`（色相旋转角度）、`invert=true`、`sepia=0..1`、`duotone=true duodark=#.. duolight=#..`、`vignette=0..1`、`grain=0..64`、`blur=`、`sharpen=`、`pixelate=`（块大小）、`flipx=true`、`flipy=true`。
+`blend=` 支持 16 种混合：normal、multiply、screen、overlay、softlight、hardlight、add/plus、darken、lighten、difference、exclusion、colorburn、colordodge、hue、saturation、color、luminosity。多张图片按语句顺序叠放即可实现图片叠图片。
+
+### 10.2 文字特效
+`text` / `para` 支持：`stroke=` 或 `strokewidth=`（16 方向描边宽度）+ `strokecolor=`；`glow=` / `glowwidth=` + `glowcolor=`（双层光晕）；`shadow=true shadowdx= shadowdy= shadowcolor= shadowopacity=`；`spacing=`（字距）；`uppercase=true`。示例见 `data/examples/15_文字特效.ims`。
+
+### 10.3 系统字体字库 `.zFont`
+`font file="path/to/font.zFont"` 在脚本开头加载自定义字库，之后所有 `text/para/card` 都使用该字库光栅化。
+`.zFont` 由 `_345_ImLangFontBuilder.exe --family "微软雅黑" --charset ascii|cjk|cjk-punct|digits --out name.zFont` 从 Windows 系统字体提取（也可在 Studio 顶栏「字体」弹窗枚举系统字体、选字符集、点击构建）。示例见 `data/examples/20_系统字库.zFont.ims` 与 `demos/fonts/arial.zFont`。
+
+### 10.4 图片二次构图 `image2`
+`card` 新增 `image2="..."` 字段，用于在模板的固定图片框内叠加第二张图（配合主题、透明度由模板控制）；样式表单弹窗会自动生成可编辑的 `card` 语句。
+
+### 10.5 69 套样式
+内置卡片样式从 29 套扩展到 69 套，分三类：`text`（纯文字）、`photo`（文字叠图片）、`layer`（图片叠图片）。`--list-styles` 可查看全部，`ImCardStyleCat / ImCardStyleDesc / ImCardStyleFields` 可查询分类、描述与可填字段。

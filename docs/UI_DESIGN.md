@@ -1,4 +1,4 @@
-# Z.ImLang Studio 2.0 — UI 设计系统（DESIGN）
+# Z.ImLang Studio 1.5 — UI 设计系统（DESIGN）
 
 > 对应产品定义：[`UI_PRODUCT_DESIGN.md`](UI_PRODUCT_DESIGN.md)  
 > 适用范围：`demos/lazarus/_343_ImLangWorkbench`（Z.ImLang 人类工作台）  
@@ -182,7 +182,7 @@
 
 - 案例：顶部搜索框（可输入过滤）+ 分类 chips（全部/卡片/透明/融合/批量/导出/进阶）；每项 = 序号 + 标题 + 分类徽标 + 一句说明；当前项高亮；点击载入并渲染。
 - 学习：左侧库面板内显示课程列表（10 项）或阅读模式（顶部返回按钮 + 标题 + 正文）；正文按 13px、行高 20px 排版，支持滚动；代码样式行缩进保留。底部有“在编辑器中试试”按钮：若有示例相关可用示例则载入。
-- 风格：29 样式真实缩略图 2 列网格（每格 118×70），选中强调描边；顶部/底部 15 个色板色条（每色板画 4 个色点），点击色板只改默认主题色；点击样式卡片打开插入对话框（输入标题/副标题/输出名，默认值已填）→ 插入到编辑器光标处并渲染；没有对话框也可以直接插入默认模板；为降低复杂度：点击样式即插入带占位标题的 `card style=<name> theme=<当前色板> title="你的标题" subtitle="副标题" author="Z.Studio" footer="zpascal.net" w=1200 h=630 out="card.png"` 到脚本末尾并设 dirty + 渲染，toast 提示“已插入 hero 样式，可直接改标题”。
+- 风格：69 样式真实缩略图 2 列网格（每格 118×70），选中强调描边；顶部/底部 15 个色板色条（每色板画 4 个色点），点击色板只改默认主题色；点击样式卡片打开插入对话框（输入标题/副标题/输出名，默认值已填）→ 插入到编辑器光标处并渲染；没有对话框也可以直接插入默认模板；为降低复杂度：点击样式即插入带占位标题的 `card style=<name> theme=<当前色板> title="你的标题" subtitle="副标题" author="Z.Studio" footer="zpascal.net" w=1200 h=630 out="card.png"` 到脚本末尾并设 dirty + 渲染，toast 提示“已插入 hero 样式，可直接改标题”。
 - 关于：版本、开源地址、项目主页、快捷键摘要、语言参考按钮。
 
 ### 4.7 状态栏与 Toast
@@ -245,3 +245,11 @@
 - 位置：底部状态栏左侧消息区之后、中部缩放与坐标区之前，`RStatusMcp = UIRectWH(296, RY0(RStatus)+3, 160, ST_STATUS_H-6)`；左侧消息裁剪宽度收到 258px，坐标区居中于 `RW/2-150`（宽 300），避免窄窗口重叠。
 - 状态色：启用 `#22C55E` 绿色系描边/圆点，文字 `MCP · 已开启`；未启用/启动失败用中性灰或错误色，文字 `MCP · 已关闭` / `MCP · 离线`；hover 加亮，点击触发 `TNotifyEvent McpToggle`。
 - 反馈：启停或失败通过 `ShowToast` 在预览区顶部提示 URL / 错误，2–3 秒自动消失；不弹模态框打断创作。
+## 11. v1.5.0 UI 设计增量
+- 顶栏新增：布局切换、弹出预览、字体弹窗，活动栏扩展为 5 项（案例/教程/风格/效果/关于）。
+- 样式面板：分类筛选条 + 缩略图列表 + 点击打开样式表单模态框（字段表单、Tab/方向键切换、Ctrl+V 粘贴、回车插入）。
+- 效果面板：`WB_EFFECT_*` 10 个片段列表，点击插入脚本并触发实时渲染。
+- 字体模态框：系统字体列表（自动定位到微软雅黑）、字符集 chips、构建按钮、等宽日志区。
+- 分栏拖拽：`drSplitEditor / drSplitInspector / drSplitStack` 命中测试，调整 EditorRatio / InspW / StackRatio 并标记 FNeedFit。
+- 独立预览：`TPreviewWatchForm`（LCL TForm + TImage + 350ms TTimer，watch 文件 mtime/size 变化自动重载，标题显示尺寸，Esc 关闭）；入口参数 `--preview-window --watch=<file>`。
+- 弹窗与配色沿用 Studio 1.5 设计 token；所有新增状态在 `--ui-state` 自测中可复现。

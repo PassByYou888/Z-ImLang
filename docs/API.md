@@ -82,3 +82,11 @@ end;
 3. **模板驱动**：直接用 `ImPaletteOf` + `ImDrawCardWithPalette` 绘制单张卡片，或调用 `TImSurface` 原语完全自绘。
 4. **嵌入图形界面**：参考 `_338_ImLangStudio`、`_339_ImLangPack`、`_340_ImLangFusion` 与 `_343_ImLangWorkbench` 的窗体实现，把脚本编辑、学习文档、实时预览与多格式导出绑定到门面调用。
 5. **接入 AI 客户端（MCP）**：运行 `imlang-mcp --stdio` 或 `imlang-mcp --http 127.0.0.1:19892 --token ...`，由 MCP 客户端调用 `imlang_render_card` / `imlang_render` / `imlang_render_pack` / `imlang_fuse_images` 等 10 个工具；协议与参数见 [`MCP_API.md`](MCP_API.md)。
+## v1.5.0 接口增量
+- `TImImageFx`（`Z.ImLang.Surface.pas`）：`Brightness / Contrast / Saturation` 改为倍率语义（默认 1.0），新增 `Hue / Blur / Sharpen / Pixelate / Vignette / Grain / Invert / Sepia / Duotone / DuoDark / DuoLight / FlipX / FlipY`；`ImImageFxInit` 返回中性滤镜，`ImImageFxIdentity` 判断是否无效果。
+- `TImImageFx` 通过 `TImSurface.DrawImageEx` 应用；16 种混合模式由 `TImBlendMode` / `ImBlendOf` 映射到 AGG 图像混合。
+- `TImTextFx`：`Shadow* / StrokeW / StrokeColor / GlowW / GlowColor / Spacing / Uppercase`，由 `TImSurface.TextEx` 渲染。
+- `TImSurface.UseFont(Path)` / `HasCustomFont` / `FontPath`：加载 `.zFont` 字库并替换文本光栅器；`TImRunOptions.FontFile` 可在运行脚本前预加载字库。
+- `Z.ImLang.Catalog.pas`：69 套样式，新增 `ImCardStyleCat / ImCardStyleDesc / ImCardStyleFields / ImCardStyleCount` 查询接口；样式分类为 text / photo / layer。
+- `Z.Agg.pas` 修复：`TAggSpanConvImageBlend.Convert` 按 `SizeOf(TAggColor)`（5 字节）步进，修复图片半透明/混合模式下的像素错位与半幅花屏。
+- 新增 `_345_ImLangFontBuilder` 工具（系统字体 → `.zFont`），MCP 新增/扩展参数见 `docs/MCP_API.md`。
