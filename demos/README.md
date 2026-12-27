@@ -1,6 +1,6 @@
 # Z-ImLang 演示套件
 
-本目录收录 9 个 Lazarus 4.8 / FPC 3.2.2 演示，以及示例脚本、截图与宿主公共单元。
+本目录收录 8 个 Lazarus 4.8 / FPC 3.2.2 演示，以及示例脚本、截图与宿主公共单元。
 
 ## 目录结构
 
@@ -12,7 +12,6 @@
 - `lazarus/_342_ImLangAPI`：门面 API 调用示例（控制台）。
 - `lazarus/_343_ImLangWorkbench`：人类图片生成语言工作台（LCL 图形界面，代码编辑 + 学习文档 + 实时预览 + 案例库 + 多格式导出）。
 - `lazarus/_344_ImLangMCP`：原生 MCP 服务（控制台，stdio + Streamable HTTP，10 个工具）。
-- `lazarus/_345_ImLangFontBuilder`：Windows 系统字体提取器（控制台，按 ascii / latin / cjk 字符集生成 `.zFont` 字库）。
 - `lazarus/Common`：LCL 图形界面演示使用的宿主公共单元（`ZUIDemo.Host.pas`、`ZUIDemo.GDIText.pas`、`ZUIDemo.IME.pas`）。
 - `examples`：可直接运行的 `.ims` 脚本示例。
 - `screenshots`：演示截图与示例输出图。
@@ -30,7 +29,6 @@ lazbuild demos\lazarus\_341_ImLangBatch\_341_ImLangBatch.lpi
 lazbuild demos\lazarus\_342_ImLangAPI\_342_ImLangAPI.lpi
 lazbuild demos\lazarus\_343_ImLangWorkbench\_343_ImLangWorkbench.lpi
 lazbuild demos\lazarus\_344_ImLangMCP\_344_ImLangMCP.lpi
-lazbuild demos\lazarus\_345_ImLangFontBuilder\_345_ImLangFontBuilder.lpi
 ```
 
 可执行文件输出到 `demos/lazarus/Binary/`，中间文件输出到 `demos/lazarus/Temp/`。
@@ -52,7 +50,7 @@ _337_ImLangCLI.exe --list-palettes
 
 ### _338_ImLangStudio
 
-左侧编辑标题、副标题、正文、标签、作者、页脚、数字与引用等字段；右侧上方是 69 套样式与 15 套色板列表，下方是实时预览图；按钮 `RENDER` 渲染当前卡片，`STYLE`、`THEME` 同步选中项到字段，`PACK` 直接把当前配置导出为卡包。
+左侧编辑标题、副标题、正文、标签、作者、页脚、数字与引用等字段；右侧上方是 69 套样式与 46 套色板列表，下方是实时预览图；按钮 `RENDER` 渲染当前卡片，`STYLE`、`THEME` 同步选中项到字段，`PACK` 直接把当前配置导出为卡包。
 
 ### _339_ImLangPack
 
@@ -74,11 +72,11 @@ _337_ImLangCLI.exe --list-palettes
 
 人类图片生成语言工作台（窗体在 `_343_ImLangWorkbenchForm.lfm` 中设计，正文不小于 12pt）：
 
-- Studio 1.5 人类图片生成语言开发环境：深色专业界面，活动栏、案例库、内嵌教程与完整语言参考、69 套样式真实缩略图、语法着色编辑器、带标尺/网格/透明棋盘格的实时预览、检查器、HSV/Alpha 颜色选择器。
+- Studio 1.6 人类图片生成语言开发环境：深色专业界面，活动栏、案例库、内嵌教程与完整语言参考、69 套样式真实缩略图、语法着色编辑器、带标尺/网格/透明棋盘格的实时预览、检查器、HSV/Alpha 颜色选择器。
 - 4 种可切换布局：标准布局、宽预览、上下分栏、专注预览；分栏线可拖拽，窗口缩放自适应；顶栏「独立预览」可把预览拖到第二显示器，轮询刷新、Esc 关闭。
 - 样式库按「全部 / 文字 / 图文 / 叠图」筛选；点击样式打开参数表单，逐字段填写后生成可编辑脚本并插入编辑器。
 - 「效果」面板内置 10 个文字特效、图片滤镜、混合片段，一键插入脚本。
-- 「字体」弹窗枚举 Windows 系统字体、选择字符集并调用 `tools/_345_ImLangFontBuilder.exe` 提取 `.zFont`，自动写入 `font file=` 指令。
+- 「字体」弹窗枚举 Windows 系统字体、选择字符集并调用外部独立项目 **Z-FontBuilder** 的 `zfontbuilder-cli.exe`（安装版位于 `tools/zfontbuilder-cli.exe`）生成 `.zFont`，自动写入 `font file=` 指令；候选目录中的 `.zFont` 可用 `font dir=` + `font name=` 按字体族查找。
 - 顶部工具栏：「渲染 F5」「导出...」「导出全格式」「打开...」「保存...」、导出格式（9 种）、质量与 matte 设置；支持 PNG / PNG24 / WebP / JPG / BMP32 / BMP24 / GIF / TGA，保留 Alpha 透明通道。
 - 点击路径：启动程序 → 样式面板筛选并点击样式 → 填写参数表单 → 生成并插入脚本 → 中间即时预览 → 顶部选 `webp` 点「导出...」保存透明素材；或点「导出全格式」一次写出 9 个文件。
 - 数据来源：`data/examples/*.ims`、`data/docs/*.txt`、`data/thumbs/style_*.png`，通过 `tools/build_workbench_data.ps1` 生成 `ImLangWorkbenchData.pas` 打包进可执行文件。
@@ -90,23 +88,24 @@ _337_ImLangCLI.exe --list-palettes
 - 传输：`--stdio`（默认，按行 JSON-RPC 2.0）或 `--http 127.0.0.1:19892`（Streamable HTTP：`POST /mcp`、`GET /health`）。
 - 常用参数：`--http-path /mcp`、`--token TOKEN`（Bearer 鉴权）、`--workspace DIR`（相对路径基准）、`--server-name NAME`、`--run-ms N`（到时停止，测试用）、`--version`、`--help`。
 - 工具（10）：`imlang_capabilities`、`imlang_render`、`imlang_render_card`、`imlang_render_pack`、`imlang_fuse_images`、`imlang_list_styles`、`imlang_list_palettes`、`imlang_list_examples`、`imlang_get_example`、`imlang_language_reference`。
-- 内嵌 7 个可运行示例：`hello_card`、`transparent_game_button`、`card_pack`、`fusion_lab`、`poster_glass`、`export_all`、`badge_alpha`。
+- 内嵌 7 个可运行示例：`hello_card`、`transparent_game_button`、`card_pack`、`fusion_lab`、`poster_glass`、`export_all`、`badge_alpha`；新增 `font_dir`/`font_file` 参数与 `arrow`/`callout`/`hud` 复合场景原语。
 - 点击路径 / 调用路径：启动 `imlang-mcp.exe --http 127.0.0.1:19892 --token mcp-demo-token` → 浏览器或 curl 访问 `http://127.0.0.1:19892/health` 确认 `tools=10` → MCP 客户端接入 `http://127.0.0.1:19892/mcp`，或按 `integrations/z-agenthub/` 注册到 Z-AgentHub。
-- 测试：`powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1`（真实 HTTP/stdio/Z-AgentHub 进程，41 项断言）。
+- 测试：`powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1`（真实 HTTP/stdio/Z-AgentHub 进程，42 项断言）。
 - 文档：[`docs/MCP_API.md`](../docs/MCP_API.md)、[`docs/MCP_PRODUCT_DESIGN.md`](../docs/MCP_PRODUCT_DESIGN.md)。
 
-### _345_ImLangFontBuilder
+### 外部字体构建器：Z-FontBuilder
 
-Windows 系统字体提取器：从系统字体提取 GDI 抗锯齿字形并打包为 `.zFont` 位图字库，供 `font file="x.zFont"` 指令加载：
+v1.6 起 ImLang 不再内置字体构建器；字体统一由独立开源项目 **Z-FontBuilder** 的 `zfontbuilder-cli.exe` 生成 `.zFont`：
 
 ```powershell
-_345_ImLangFontBuilder.exe --family "Microsoft YaHei" --charset cjk --size 40 --out fonts\msyh.zFont
-_345_ImLangFontBuilder.exe --family "Arial" --charset ascii --size 64 --out fonts\arial.zFont
+zfontbuilder-cli.exe --font=Tahoma --size=32 --out=demos\fonts --aa=1 --sample --overwrite
+zfontbuilder-cli.exe --font="Courier New" --size=30 --out=demos\fonts --aa=1 --sample --overwrite
 ```
 
-- 参数：`--family`（系统字体族名，支持中文名）、`--out`、`--size`、`--weight`、`--charset ascii|latin|cjk`、`--quiet`。
-- 默认字号：CJK 40px，ASCII/Latin 64px；仅支持 Windows，安装版位于 `tools\_345_ImLangFontBuilder.exe`。
-- 示例：`data/examples/20_系统字库.zFont.ims`，随仓字库 `demos/fonts/arial.zFont`。
+- 参数：`--font=<系统字体族名>`、`--size=`、`--out=<目录>`、`--aa=`、`--sample`、`--overwrite`。
+- 安装版随包位于 `tools\zfontbuilder-cli.exe`，Studio 字体弹窗可直接调用。
+- 示例：`data/examples/20_系统字库.zFont.ims`（候选字体目录 + 多字体）与 `data/examples/21_复合场景_MCP.ims`（箭头/callout/HUD 复合场景）。
+- 随仓 ASCII 字体样本：`demos/fonts/Tahoma_32(ASCII).zFont`、`Courier_New_30(ASCII).zFont`、`Segoe_UI_44(ASCII).zFont`。
 
 ## 示例脚本
 
@@ -118,13 +117,16 @@ _345_ImLangFontBuilder.exe --family "Arial" --charset ascii --size 64 --out font
 
 ## 截图
 
-根目录 README 末尾直接嵌入了 24 张 Demo 图片；完整文件均位于 `screenshots/`：
+根目录 README 末尾直接嵌入了 27 张 Demo 图片；完整文件均位于 `screenshots/`：
 
+- Studio 1.6：`studio_v16_styles.png`
+- v1.6 字体与 MCP 复合场景：`demo_v16_fonts.png`、`demo_v16_composite_scene.png`
 - Studio 1.5：`studio_v15_styles.png`、`studio_v15_styleform.png`、`studio_v15_styleform_insert.png`、`studio_v15_effects.png`、`studio_v15_font.png`、`studio_v15_stacked.png`、`studio_v15_focus.png`
 - v1.5 语言能力出图：`demo_v15_photo_hero.png`、`demo_v15_editorial.png`、`demo_v15_text_effects.png`、`demo_v15_photo_filter.jpg`、`demo_v15_multi_layer.png`、`demo_v15_custom_font.png`
 - MCP 与生产线实跑：`mcp_card.png`、`mcp_pack_fusion.png`、`mcp_hub_proxy_card.png`、`fusion_lab_hero.png`、`batch_contact_sheet.png`
 - Studio 2.0：`_343_ImLangStudio2_1.png` 至 `_343_ImLangStudio2_6_alpha.png`
 - 旧版界面：`_338_ImLangStudio_1.jpg` 至 `_3.jpg`、`_339_ImLangPack_1.jpg` 至 `_3.jpg`、`_340_ImLangFusion_1.jpg` 至 `_2.jpg`、`_343_ImLangWorkbench_1.png`
+
 ## 平台说明
 
-九个演示均已在 Windows x64、Lazarus 4.8 / FPC 3.2.2 上编译并运行验证；Linux x86_64（Ubuntu 22.04，FPC 3.2.2）已验证 `_337_ImLangCLI`、`_341_ImLangBatch`、`_342_ImLangAPI`、`_344_ImLangMCP` 四个控制台演示的编译与运行出图（MCP 完成 stdio 与 HTTP 实际渲染），三个 LCL 图形界面演示、人类工作台与 Windows 字体构建器 `_345_ImLangFontBuilder` 仅支持 Windows。详见根目录 [`PLATFORM_COMPATIBILITY.md`](../PLATFORM_COMPATIBILITY.md)。
+八个演示均已在 Windows x64、Lazarus 4.8 / FPC 3.2.2 上编译并运行验证；Linux x86_64（Ubuntu 22.04，FPC 3.2.2）已验证 `_337_ImLangCLI`、`_341_ImLangBatch`、`_342_ImLangAPI`、`_344_ImLangMCP` 四个控制台演示的编译与运行出图（MCP 完成 stdio 与 HTTP 实际渲染），三个 LCL 图形界面演示与人类工作台仅支持 Windows；字体构建器由独立项目 Z-FontBuilder 提供。详见根目录 [`PLATFORM_COMPATIBILITY.md`](../PLATFORM_COMPATIBILITY.md)。
