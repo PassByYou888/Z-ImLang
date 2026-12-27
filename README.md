@@ -27,9 +27,22 @@ Z-ImLang 是 Z 图形栈中的"程序制图 / 图片生成语言"分支。它要
 - **图片合成**：`image` 命令支持 cover / contain / stretch、圆角、圆形头像、透明度、灰度、着色、焦点与 16 种混合模式
 - **多格式导出**：`export` / `exportall` / `save` 支持 PNG、PNG24、WebP（无损/有损）、JPG、BMP（32/24 位）、GIF、TGA 共 9 种格式，可设置质量与 matte 底色
 - **Alpha 透明通道**：`canvas ... bg=transparent` 与带 alpha 的颜色/图片/融合/卡片透明背景，面向游戏 UI、图标与贴纸素材
-- **人类工作台（Z.ImLang Studio 1.8.0）**：基于 Z.DrawEngine 纯自绘的深色专业开发环境：案例库（25 个示例）、10 篇内置教程、109 套卡片样式真实缩略图（8 类筛选）、语法着色代码编辑器、带标尺/网格/透明棋盘格的实时预览、9 格式导出矩阵、质量滑杆与 HSV/Alpha 颜色选择器；集成 **Z-FontStudio** 字体库与一键生成入库，保存工程时自动把字体打包到 `<工程名>.fonts/`，工程跨平台自足；一份脚本可在工作台、CLI、API 与 MCP 间复用
-- **内嵌 MCP 协议（GUI 与 CLI 同体）**：工作台 `Z.ImLang.Workbench.exe` 正常启动时自动开放内置 Streamable HTTP MCP 服务（默认 `127.0.0.1:19892/mcp`，状态栏绿色 `MCP · 已开启` 可点击开关），同一个 exe 也可用 `--mcp`（stdio）或 `--mcp-http` 直接作为 MCP 服务运行；独立命令行服务 `imlang-mcp.exe` 继续提供相同 11 个结构化工具（新增 `imlang_list_templates`，`imlang_render_card` 支持 `template` 与 `image2`）、9 种导出格式与 Alpha 透明
+- **人类工作台（Z.ImLang Studio 1.9.0）**：基于 Z.DrawEngine 纯自绘的深色专业开发环境：案例库（25 个示例）、10 篇内置教程、109 套卡片样式真实缩略图（8 类筛选）、语法着色代码编辑器、带标尺/网格/透明棋盘格的实时预览、4 种布局与可独立拖出的预览窗、9 格式导出矩阵、质量滑杆与 HSV/Alpha 颜色选择器；集成 **Z-FontStudio** 字体库与一键生成入库，保存工程时自动把字体打包到 `<工程名>.fonts/`，工程跨平台自足；顶栏新增 **SD 生图 / AI 编排** 弹窗，直接接入 zSD Studio 扩散生图与 LLM 脚本编排；一份脚本可在工作台、CLI、API 与 MCP 间复用
+- **内嵌 MCP 协议（GUI 与 CLI 同体）**：工作台 `Z.ImLang.Workbench.exe` 正常启动时自动开放内置 Streamable HTTP MCP 服务（默认 `127.0.0.1:19892/mcp`，状态栏绿色 `MCP · 已开启` 可点击开关），同一个 exe 也可用 `--mcp`（stdio）或 `--mcp-http` 直接作为 MCP 服务运行；独立命令行服务 `imlang-mcp.exe` 提供 14 个结构化工具（含 `imlang_sd_status`、`imlang_sd_generate`、`imlang_ai_compose`）、9 种导出格式与 Alpha 透明
 - **随装 Z-AgentHub 智能体闭环**：安装包把 Z-AgentHub 运行时（`agenthub\`）与便携 Python（`tools\python\`）一起打包，安装时自动生成指向 `imlang-mcp.exe --stdio` 的配置；用户在 Z-AgentHub 里提出宣传卡片等需求，智能体编写 Z.ImLang 代码并通过 MCP 渲染出图片，全流程离线可用（模型后端可由用户自选）
+
+---
+
+## Z.ImLang 1.9.0 新特性（与 zSD Studio / LLM 相生相融）
+
+- **接入 zSD Studio（stable-diffusion.cpp）**：新增语言语句 `sd_image` / `ai_image`，在本地 HTTP API（默认 `http://127.0.0.1:8795`，`Z_SD_API_URL` 可覆盖）提交扩散生图任务并等待下载；`draw=true`（默认）时把生成图直接铺到当前 ImLang 画布（支持 `x/y/w/h`、`radius`、`circle`、`opacity`、`fit=cover/contain/stretch`、`blend`、`gray`），再叠加 `text` / `hud` / `shape` / `image` 等矢量排版；`draw=false` 时只输出原图并把绝对路径写入 `$sd_file`。
+- **接入大语言模型（OpenAI 兼容）**：新增 `llm` / `ai_text`（文本补全写入 `$ai`）与 `llm_script` / `ai_script`（自然语言直接生成并执行 ImLang 脚本）；自动探测 `Z_IMLANG_LLM_URL` 或本机 `1234 / 18080 / 19100 / 8080` 端口的 `/v1/models`，依次尝试 LM Studio、Z-AgentHub 附带推理后端、Relay；系统提示内置 ImLang 语法、109 样式、64 色板、61 模板与 `sd_image` 用法。
+- **CLI 协作入口**：`_337_ImLangCLI --sd-status`、`--llm-status` 查看服务状态；`--ai "<自然语言需求>" [--theme]` 一步完成 LLM 编排 → 写脚本 → 渲染出图（Windows 命令行 UTF-8 参数已修复）。
+- **MCP 14 工具**：新增 `imlang_sd_status`（zSD 健康检查）、`imlang_sd_generate`（扩散生图返回文件与耗时）、`imlang_ai_compose`（自然语言 → 脚本 → 可选渲染）；`imlang_capabilities` 增加 `sd_api` / `llm_api` / `ai_chain`；`imlang_render` 脚本可直接使用 `sd_image` / `llm` / `llm_script`，支持“多图 + 文字 + 连接线 + HUD + 混排字体”的智能体组图链路。
+- **Studio 1.9.0**：顶栏新增「SD 生图」「AI 编排」按钮；「SD 生图」输入画面描述后插入 `sd_image` 语句并调用 zSD 出图；「AI 编排」把自然语言交给 LLM 生成完整 ImLang 脚本写入编辑器并立即渲染；弹窗实时显示 zSD / LLM 在线状态。
+- **安装器与 Z-AgentHub 协作**：安装包继续携带 Z-AgentHub、便携 Python 与 `tools\zfontstudio-cli.exe`（本轮随带 Z-FontStudio 1.1.0 CLI）；`agenthub\workspace\Z-AGENTHUB.md` 更新为 14 工具与 zSD/LLM 协同流程，模板透传 `Z_SD_API_URL` / `Z_IMLANG_LLM_URL` / `Z_IMLANG_LLM_MODEL`。
+- **实测**：在一台带 CUDA 的 Windows 机器上用 `zSDStudio.exe --api-only --backend=cuda --workers=1 --api-port 8795`（`ZSDCPP_MODELS` 指向模型库）完成 `sd_image` 出图（sd-turbo 512×512）、扩散背景 + HUD/文字合成（960×540），并通过本机 OpenAI 兼容服务（`qwen3-vl-4b-instruct`）跑通 `--ai` 自然语言编排；`scripts/test-mcp.ps1` 45 项、安装版 `scripts/test-installed-flow.py` 27 项全部通过。
+- **版本与安装包**：全部 8 个程序重编为 `1.9.0.0 / 1.9.0`；安装包 `release/Z.ImLang-Workbench-Setup-1.9.0.exe`（43,934,717 B，SHA-256 `1F474B9CFEBBC9CD0087D65729E30DB7DE42AE64F292208EDFD8E140DA53AE4E`）。
 
 ---
 
@@ -436,3 +449,9 @@ GPL-3.0-or-later。第三方组件（AggPasMod / Anti-Grain Geometry 2.4、pasca
 **Studio 1.7.0 全链路：FontStudio 生成 Arial `.zFont` → 入库 → 应用 → 保存工程自动打包 `fontflow.fonts/` 并显示统计**
 
 ![Studio 1.7.0 全链路截图](demos/screenshots/studio_v170_fontflow.png)
+
+### v1.9.0 升级验证（与 zSD Studio / LLM 相生相融）
+
+**Studio 1.9.0：顶栏新增「SD 生图」「AI 编排」，弹窗输入自然语言即可调用 zSD / LLM 生成脚本并渲染**
+
+![Studio 1.9.0 AI 编排弹窗](demos/screenshots/studio_v190_ai.png)

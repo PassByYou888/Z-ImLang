@@ -26,7 +26,8 @@ interface
 uses
   SysUtils, Classes, Math,
   Z.Core, Z.Geometry2D, Z.MemoryRaster,
-  Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog, Z.ImLang.Export;
+  Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog,
+  Z.ImLang.Export, Z.ImLang.Integrations;
 
 type
   TImRunOptions = record
@@ -134,6 +135,9 @@ type
     procedure DoPoly(const St: TImStmt; Closed: Boolean);
     procedure DoStar(const St: TImStmt);
     procedure DoImage(const St: TImStmt);
+    procedure DoSDImage(const St: TImStmt);
+    procedure DoLLM(const St: TImStmt);
+    procedure DoLLMScript(const St: TImStmt; var Stopped: Boolean);
     procedure DoText(const St: TImStmt);
     procedure DoPara(const St: TImStmt);
     procedure DoPill(const St: TImStmt);
@@ -164,7 +168,7 @@ end;
 
 function ImLangVersion: string;
 begin
-  Result := '1.8.0';
+  Result := '1.9.0';
 end;
 
 { --------------------------------------------------------------------------- }
@@ -1658,6 +1662,247 @@ begin
       AddDiag(St, 'image failed to load: ' + FileS, False);
 end;
 
+procedure SaveUtf8Text(const Path, Text: string);
+var
+  FS: TFileStream;
+begin
+  ForceDirectories(ExtractFileDir(Path));
+  FS := TFileStream.Create(Path, fmCreate);
+  try
+    if Length(Text) > 0 then
+        FS.WriteBuffer(Pointer(PChar(Text))^, Length(Text));
+  finally
+    FS.Free;
+  end;
+end;
+
+function ExtractLLMCode(const S: string): string;
+var
+  T, Blk: string;
+  P, Q, L: Integer;
+begin
+  T := S;
+  { strip ```ims ... ``` or generic fenced block }
+  P := Pos('```', T);
+  if P > 0 then
+    begin
+      Delete(T, 1, P + 2);
+      while (T <> '') and (T[1] <> #10) and (T[1] <> #13) do
+          Delete(T, 1, 1);
+      while (T <> '') and ((T[1] = #10) or (T[1] = #13)) do
+          Delete(T, 1, 1);
+      Q := Pos('```', T);
+      if Q > 0 then
+          T := Copy(T, 1, Q - 1);
+    end;
+  T := ImTrim(T);
+  { drop common prose before first known statement keyword }
+  Blk := T;
+  for L := 1 to Length(Blk) do
+    begin
+      if Copy(Blk, L, 5) = 'unit ' then
+        begin
+          Blk := Copy(Blk, L, MaxInt);
+          Break;
+        end;
+    end;
+  Result := T;
+end;
+
+procedure TInterp.DoSDImage(const St: TImStmt);
+var
+  A: TImArgs;
+  Req: TImSDRequest;
+  Res: TImSDResult;
+  Prompt, OutArg, P, VarName: string;
+  X, Y, W, H, R, Op, Gray: Single;
+  Blend: TImBlendMode;
+  Circle: Boolean;
+  IFx: TImImageFx;
+begin
+  A := St.Args;
+  Prompt := PosS(A, 0, 'prompt', ImArg(A, 'text', ''));
+  if ImTrim(Prompt) = '' then
+    begin
+      AddDiag(St, 'sd_image: missing prompt', False);
+      Exit;
+    end;
+  OutArg := ImArg(A, 'out', ImArg(A, 'file', 'sd_generated.png'));
+  P := ResolveOut(OutArg);
+  Req := ImSDRequestInit;
+  Req.Prompt := Prompt;
+  Req.NegativePrompt := ImArg(A, 'negative', ImArg(A, 'negative_prompt', ''));
+  Req.Model := ImArg(A, 'model', 'sd-turbo');
+  Req.Width := ImArgInt(A, 'width', 512);
+  Req.Height := ImArgInt(A, 'height', 512);
+  Req.Steps := ImArgInt(A, 'steps', 0);
+  Req.CfgScale := ImArgFloat(A, 'cfg', ImArgFloat(A, 'cfg_scale', 0));
+  Req.Seed := ImArgInt(A, 'seed', -1);
+  Req.TimeoutSec := ImArgInt(A, 'timeout', 300);
+  Req.OutputFile := P;
+  if ImArgHas(A, 'endpoint') then Req.BaseUrl := ImArg(A, 'endpoint', '');
+  if ImArgHas(A, 'token') then Req.Token := ImArg(A, 'token', '');
+
+  if not FQuiet then
+      WriteLn('sd_image: requesting ', Req.Model, ' ', Req.Width, 'x', Req.Height, ' ...');
+  if not ImSDGenerate(Req, Res) then
+    begin
+      AddDiag(St, 'sd_image: ' + Res.Error, False);
+      Exit;
+    end;
+  VarName := ImArg(A, 'var', ImArg(A, 'name', 'sd_file'));
+  VarSet(VarName, Res.FileName);
+
+  if not ImArgBool(A, 'draw', True) then
+    begin
+      AddOut(Res.FileName);
+      Exit;
+    end;
+  if FSurface = nil then
+      EnsureCanvas(Res.Width, Res.Height);
+  if FSurface = nil then
+      Exit;
+  X := PosF(A, 1, 'x', 0);
+  Y := PosF(A, 2, 'y', 0);
+  W := PosF(A, 3, 'w', FSurface.W);
+  H := PosF(A, 4, 'h', FSurface.H);
+  R := ImArgFloat(A, 'radius', ImArgFloat(A, 'r', 0));
+  Circle := ImArgBool(A, 'circle', False);
+  Op := ImArgFloat(A, 'opacity', 1);
+  Blend := ImBlendOf(ImArg(A, 'blend', ImArg(A, 'mode', 'normal')));
+  Gray := ImArgFloat(A, 'gray', 0);
+  IFx := ImImageFxInit;
+  IFx.Brightness := ImArgFloat(A, 'brightness', ImArgFloat(A, 'bright', 1));
+  IFx.Contrast := ImArgFloat(A, 'contrast', 1);
+  IFx.Saturation := ImArgFloat(A, 'saturation', ImArgFloat(A, 'sat', 1));
+  IFx.Hue := ImArgFloat(A, 'hue', 0);
+  IFx.Blur := ImArgFloat(A, 'blur', 0);
+  IFx.Sharpen := ImArgFloat(A, 'sharpen', 0);
+  IFx.Pixelate := ImArgInt(A, 'pixelate', 0);
+  IFx.Vignette := ImArgFloat(A, 'vignette', 0);
+  IFx.Grain := ImArgInt(A, 'grain', 0);
+  IFx.Invert := ImArgBool(A, 'invert', False);
+  IFx.Sepia := ImArgFloat(A, 'sepia', 0);
+  if not FSurface.DrawImageEx(Res.FileName, X, Y, W, H,
+    FitOf(ImArg(A, 'fit', 'cover')), R, Circle, Op, Blend, Gray,
+    ImRGBA(0, 0, 0, 0), False, 0.5, 0.5, IFx) then
+      AddDiag(St, 'sd_image: generated image failed to load: ' + Res.FileName, False);
+end;
+
+procedure TInterp.DoLLM(const St: TImStmt);
+var
+  A: TImArgs;
+  Cfg: TImLLMConfig;
+  Res: TImLLMResult;
+  Prompt, SystemS, OutArg, VarName, P, Err: string;
+begin
+  A := St.Args;
+  Prompt := PosS(A, 0, 'prompt', ImArg(A, 'text', ''));
+  if ImTrim(Prompt) = '' then
+    begin
+      AddDiag(St, 'llm: missing prompt', false);
+      Exit;
+    end;
+  Cfg.BaseUrl := ImArg(A, 'endpoint', '');
+  Cfg.Model := ImArg(A, 'model', GetEnvironmentVariable('Z_IMLANG_LLM_MODEL'));
+  Cfg.ApiKey := ImArg(A, 'key', GetEnvironmentVariable('Z_IMLANG_LLM_KEY'));
+  if Cfg.ApiKey = '' then Cfg.ApiKey := GetEnvironmentVariable('OPENAI_API_KEY');
+  Cfg.AutoDiscovered := False;
+  if Cfg.BaseUrl = '' then
+    begin
+      if not ImLLMResolveConfig(Cfg, Err) then
+        begin
+          AddDiag(St, 'llm: ' + Err, False);
+          Exit;
+        end;
+    end;
+  SystemS := ImArg(A, 'system', '你是 Z 系工具链中的写作与提示词助手，只输出用户要求的正文，不要额外解释。');
+  if not ImLLMChat(Cfg, SystemS, Prompt, ImArgInt(A, 'maxtokens', 800), Res) then
+    begin
+      AddDiag(St, 'llm: ' + Res.Error, False);
+      Exit;
+    end;
+  VarName := ImArg(A, 'var', ImArg(A, 'name', 'ai'));
+  VarSet(VarName, Res.Text);
+  OutArg := ImArg(A, 'out', '');
+  if OutArg <> '' then
+    begin
+      P := ResolveOut(OutArg);
+      SaveUtf8Text(P, Res.Text);
+      if ImArgBool(A, 'emit', False) then
+          AddOut(P);
+    end;
+end;
+
+procedure TInterp.DoLLMScript(const St: TImStmt; var Stopped: Boolean);
+var
+  A: TImArgs;
+  Cfg: TImLLMConfig;
+  Res: TImLLMResult;
+  Req, OutArg, P, Sys, Code, Err: string;
+  SL: TStringList;
+  Sub: TImScript;
+  D: TImDiags;
+  I: Integer;
+begin
+  A := St.Args;
+  Req := PosS(A, 0, 'prompt', ImArg(A, 'request', ''));
+  if ImTrim(Req) = '' then
+    begin
+      AddDiag(St, 'llm_script: missing request text', False);
+      Exit;
+    end;
+  Cfg.BaseUrl := ImArg(A, 'endpoint', '');
+  Cfg.Model := ImArg(A, 'model', GetEnvironmentVariable('Z_IMLANG_LLM_MODEL'));
+  Cfg.ApiKey := ImArg(A, 'key', GetEnvironmentVariable('Z_IMLANG_LLM_KEY'));
+  if Cfg.ApiKey = '' then Cfg.ApiKey := GetEnvironmentVariable('OPENAI_API_KEY');
+  Cfg.AutoDiscovered := False;
+  if Cfg.BaseUrl = '' then
+    begin
+      if not ImLLMResolveConfig(Cfg, Err) then
+        begin
+          AddDiag(St, 'llm_script: ' + Err, False);
+          Exit;
+        end;
+    end;
+  Sys := ImComposeSystemPrompt(ImArg(A, 'template', ''), ImArg(A, 'theme', ''),
+    ImArgInt(A, 'w', FOpt.Width), ImArgInt(A, 'h', FOpt.Height));
+  if not ImLLMChat(Cfg, Sys, Req, ImArgInt(A, 'maxtokens', 1600), Res) then
+    begin
+      AddDiag(St, 'llm_script: ' + Res.Error, False);
+      Exit;
+    end;
+  Code := ExtractLLMCode(Res.Text);
+  OutArg := ImArg(A, 'out', 'ai_script.ims');
+  P := ResolveOut(OutArg);
+  SaveUtf8Text(P, Code);
+  if not ImArgBool(A, 'run', True) then
+    begin
+      AddOut(P);
+      Exit;
+    end;
+  if FDepth >= 8 then
+    begin
+      AddDiag(St, 'llm_script: nesting too deep', False);
+      Exit;
+    end;
+  SL := TStringList.Create;
+  try
+    SL.Text := Code;
+    ImParseScript(SL.Text, Sub, D);
+    for I := 0 to High(D) do
+        ImAddDiag(FDiags, D[I].Line, D[I].Col, 'llm_script: ' + D[I].Msg, D[I].Fatal);
+    Inc(FDepth);
+    try
+      ExecScript(Sub, Stopped);
+    finally
+      Dec(FDepth);
+    end;
+  finally
+    SL.Free;
+  end;
+end;
+
 procedure TInterp.DoText(const St: TImStmt);
 var
   A: TImArgs;
@@ -2486,6 +2731,12 @@ begin
       DoHud(LSt)
   else if (K = 'image') or (K = 'img') or (K = 'photo') then
       DoImage(LSt)
+  else if (K = 'sd_image') or (K = 'ai_image') then
+      DoSDImage(LSt)
+  else if (K = 'llm') or (K = 'ai_text') then
+      DoLLM(LSt)
+  else if (K = 'llm_script') or (K = 'ai_script') then
+      DoLLMScript(LSt, Stopped)
   else if K = 'text' then
       DoText(LSt)
   else if (K = 'para') or (K = 'paragraph') or (K = 'block') then

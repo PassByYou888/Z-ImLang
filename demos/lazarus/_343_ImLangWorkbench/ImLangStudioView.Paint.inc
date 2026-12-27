@@ -215,6 +215,8 @@ begin
       PaintTopButton(D, RTopLive, '○ 实时', 1);
   PaintTopButton(D, RTopRender, '渲染 Ctrl+Enter', 2);
   PaintTopButton(D, RTopFont, '字体', 1);
+  PaintTopButton(D, RTopSD, 'SD 生图', 1);
+  PaintTopButton(D, RTopAI, 'AI 编排', 1);
   PaintTopButton(D, RTopPopout, '独立预览', 1);
   case FLayoutMode of
     0: PaintTopButton(D, RTopLayout, '标准布局', 1);
@@ -2333,6 +2335,66 @@ begin
     RHei(RFontPrimary), Cap, 11.5, TxtC);
 end;
 
+procedure TImLangStudioView.PaintAIModal(D: TDrawEngine);
+var
+  X, Y, W, H: TDEFloat;
+  Hov, En: Boolean;
+  Title, Hint, Cap: string;
+begin
+  X := RX0(RAIModal); Y := RY0(RAIModal);
+  W := RWid(RAIModal); H := RHei(RAIModal);
+  FillRoundRect(D, X, Y, W, H, 14, CPanel);
+  DrawRoundBorder(D, X, Y, W, H, 14, CBorder2, 1);
+  if FAIKind = 0 then
+    begin
+      Title := 'zSD 生图 · stable-diffusion.cpp';
+      Hint := '输入画面描述（英文效果更好）。插入的 sd_image 语句会调用 Z_SD_API_URL（默认 127.0.0.1:8795）并输出图片。';
+    end
+  else
+    begin
+      Title := 'AI 编排 · LLM → ImLang';
+      Hint := '用自然语言描述整张图；LLM 生成 ImLang 脚本（可含 sd_image），写入编辑器并立即渲染。';
+    end;
+  TxtLeft(D, X + 24, Y + 14, W - 90, 26, Title, 16, CText1);
+  TxtLeft(D, X + 24, Y + 44, W - 48, 16, 'Z.ImLang 1.9 · SD / LLM 协作', 10, CText3);
+  TxtLeft(D, X + 24, Y + 72, W - 48, 38, Hint, 10, CText2);
+  DrawCross(D, RX0(RAIClose) + 15, RY0(RAIClose) + 15, 5, CText2, 1.7);
+
+  DrawRoundRect(D, RX0(RAIPrompt), RY0(RAIPrompt), RWid(RAIPrompt), RHei(RAIPrompt),
+    9, CPanel2, CAccent, 1.6);
+  if FAIPrompt = '' then
+      TxtLeft(D, RX0(RAIPrompt) + 12, RY0(RAIPrompt) + 10, RWid(RAIPrompt) - 24, 20,
+        '在这里输入提示词…（支持中文 / 英文，Ctrl+V 粘贴）', 11, CText3)
+  else
+      TxtLeft(D, RX0(RAIPrompt) + 12, RY0(RAIPrompt) + 10, RWid(RAIPrompt) - 24, 52,
+        ClipText(D, FAIPrompt, 11, RWid(RAIPrompt) - 24), 11, CText1);
+
+  if FAIBusy then
+      TxtLeft(D, X + 24, RY1(RAIPrompt) + 14, W - 48, 20, FAIStatus, 10.5, CWarn)
+  else if FAIOk then
+      TxtLeft(D, X + 24, RY1(RAIPrompt) + 14, W - 48, 20,
+        ClipText(D, FAIStatus, 10.5, W - 48), 10.5, CGood)
+  else
+      TxtLeft(D, X + 24, RY1(RAIPrompt) + 14, W - 48, 20,
+        ClipText(D, FAIStatus, 10.5, W - 48), 10.5, CText3);
+
+  En := (not FAIBusy) and (Trim(FAIPrompt) <> '');
+  Hov := En and UIContains(RAISD, FMouseX, FMouseY);
+  DrawRoundRect(D, RX0(RAISD), RY0(RAISD), RWid(RAISD), RHei(RAISD), 8,
+    IfCol(Hov, CPanel3, CPanel2), IfCol(Hov, CBorder2, CBorder), 1);
+  TxtCenter(D, RX0(RAISD), RY0(RAISD), RWid(RAISD), RHei(RAISD),
+    '插入 sd_image 语句', 11, IfCol(En, CText1, CText3));
+
+  Hov := En and UIContains(RAICompose, FMouseX, FMouseY);
+  DrawRoundRect(D, RX0(RAICompose), RY0(RAICompose), RWid(RAICompose), RHei(RAICompose),
+    8, IfCol(En, IfCol(Hov, CAccent, CAccent2), CPanel3), CAccentLine, 1);
+  if FAIBusy then Cap := '正在请求模型…' else Cap := 'LLM 编排并插入脚本';
+  TxtCenter(D, RX0(RAICompose), RY0(RAICompose), RWid(RAICompose), RHei(RAICompose),
+    Cap, 11.5, IfCol(En, CText1, CText3));
+  TxtLeft(D, X + 24, Y + H - 22, W - 48, 16,
+    'Enter 插入 sd_image · Ctrl+Enter LLM 编排 · Esc 关闭', 9.5, CText3);
+end;
+
 procedure TImLangStudioView.PaintModal(D: TDrawEngine);
 begin
   if FModal = smNone then
@@ -2345,6 +2407,7 @@ begin
     smDiags: PaintDiagsModal(D);
     smFont: PaintFontModal(D);
     smStyleForm: PaintStyleFormModal(D);
+    smAI: PaintAIModal(D);
   end;
 end;
 

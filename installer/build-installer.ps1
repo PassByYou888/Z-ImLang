@@ -5,7 +5,7 @@ param(
   [Parameter(Mandatory=$true)][string]$CliExe,
   [Parameter(Mandatory=$true)][string]$McpExe,
   [string]$OutputDir = '',
-  [string]$Version = '1.8.0',
+  [string]$Version = '1.9.0',
   [string]$AppIcon = '',
   [string]$AgentHubDir = '',
   [string]$PythonDir = '',

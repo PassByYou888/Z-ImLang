@@ -184,6 +184,38 @@ begin
     Exit;
   end;
 
+  if FModal = smAI then
+  begin
+    if not UIContains(RAIModal, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RAIClose, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RAISD, P.X, P.Y) then
+    begin
+      AIModalAction(False);
+      Exit;
+    end;
+    if UIContains(RAICompose, P.X, P.Y) then
+    begin
+      AIModalAction(True);
+      Exit;
+    end;
+    if UIContains(RAIPrompt, P.X, P.Y) then
+    begin
+      FAIStatus := '输入完成后按 Enter 插入 sd_image，或 Ctrl+Enter 让 LLM 编排';
+      FAIOk := False;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    Exit;
+  end;
+
   if FModal = smFont then
   begin
     if not UIContains(RFontModal, P.X, P.Y) then
@@ -307,6 +339,8 @@ begin
   if UIContains(RTopLayout, P.X, P.Y) then begin CycleLayout; Exit; end;
   if UIContains(RTopPopout, P.X, P.Y) then begin PopOutPreview; Exit; end;
   if UIContains(RTopFont, P.X, P.Y) then begin OpenFontModal; Exit; end;
+  if UIContains(RTopAI, P.X, P.Y) then begin OpenAIModal(1); Exit; end;
+  if UIContains(RTopSD, P.X, P.Y) then begin OpenAIModal(0); Exit; end;
   if UIContains(RTopRender, P.X, P.Y) then begin RenderNow(True); Exit; end;
   if UIContains(RTopLive, P.X, P.Y) then begin ToggleLive; Exit; end;
   if UIContains(RTopExport, P.X, P.Y) then begin DoExportCurrent; Exit; end;
@@ -859,6 +893,36 @@ begin
     Exit;
   end;
 
+  if FModal = smAI then
+  begin
+    if K.Key = ST_KEY_ESCAPE then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if K.Key = ST_KEY_RETURN then
+    begin
+      AIModalAction(K.Ctrl);
+      Exit;
+    end;
+    if K.Key = ST_KEY_BACK then
+    begin
+      FAIPrompt := StudioTrimUTF8Last(FAIPrompt);
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    if K.Ctrl and (K.Key = Ord('V')) then
+    begin
+      S := StringReplace(StringReplace(UIClipboardGet, #13, ' ', [rfReplaceAll]),
+        #10, ' ', [rfReplaceAll]);
+      if (S <> '') and (Length(FAIPrompt) + Length(S) <= 800) then
+          FAIPrompt := FAIPrompt + S;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    Exit;
+  end;
+
   if FModal = smStyleForm then
   begin
     if K.Key = ST_KEY_ESCAPE then
@@ -1218,6 +1282,16 @@ begin
     TryApplyHexEdit;
     if Scene <> nil then
         Repaint;
+    Exit;
+  end;
+
+  if FModal = smAI then
+  begin
+    T := StringReplace(T, #13, ' ', [rfReplaceAll]);
+    T := StringReplace(T, #10, ' ', [rfReplaceAll]);
+    if Length(FAIPrompt) + Length(T) <= 800 then
+        FAIPrompt := FAIPrompt + T;
+    if Scene <> nil then Repaint;
     Exit;
   end;
 

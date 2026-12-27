@@ -19,12 +19,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Z.Studio"
       VALUE "FileDescription", "Z.ImLang image generation language tool"
-      VALUE "FileVersion", "1.8.0.0"
+      VALUE "FileVersion", "1.9.0.0"
       VALUE "InternalName", "Z.ImLang"
       VALUE "LegalCopyright", "Copyright (c) Z.Studio"
       VALUE "OriginalFilename", "Z.ImLang.exe"
       VALUE "ProductName", "Z.ImLang Workbench"
-      VALUE "ProductVersion", "1.8.0"
+      VALUE "ProductVersion", "1.9.0"
     END
   END
   BLOCK "VarFileInfo"

@@ -16,9 +16,52 @@ program _337_ImLangCLI;
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
+  {$IFDEF MSWINDOWS}Windows, ShellAPI,{$ENDIF}
   SysUtils, Classes, Z.Core, Z.Geometry2D, Z.MemoryRaster,
   Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog,
-  Z.ImLang.Engine, Z.ImLang;
+  Z.ImLang.Engine, Z.ImLang.Integrations, Z.ImLang;
+
+function ArgUtf8(const S: string): string;
+begin
+  Result := S;
+end;
+
+{$IFDEF MSWINDOWS}
+function WinArgUtf8(K: Integer): string;
+var
+  Cmd: UnicodeString;
+  Argv: array of PWideChar;
+  P: PPWideChar;
+  N, I, M: Integer;
+  W: UnicodeString;
+begin
+  Result := '';
+  Cmd := GetCommandLineW;
+  if Cmd = '' then Exit;
+  P := CommandLineToArgvW(PWideChar(Cmd), @N);
+  if (P = nil) or (K < 0) or (K >= N) then Exit;
+  SetLength(Argv, N);
+  for I := 0 to N - 1 do Argv[I] := P[I];
+  if K < N then
+    begin
+      W := UnicodeString(Argv[K]);
+      M := WideCharToMultiByte(CP_UTF8, 0, PWideChar(W), Length(W), nil, 0, nil, nil);
+      SetLength(Result, M);
+      if M > 0 then
+          WideCharToMultiByte(CP_UTF8, 0, PWideChar(W), Length(W), PAnsiChar(Result), M, nil, nil);
+    end;
+  LocalFree(HLOCAL(P));
+end;
+{$ENDIF}
+
+function GetArgUtf8(K: Integer): string;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := WinArgUtf8(K);
+  {$ELSE}
+  Result := GetArgUtf8(K);
+  {$ENDIF}
+end;
 
 var
   Src: string;
@@ -30,6 +73,7 @@ var
   FontDir: string;
   Quiet: Boolean;
   Mode: string;
+  AiPrompt: string;
   I, J, K: Integer;
   Opt: TImRunOptions;
   R: TImRunResult;
@@ -44,9 +88,13 @@ begin
   WriteLn('  _337_ImLangCLI -f script.ims [-d outdir] [--theme name] [--font-dir fonts] [--font file.zFont] [-q]');
   WriteLn('  _337_ImLangCLI "<script>" [-o out.png]');
   WriteLn('  _337_ImLangCLI --card "style=hero title=Hello out=hello.png"');
+  WriteLn('  _337_ImLangCLI --ai "一张赛博朋克风格的产品海报" --theme ocean -o poster.png');
+  WriteLn('  _337_ImLangCLI --sd-status | --llm-status');
   WriteLn('  _337_ImLangCLI --list-styles | --list-templates | --list-palettes | --cheatsheet | --ref | --version');
   WriteLn('');
-  WriteLn('The script is the Z.ImLang text language: card, pack, fuse, canvas, text, roundrect ...');
+  WriteLn('Integrated services:');
+  WriteLn('  zSD Studio : Z_SD_API_URL (default http://127.0.0.1:8795), script sd_image "prompt" out="ai.png"');
+  WriteLn('  LLM        : Z_IMLANG_LLM_URL (auto-discovers 1234/18080/19100/8080), script llm_script "request"');
   WriteLn('Run --cheatsheet for a one-screen summary, --ref for the full reference.');
 end;
 
@@ -58,7 +106,7 @@ begin
       Halt(2);
     end;
   Inc(K);
-  Result := ParamStr(K);
+  Result := GetArgUtf8(K);
 end;
 
 begin
@@ -74,7 +122,7 @@ begin
   K := 1;
   while K <= ParamCount do
     begin
-      Arg := ParamStr(K);
+      Arg := GetArgUtf8(K);
       if (Arg = '-h') or (Arg = '--help') or (Arg = '/?') then
         begin
           Usage;
@@ -84,6 +132,35 @@ begin
         begin
           WriteLn(ImLangVersion);
           Exit;
+        end
+      else if Arg = '--sd-status' then
+        begin
+          if ImSDHealth('', ImSDDefaultToken, Src, Arg) then
+              WriteLn('zSD OK: ', Src)
+          else
+            begin
+              WriteLn('zSD FAIL: ', Arg);
+              Halt(1);
+            end;
+          Exit;
+        end
+      else if Arg = '--llm-status' then
+        begin
+          if ImLLMHealth('', '', Src, Arg) then
+              WriteLn('LLM OK: ', Src)
+          else
+            begin
+              WriteLn('LLM FAIL: ', Arg);
+              Halt(1);
+            end;
+          Exit;
+        end
+      else if Arg = '--ai' then
+        begin
+          AiPrompt := NextArg(K, '--ai');
+          AiPrompt := StringReplace(StringReplace(AiPrompt, '\', '\\', [rfReplaceAll]), '"', '\"', [rfReplaceAll]);
+          Mode := 'ai';
+          Src := 'llm_script "' + AiPrompt + '" out="ai_cli.ims"';
         end
       else if Arg = '--ref' then
         begin
@@ -162,6 +239,11 @@ begin
   Opt.FontFile := FontFile;
   Opt.FontDir := FontDir;
   Opt.Quiet := Quiet;
+  if Mode = 'ai' then
+    begin
+      if Theme <> '' then Src := Src + ' theme=' + Theme;
+      Src := Src + ' w=1200 h=630';
+    end;
   if OutDir <> '' then
     Opt.OutputDir := ExpandFileName(OutDir);
   if ScriptFile <> '' then

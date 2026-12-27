@@ -1,6 +1,6 @@
-# Z.ImLang MCP API 参考（v1.8.0）
+# Z.ImLang MCP API 参考（v1.9.0）
 
-> 服务名：`imlang-mcp` · MCP 协议版本：`2025-06-18` · 语言版本：`1.8.0`
+> 服务名：`imlang-mcp` · MCP 协议版本：`2025-06-18` · 语言版本：`1.9.0`
 > 基础库单元：`src/Z.ImLang.MCP.pas`（`TImMCPCore`、`TImMCPHttpServer`）  
 > 可执行文件：`Z.ImLang.Workbench.exe`（GUI 自带同款 MCP）与 `imlang-mcp.exe`（独立命令行服务，Windows x64 / Linux x86_64）
 
@@ -22,9 +22,9 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 - `--http-listen HOST:PORT` 等价于 `--http`。
 - `--token TOKEN` 启用 Bearer 鉴权：请求头 `Authorization: Bearer <TOKEN>`（也接受 `X-MCP-Token: <TOKEN>`）；未带或错误返回 HTTP 401。`GET /health` 不需要鉴权。
 - `OPTIONS` 返回 204；请求体上限 8 MiB；`--run-ms` > 0 时到时优雅停止（测试用），0 表示常驻。
-- `--version` 打印 `Z.ImLang MCP 1.8.0 language 1.8.0`；`--help` 打印用法。
+- `--version` 打印 `Z.ImLang MCP 1.9.0 language 1.9.0`；`--help` 打印用法。
 
-### 1.1 工作台 GUI 自带 MCP（v1.4.0 起，当前 v1.8.0）
+### 1.1 工作台 GUI 自带 MCP（v1.4.0 起，当前 v1.9.0）
 
 `Z.ImLang.Workbench.exe` 与 `imlang-mcp.exe` 链接同一套 `Z.ImLang.MCP` 单元，因此 GUI 程序本体就是 MCP 服务：
 
@@ -41,7 +41,7 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 
 - `initialize`：返回 `protocolVersion=2025-06-18`、`capabilities.tools`、`serverInfo={name:"imlang-mcp",version:"1.8.0"}`、`instructions`
 - `notifications/initialized`：无 `id` 通知；HTTP 返回 202 空体，stdio 不回包
-- `tools/list`：返回 11 个工具及其 JSON Schema（`additionalProperties=false`）
+- `tools/list`：返回 14 个工具及其 JSON Schema（`additionalProperties=false`）
 - `tools/call`：参数 `{name, arguments}`；结果 `content:[{type:"text",text:"<ResultEnvelope JSON>"}]`，失败时 `isError=true`
 
 
@@ -190,7 +190,7 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 
 - Windows x64（Lazarus 4.8 / FPC 3.2.2）：编译、stdio、HTTP、Z-AgentHub 联调通过。
 - Linux x86_64（FPC 3.2.2，内核 6.x）：编译、stdio、HTTP 渲染通过；未测试 macOS / ARM64（L3）。
-- 版本：MCP 服务与语言均为 `1.8.0`；C API 常量 `C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.8.0'`、`C_IMLANG_MCP_TOOL_COUNT=11`。
+- 版本：MCP 服务与语言均为 `1.9.0`；C API 常量 `C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.8.0'`、`C_IMLANG_MCP_TOOL_COUNT=11`。
 ## 9. v1.7.0 增量
 - 字体工具链切换为 **Z-FontStudio**：`imlang_capabilities.font_system`、`font_dir`、`font_file` 参数描述统一改为 Z-FontStudio `.zFont` 口径；服务与语言版本升至 `1.7.0`。
 - 字体生成由独立项目 `zfontstudio-cli.exe` 完成（如 `fonts --json --limit=N`、`build <族名> --preset=sample-ascii-28 --out=<目录> --overwrite --json`）；MCP 渲染端继续只读取 `.zFont` 并光栅化，支持在脚本中使用 `font dir=` + `font name=` 或 `font file="demo.fonts/xxx.zFont"`。
@@ -240,3 +240,10 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 
 - `imlang_list_templates` 返回 61 个模板的 `{name,style,scene,theme,width,height}`；模板名与样式重名时优先按模板解析（例如 `story-cover` 默认 1080×1920 + `sunset`）。
 - `imlang_render_card` 不传 `width` / `height` 时采用模板默认尺寸（如 1920×1080、1280×720、1080×1920、640×360）。
+
+## v1.9.0 新增 MCP 工具（共 14 个）
+
+- `imlang_sd_status`：无参数；检查 `Z_SD_API_URL`（默认 `http://127.0.0.1:8795/health`），返回 `{ok, endpoint, info, error}`。
+- `imlang_sd_generate`：参数 `prompt`、`negative_prompt`、`model`、`width`、`height`、`steps`、`cfg_scale`、`seed`、`timeout_seconds`、`output_file`，可选 `endpoint`、`token`；调用 zSD 异步任务并等待结果，返回 `{ok, path, file, job_id, width, height, elapsed_ms, error, bytes}`。
+- `imlang_ai_compose`：参数 `prompt`、`template`、`theme`、`width`、`height`、`output_file`、`script_file`、`render`（默认 true）、`endpoint`、`model`、`max_tokens`；让本地 OpenAI 兼容 LLM 生成 ImLang 脚本（可包含 `sd_image`），写 `.ims` 并按需渲染，返回 `{ok, script_file, script, llm{endpoint,model,elapsed_ms}, rendered, render:{...}}`。
+- `imlang_capabilities` 的 `scene_primitives` 增加 `sd_image` / `llm` / `llm_script`，并返回 `sd_api`、`llm_api`、`ai_chain`。

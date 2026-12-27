@@ -1,10 +1,10 @@
-# Z.ImLang API 参考（v1.8.0）
+# Z.ImLang API 参考（v1.9.0）
 
 九个基础库单元位于 `src/`（含原生 MCP 服务单元与工程字体打包单元），门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
 
 ## 1. 门面函数（Z.ImLang.pas）
 
-- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.8.0`。
+- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.9.0`。
 - `function ImRunText(const Src: string; const OutputDir: string = ''): TImRunResult;` 执行一段脚本文本；`OutputDir` 为空时使用当前目录。返回 `TImRunResult`，含 `Ok`、`Outputs`、`Diags`、`StmtCount`。
 - `function ImRunScriptFile(const FileName: string; const OutputDir: string = ''): TImRunResult;` 读取并执行脚本文件。
 - `function ImLanguageReference: string;` 返回多行语言参考文本（由结构化的单元信息生成）。
@@ -72,7 +72,7 @@ end;
 
 - `TImMCPCore`：构造 `Create(const AServerName, AWorkspace: string)`；`HandleJson(const AReqText: string; out ARespText: string): Boolean` 处理一行 JSON-RPC 2.0（无回复的通知返回 False 且 `ARespText` 为空）；属性 `Workspace`。内部实现 MCP `initialize`、`notifications/*`、`tools/list`、`tools/call`，内置 10 个工具、7 个可运行示例与语言参考。
 - `TImMCPHttpServer`：构造 `Create(ACore: TImMCPCore; const ABindAddr: string; const APath: string = '/mcp'; const AToken: string = '')`（`ABindAddr` 形如 `127.0.0.1:19892`）；`Start: Boolean` / `Stop`；属性 `BindHost`、`Port`、`Path`、`LastError`、`RequestCount`。提供 `POST <Path>`（JSON-RPC）、`GET /health`（健康状态，无需鉴权）、`OPTIONS` 204 与 Bearer / `X-MCP-Token` 鉴权。
-- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.8.0'`、`C_IMLANG_MCP_TOOL_COUNT=11`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
+- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.9.0'`、`C_IMLANG_MCP_TOOL_COUNT=11`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
 - 工具调用的返回信封与各工具参数见 [`MCP_API.md`](MCP_API.md)。
 
 ## 3. 典型集成方式
@@ -120,4 +120,11 @@ end;
   - `ImCardStyleDefaultW(Idx)`、`ImCardStyleDefaultH(Idx)`、`ImCardStyleScene(Idx)`：样式默认尺寸与场景；`ImStyleSampleField(Style, Field, DataDir)` 返回样式专属示例字段。
 - `ImCardStyleCount = 109`、`ImTemplateCount = 61`、`ImPaletteNames` 共 64 套。
 - `Z.ImLang.Engine`：`ImLangVersion = '1.8.0'`；`card` 语句支持 `template=NAME`，无显式 w/h/theme 时采用模板默认尺寸与推荐主题。
-- `Z.ImLang.MCP`：`C_IMLANG_MCP_VERSION = '1.8.0'`、`C_IMLANG_MCP_TOOL_COUNT = 11`；新增 `imlang_list_templates`；`imlang_render_card` 新增 `template` 与 `image2` 参数；`imlang_capabilities` 新增 `templates`、`template_count`、`style_count`。
+- `Z.ImLang.MCP`：`C_IMLANG_MCP_VERSION = '1.8.0'`、`C_IMLANG_MCP_TOOL_COUNT = 14`；新增 `imlang_list_templates`；`imlang_render_card` 新增 `template` 与 `image2` 参数；`imlang_capabilities` 新增 `templates`、`template_count`、`style_count`。
+
+## v1.9.0 接口增量（zSD / LLM 集成）
+
+- 新增单元 `Z.ImLang.Integrations`：`ImSDHealth`、`ImSDRequestInit`、`ImSDGenerate`、`ImLLMResolveConfig`、`ImLLMHealth`、`ImLLMChat`、`ImComposeSystemPrompt`、`ImJsonEscape/ImJsonQuote/ImJsonGetStr` 等。
+- `Z.ImLang.Engine`：`ImLangVersion = '1.9.0'`；新增语句 `sd_image` / `ai_image`、`llm` / `ai_text`、`llm_script` / `ai_script`。
+- `Z.ImLang.MCP`：`C_IMLANG_MCP_VERSION = '1.9.0'`、`C_IMLANG_MCP_TOOL_COUNT = 14`；新增 `imlang_sd_status`、`imlang_sd_generate`、`imlang_ai_compose`；`imlang_capabilities` 增加 `sd_api`、`llm_api`、`ai_chain`。
+- 环境变量：`Z_SD_API_URL`（默认 `http://127.0.0.1:8795`）、`Z_SD_API_TOKEN`、`Z_IMLANG_LLM_URL`、`Z_IMLANG_LLM_MODEL`、`Z_IMLANG_LLM_KEY` / `OPENAI_API_KEY`。

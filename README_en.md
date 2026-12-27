@@ -28,9 +28,22 @@ Z-ImLang is the procedural image language branch of the Z graphics stack. It tar
 - **Image compositing**: cover / contain / stretch fit, rounded corners, circular avatars, shadow, opacity, grayscale, tint, focus point and sixteen blend modes
 - **Multi-format export**: `export` / `exportall` / `save` write PNG, PNG24, WebP (lossless/lossy), JPG, BMP (32/24-bit), GIF and TGA (9 formats) with quality and matte colour controls
 - **Alpha channel**: `canvas ... bg=transparent`, RGBA colours, alpha-preserving fusion and transparent card backgrounds for game UI, icons and stickers
-- **Human workbench (Z.ImLang Studio 1.8.0)**: a dark professional IDE drawn entirely with Z.DrawEngine: example library (25 examples), 10 embedded tutorials, 109 real card-style thumbnails with 8 category filters, syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard, a 9-format export matrix, quality slider and an HSV/alpha color picker; integrated **Z-FontStudio** font library and one-click generation, with automatic `<project>.fonts/` packaging on save so projects render cross-platform; one script works across Studio, CLI, API and MCP
-- **Embedded MCP in the GUI binary**: the normal Studio launch automatically exposes the built-in Streamable HTTP MCP server at `127.0.0.1:19892/mcp` (green status-bar pill toggles it); the same exe also runs headless as `--mcp` (stdio) or `--mcp-http`; the standalone `imlang-mcp.exe` exposes the same 11 tools (including `imlang_list_templates`), 9 export formats and Alpha transparency
+- **Human workbench (Z.ImLang Studio 1.9.0)**: a dark professional IDE drawn entirely with Z.DrawEngine: example library (25 examples), 10 embedded tutorials, 109 real card-style thumbnails with 8 category filters, syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard, 4 layouts and a detachable preview window, a 9-format export matrix, quality slider and an HSV/alpha color picker; integrated **Z-FontStudio** font library and one-click generation, with automatic `<project>.fonts/` packaging on save so projects render cross-platform; new **SD Image / AI Compose** dialogs connect zSD Studio diffusion generation and LLM script composition; one script works across Studio, CLI, API and MCP
+- **Embedded MCP in the GUI binary**: the normal Studio launch automatically exposes the built-in Streamable HTTP MCP server at `127.0.0.1:19892/mcp` (green status-bar pill toggles it); the same exe also runs headless as `--mcp` (stdio) or `--mcp-http`; the standalone `imlang-mcp.exe` exposes the same 14 tools (including `imlang_sd_status`, `imlang_sd_generate` and `imlang_ai_compose`), 9 export formats and Alpha transparency
 - **Bundled Z-AgentHub agent loop**: the installer ships the Z-AgentHub runtime (`agenthub\`) and portable Python (`tools\python\`) and generates `agenthub\z_agenthub.json` pointing at `imlang-mcp.exe --stdio`; a user describes a card in Z-AgentHub, the agent writes Z.ImLang code, and MCP renders the image (offline-capable with any model backend the user configures)
+
+---
+
+## What's new in Z.ImLang 1.9.0 (interoperable with zSD Studio and LLMs)
+
+- **zSD Studio (stable-diffusion.cpp) integration**: new language statements `sd_image` / `ai_image` submit diffusion jobs to the local async HTTP API (`http://127.0.0.1:8795`, override with `Z_SD_API_URL`); with `draw=true` (default) the generated image is drawn straight onto the ImLang canvas (`x/y/w/h`, `radius`, `circle`, `opacity`, `fit=cover/contain/stretch`, `blend`, `gray`) and vector text/HUD/shapes/images are layered on top; `draw=false` outputs the raw image and stores its absolute path in `$sd_file`.
+- **OpenAI-compatible LLM integration**: new `llm` / `ai_text` (completion into `$ai`) and `llm_script` / `ai_script` (natural language to executed ImLang script); auto-discovers `Z_IMLANG_LLM_URL` or local ports `1234 / 18080 / 19100 / 8080` (`/v1/models`), covering LM Studio, the Z-AgentHub bundled backend and a local Relay; the system prompt embeds ImLang syntax, 109 styles, 64 palettes, 61 templates and `sd_image` guidance.
+- **CLI collaboration switches**: `--sd-status`, `--llm-status`, and `--ai "<request>" [--theme NAME]` (LLM compose → script → render); Windows Unicode command-line arguments are decoded through `CommandLineToArgvW`.
+- **14 MCP tools**: `imlang_sd_status`, `imlang_sd_generate` and `imlang_ai_compose` added; `imlang_capabilities` reports `sd_api`, `llm_api` and `ai_chain`; scripts passed to `imlang_render` may use `sd_image` / `llm` / `llm_script` for agent-driven multi-image + captions + connectors + HUD + mixed-font composites.
+- **Studio 1.9.0**: top-bar **SD 生图** and **AI 编排** dialogs; SD inserts an `sd_image` statement and renders through zSD; AI Compose asks the LLM for a complete script, replaces the editor content and renders immediately; the dialog shows live zSD / LLM status.
+- **Installer and Z-AgentHub**: still bundles Z-AgentHub, portable Python and `tools\zfontstudio-cli.exe` (now Z-FontStudio 1.1.0); `agenthub\workspace\Z-AGENTHUB.md` documents the 14 tools and zSD/LLM workflow, and the template forwards `Z_SD_API_URL` / `Z_IMLANG_LLM_URL` / `Z_IMLANG_LLM_MODEL`.
+- **Verified**: on a CUDA-enabled Windows machine with `zSDStudio.exe --api-only --backend=cuda --workers=1 --api-port 8795`, `sd_image` produced a 512×512 sd-turbo image; diffusion background + HUD/text composed at 960×540; `--ai` composed through a local OpenAI-compatible service (`qwen3-vl-4b-instruct`); `scripts/test-mcp.ps1` 45 checks and `scripts/test-installed-flow.py` 27 checks pass.
+- **Versions and installer**: all eight binaries rebuilt as `1.9.0.0 / 1.9.0`; `release/Z.ImLang-Workbench-Setup-1.9.0.exe` (43,934,717 B, SHA-256 `1F474B9CFEBBC9CD0087D65729E30DB7DE42AE64F292208EDFD8E140DA53AE4E`).
 
 ---
 
@@ -433,3 +446,9 @@ GPL-3.0-or-later. Third-party components (AggPasMod / Anti-Grain Geometry 2.4, p
 **Studio 1.7.0 full flow: Z-FontStudio builds an Arial `.zFont`, adds it to the library, applies it, then project save packages `fontflow.fonts/` with a copy report**
 
 ![Studio 1.7.0 full flow screenshot](demos/screenshots/studio_v170_fontflow.png)
+
+### v1.9.0 verification (interoperability with zSD Studio and LLMs)
+
+**Studio 1.9.0: new SD / AI Compose top-bar actions; describe an image in natural language and let the LLM compose and render an ImLang script**
+
+![Studio 1.9.0 AI Compose dialog](demos/screenshots/studio_v190_ai.png)

@@ -38,7 +38,10 @@
         "TEMP",
         "TMP",
         "HOME",
-        "USERPROFILE"
+        "USERPROFILE",
+        "Z_SD_API_URL",
+        "Z_IMLANG_LLM_URL",
+        "Z_IMLANG_LLM_MODEL"
       ],
       "env_deny_patterns": [
         ".*(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|AUTH).*"

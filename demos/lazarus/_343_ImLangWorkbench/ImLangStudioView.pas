@@ -23,11 +23,11 @@ uses
   Z.PascalStrings,
   ZUIDemo.Host, ZUIDemo.GDIText,
   Z.ImLang.Types, Z.ImLang.Catalog, Z.ImLang.Engine, Z.ImLang.Export, Z.ImLang,
-  Z.ImLang.ProjectFonts, ImLangWorkbenchData;
+  Z.ImLang.Integrations, Z.ImLang.ProjectFonts, ImLangWorkbenchData;
 
 type
   TStudioPanel = (spExamples, spStyles, spEffects, spAbout);
-  TStudioModal = (smNone, smColor, smLearn, smHelp, smDiags, smFont, smStyleForm);
+  TStudioModal = (smNone, smColor, smLearn, smHelp, smDiags, smFont, smStyleForm, smAI);
   TStudioDrag = (drNone, drSelect, drPan, drQuality, drSV, drHue, drAlpha,
     drSplitEditor, drSplitLibrary, drSplitInspector, drSplitStack);
 
@@ -132,6 +132,12 @@ type
     RFontAliasBtn: array[0..3] of TUIRect;
     RFontPresetBtn: array[0..5] of TUIRect;
 
+    { ---- AI / zSD integration modal ---- }
+    FAIKind: Integer; // 0 zSD image, 1 LLM compose
+    FAIPrompt, FAIStatus: string;
+    FAIBusy, FAIOk: Boolean;
+    RAIModal, RAIClose, RAIPrompt, RAISD, RAICompose: TUIRect;
+
     { ---- effects panel ---- }
     FEffectRects: array of TUIRect;
 
@@ -177,7 +183,7 @@ type
     RW, RH: TDEFloat;
     RTop, RRail, RLib, RPanelBody, REditor, RPreview, RInspector, RStatus: TUIRect;
     RTopRender, RTopLive, RTopExport, RTopExportAll, RTopHelp, RTopOpen,
-      RTopSave, RTopPanel, RRailHelp, RTopLayout, RTopPopout, RTopFont: TUIRect;
+      RTopSave, RTopPanel, RRailHelp, RTopLayout, RTopPopout, RTopFont, RTopSD, RTopAI: TUIRect;
     RStatusMcp: TUIRect;
     RSearchBox, RSearchClear: TUIRect;
     REditorTabBar, RDiagBar: TUIRect;
@@ -261,7 +267,10 @@ type
     procedure PaintHelpModal(D: TDrawEngine);
     procedure PaintDiagsModal(D: TDrawEngine);
     procedure PaintFontModal(D: TDrawEngine);
+    procedure PaintAIModal(D: TDrawEngine);
     procedure PaintStyleFormModal(D: TDrawEngine);
+    procedure OpenAIModal(Kind: Integer);
+    procedure AIModalAction(Compose: Boolean);
     procedure PaintEffectsPanel(D: TDrawEngine);
 
   protected

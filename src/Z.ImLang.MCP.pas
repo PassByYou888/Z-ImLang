@@ -30,18 +30,21 @@ unit Z.ImLang.MCP;{$CODEPAGE UTF8}
     * stdio  - one JSON-RPC 2.0 message per line (newline delimited)
     * HTTP   - Streamable HTTP endpoint POST /mcp plus GET /health
 
-  Tools:
+  Tools (v1.8 baseline + v1.9 AI chain):
     imlang_capabilities      version, formats, styles, palettes, limits
     imlang_render            run a full Z.ImLang script (inline or file)
     imlang_render_card       build and render one styled card from fields
     imlang_render_pack       build and render a card pack from item objects
     imlang_fuse_images       fuse several images with a layout/blend recipe
     imlang_list_styles       list built-in card styles
-    imlang_list_templates    list scene template presets (v1.8)
+    imlang_list_templates    list scene template presets
     imlang_list_palettes     list built-in palettes
     imlang_list_examples     list bundled example scripts
     imlang_get_example       read a bundled example script
     imlang_language_reference  cheat sheet or full language reference
+    imlang_sd_status         check local zSD Studio /health
+    imlang_sd_generate       generate one image through zSD Studio
+    imlang_ai_compose        LLM natural language -> ImLang script (+render)
 
   All source text in this unit is ASCII for maximum compiler/codepage safety.
 }
@@ -54,21 +57,22 @@ uses
   SysUtils, Classes, Math,
   Z.Core, Z.Geometry2D, Z.MemoryRaster,
   Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog,
-  Z.ImLang.Engine, Z.ImLang.Export, Z.ImLang;
+  Z.ImLang.Engine, Z.ImLang.Export, Z.ImLang.Integrations, Z.ImLang;
 
 const
   C_IMLANG_MCP_PROTOCOL_DEFAULT = '2025-06-18';
   C_IMLANG_MCP_SERVER_DEFAULT = 'imlang-mcp';
-  C_IMLANG_MCP_VERSION = '1.8.0';
+  C_IMLANG_MCP_VERSION = '1.9.0';
   C_IMLANG_MCP_HTTP_PATH = '/mcp';
   C_IMLANG_MCP_MAX_BODY = 8 * 1024 * 1024;
-  C_IMLANG_MCP_TOOL_COUNT = 11;
+  C_IMLANG_MCP_TOOL_COUNT = 14;
 
-  ScenePrimitives: array [0 .. 29] of string = (
-    'canvas', 'font', 'image', 'text', 'para', 'pill', 'roundrect', 'rect',
+  ScenePrimitives: array [0 .. 32] of string = (
+    'canvas', 'font', 'image', 'sd_image', 'text', 'para', 'pill', 'roundrect', 'rect',
     'ellipse', 'circle', 'line', 'polyline', 'polygon', 'star', 'arrow',
     'callout', 'hud', 'fade', 'vignette', 'noise', 'blur', 'stripes',
-    'grid', 'dots', 'rings', 'card', 'pack', 'fuse', 'export', 'exportall');
+    'grid', 'dots', 'rings', 'card', 'pack', 'fuse', 'export', 'exportall',
+    'llm', 'llm_script');
 
 type
   TShellJsonKind = (jkNull, jkBool, jkNumber, jkString, jkArray, jkObject);
@@ -132,6 +136,9 @@ type
     function ToolListExamples(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolGetExample(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolLanguageReference(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
+    function ToolSDStatus(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
+    function ToolSDGenerate(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
+    function ToolAICompose(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
   public
     constructor Create(const AServerName, AWorkspace: string);
     function HandleJson(const AReqText: string; out ARespText: string): Boolean;
@@ -1264,6 +1271,33 @@ const
   S_REF =
     '{"type":"object","properties":{"mode":{"type":"string","enum":["cheatsheet","full"],"description":"Default cheatsheet."}},' +
     '"additionalProperties":false}';
+  S_SD_STATS = '{"type":"object","properties":{},"additionalProperties":false}';
+  S_SD_GEN =
+    '{"type":"object","properties":{' +
+    '"prompt":{"type":"string","description":"Positive diffusion prompt."},' +
+    '"negative_prompt":{"type":"string","description":"Negative prompt."},' +
+    '"model":{"type":"string","description":"zSD model package id, e.g. sd-turbo, sd15."},' +
+    '"width":{"type":"integer","description":"Image width, multiple of 64 recommended."},' +
+    '"height":{"type":"integer","description":"Image height."},' +
+    '"steps":{"type":"integer","description":"Sampling steps; 0 uses model default."},' +
+    '"cfg_scale":{"type":"number","description":"CFG scale; 0 uses model default."},' +
+    '"seed":{"type":"integer","description":"Seed; -1 random."},' +
+    '"timeout_seconds":{"type":"integer","description":"Job timeout, default 300."},' +
+    '"output_file":{"type":"string","description":"Output PNG path; relative to workspace."}' +
+    '},"required":["prompt","output_file"],"additionalProperties":false}';
+  S_AI_COMPOSE =
+    '{"type":"object","properties":{' +
+    '"prompt":{"type":"string","description":"Natural-language description of the image/card/scene to build."},' +
+    '"template":{"type":"string","description":"Optional scene template name to force."},' +
+    '"theme":{"type":"string","description":"Optional palette/theme hint."},' +
+    '"width":{"type":"integer"},"height":{"type":"integer"},' +
+    '"output_file":{"type":"string","description":"Final rendered image path when render=true."},' +
+    '"script_file":{"type":"string","description":"Where to save the generated .ims script; default ai_compose.ims in workspace."},' +
+    '"render":{"type":"boolean","description":"Render after composing; default true."},' +
+    '"endpoint":{"type":"string","description":"Optional OpenAI-compatible base URL override."},' +
+    '"model":{"type":"string","description":"Optional LLM model override."},' +
+    '"max_tokens":{"type":"integer","description":"LLM max tokens, default 1600."}' +
+    '},"required":["prompt"],"additionalProperties":false}';
 begin
   Result := '[' +
     ToolToJson('imlang_capabilities',
@@ -1282,7 +1316,13 @@ begin
     ToolToJson('imlang_list_examples', 'List bundled runnable example scripts with names and descriptions.', S_NOARGS) + ',' +
     ToolToJson('imlang_get_example', 'Get the source of a bundled runnable example script.', S_EXAMPLE) + ',' +
     ToolToJson('imlang_language_reference',
-      'Return the one-screen cheat sheet or the full Z.ImLang language reference.', S_REF) +
+      'Return the one-screen cheat sheet or the full Z.ImLang language reference.', S_REF) + ',' +
+    ToolToJson('imlang_sd_status',
+      'Check the local zSD Studio (stable-diffusion.cpp) HTTP service at Z_SD_API_URL or http://127.0.0.1:8795/health.', S_SD_STATS) + ',' +
+    ToolToJson('imlang_sd_generate',
+      'Generate one image with local zSD Studio diffusion and save it to output_file. Use this for photos/illustrations/backgrounds, then embed with imlang_render or imlang_render_card image fields.', S_SD_GEN) + ',' +
+    ToolToJson('imlang_ai_compose',
+      'Use the local OpenAI-compatible LLM to turn a natural-language request into a Z.ImLang script, save the .ims file, and optionally render it (scripts may call sd_image for diffusion images and sd_image will call zSD Studio).', S_AI_COMPOSE) +
     ']';
 end;
 
@@ -1338,6 +1378,9 @@ begin
         Arr.AddArrayItem(jkString).StrVal := ScenePrimitives[I];
     Root.AddObjectItem('palette_count', jkNumber).NumVal := Length(ImSplit(ImPaletteNames, ','));
     Root.AddObjectItem('font_system', jkString).StrVal := 'Z-FontStudio .zFont candidates; use font_dir, font_file, font name=family, text font=';
+    Root.AddObjectItem('sd_api', jkString).StrVal := ImSDDefaultBaseUrl;
+    Root.AddObjectItem('llm_api', jkString).StrVal := ImLLMDefaultBaseUrl;
+    Root.AddObjectItem('ai_chain', jkString).StrVal := 'LLM -> Z.ImLang script -> sd_image (zSD Studio) + layout -> final image';
     Root.AddObjectItem('tool_count', jkNumber).NumVal := C_IMLANG_MCP_TOOL_COUNT;
     Root.AddObjectItem('max_http_body', jkNumber).NumVal := C_IMLANG_MCP_MAX_BODY;
     AText := Root.AsJson;
@@ -1850,6 +1893,230 @@ begin
   end;
 end;
 
+function ImExtractCodeSnippet(const S: string): string;
+var
+  T: string;
+  P, Q: Integer;
+begin
+  T := S;
+  P := Pos('```', T);
+  if P > 0 then
+    begin
+      Delete(T, 1, P + 2);
+      while (T <> '') and (T[1] <> #10) and (T[1] <> #13) do
+          Delete(T, 1, 1);
+      while (T <> '') and ((T[1] = #10) or (T[1] = #13)) do
+          Delete(T, 1, 1);
+      Q := Pos('```', T);
+      if Q > 0 then
+          T := Copy(T, 1, Q - 1);
+    end;
+  Result := Trim(T);
+end;
+
+procedure ImMCPSaveText(const Path, Text: string);
+var
+  FS: TFileStream;
+begin
+  ForceDirectories(ExtractFileDir(Path));
+  FS := TFileStream.Create(Path, fmCreate);
+  try
+    if Length(Text) > 0 then
+        FS.WriteBuffer(Pointer(PChar(Text))^, Length(Text));
+  finally
+    FS.Free;
+  end;
+end;
+
+function TImMCPCore.ToolSDStatus(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
+var
+  Root: TShellJson;
+  Base, Tok, Info, Err: string;
+  Ok: Boolean;
+begin
+  Base := ImSDDefaultBaseUrl;
+  Tok := ImSDDefaultToken;
+  if Trim(Args.GetString('endpoint', '')) <> '' then
+      Base := Trim(Args.GetString('endpoint', ''));
+  if Trim(Args.GetString('token', '')) <> '' then
+      Tok := Trim(Args.GetString('token', ''));
+  Ok := ImSDHealth(Base, Tok, Info, Err);
+  Root := JsonObj;
+  try
+    Root.AddObjectItem('ok', jkBool).BoolVal := Ok;
+    Root.AddObjectItem('endpoint', jkString).StrVal := Base;
+    Root.AddObjectItem('info', jkString).StrVal := Info;
+    Root.AddObjectItem('error', jkString).StrVal := Err;
+    AText := Root.AsJson;
+    AIsError := not Ok;
+    Result := Ok;
+  finally
+    Root.Free;
+  end;
+end;
+
+function TImMCPCore.ToolSDGenerate(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
+var
+  Root: TShellJson;
+  Req: TImSDRequest;
+  Res: TImSDResult;
+  OutF: string;
+  Sz: Int64;
+begin
+  OutF := Trim(Args.GetString('output_file', ''));
+  if OutF = '' then OutF := 'sd_generated.png';
+  OutF := ResolvePath(OutF);
+  if ExtractFileExt(OutF) = '' then OutF := OutF + '.png';
+  Req := ImSDRequestInit;
+  Req.Prompt := Args.GetString('prompt', '');
+  Req.NegativePrompt := Args.GetString('negative_prompt', '');
+  Req.Model := Trim(Args.GetString('model', 'sd-turbo'));
+  if Req.Model = '' then Req.Model := 'sd-turbo';
+  Req.Width := Integer(Args.GetInt('width', 512));
+  Req.Height := Integer(Args.GetInt('height', 512));
+  Req.Steps := Integer(Args.GetInt('steps', 0));
+  Req.CfgScale := Args.GetInt('cfg_scale', 0);
+  Req.Seed := Args.GetInt('seed', -1);
+  Req.TimeoutSec := Integer(Args.GetInt('timeout_seconds', 300));
+  Req.OutputFile := OutF;
+  if Trim(Args.GetString('endpoint', '')) <> '' then
+      Req.BaseUrl := Trim(Args.GetString('endpoint', ''));
+  if Trim(Args.GetString('token', '')) <> '' then
+      Req.Token := Trim(Args.GetString('token', ''));
+  ImSDGenerate(Req, Res);
+  Root := JsonObj;
+  try
+    Root.AddObjectItem('ok', jkBool).BoolVal := Res.Ok;
+    Root.AddObjectItem('path', jkString).StrVal := Res.FileName;
+    Root.AddObjectItem('file', jkString).StrVal := ExtractFileName(Res.FileName);
+    Root.AddObjectItem('job_id', jkString).StrVal := Res.JobId;
+    Root.AddObjectItem('width', jkNumber).NumVal := Res.Width;
+    Root.AddObjectItem('height', jkNumber).NumVal := Res.Height;
+    Root.AddObjectItem('elapsed_ms', jkNumber).NumVal := Res.ElapsedMs;
+    Root.AddObjectItem('error', jkString).StrVal := Res.Error;
+    Sz := -1;
+    if Res.Ok then Sz := ImMCPFileSize(Res.FileName);
+    Root.AddObjectItem('bytes', jkNumber).NumVal := Sz;
+    AText := Root.AsJson;
+    AIsError := not Res.Ok;
+    Result := Res.Ok;
+  finally
+    Root.Free;
+  end;
+end;
+
+function TImMCPCore.ToolAICompose(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
+var
+  Root, RenderRoot, LlmNode: TShellJson;
+  Prompt, Template, Theme, Endpoint, Model, ScriptPath, OutFile, Code, Sys, Err, RenderText: string;
+  W, H: Integer;
+  Cfg: TImLLMConfig;
+  Res: TImLLMResult;
+  Opt: TImRunOptions;
+  DoRender, RenderOk: Boolean;
+begin
+  Prompt := Args.GetString('prompt', '');
+  Template := Trim(Args.GetString('template', ''));
+  Theme := Trim(Args.GetString('theme', ''));
+  Endpoint := Trim(Args.GetString('endpoint', ''));
+  Model := Trim(Args.GetString('model', ''));
+  W := Integer(Args.GetInt('width', 0));
+  H := Integer(Args.GetInt('height', 0));
+  if W <= 0 then W := 1200;
+  if H <= 0 then H := 630;
+  ScriptPath := Trim(Args.GetString('script_file', ''));
+  if ScriptPath = '' then ScriptPath := 'ai_compose.ims';
+  ScriptPath := ResolvePath(ScriptPath);
+  if ExtractFileExt(ScriptPath) = '' then ScriptPath := ScriptPath + '.ims';
+  DoRender := Args.GetBool('render', True);
+
+  Cfg.BaseUrl := Endpoint;
+  Cfg.Model := Model;
+  if Cfg.Model = '' then Cfg.Model := SysUtils.GetEnvironmentVariable('Z_IMLANG_LLM_MODEL');
+  Cfg.ApiKey := SysUtils.GetEnvironmentVariable('Z_IMLANG_LLM_KEY');
+  if Cfg.ApiKey = '' then Cfg.ApiKey := SysUtils.GetEnvironmentVariable('OPENAI_API_KEY');
+  Cfg.AutoDiscovered := False;
+  if Cfg.BaseUrl = '' then
+    begin
+      if not ImLLMResolveConfig(Cfg, Err) then
+        begin
+          AText := '{"ok":false,"error":' + JsonQuote(Err) + '}';
+          AIsError := True;
+          Exit(False);
+        end;
+    end
+  else if Cfg.Model = '' then
+      Cfg.Model := 'local-model';
+
+  Sys := ImComposeSystemPrompt(Template, Theme, W, H);
+  if not ImLLMChat(Cfg, Sys, Prompt, Integer(Args.GetInt('max_tokens', 1600)), Res) then
+    begin
+      AText := '{"ok":false,"error":' + JsonQuote(Res.Error) + ',"endpoint":' +
+        JsonQuote(Cfg.BaseUrl) + '}';
+      AIsError := True;
+      Exit(False);
+    end;
+  Code := ImExtractCodeSnippet(Res.Text);
+  if Trim(Code) = '' then
+    begin
+      AText := '{"ok":false,"error":"LLM returned empty script","raw":' + JsonQuote(Res.Raw) + '}';
+      AIsError := True;
+      Exit(False);
+    end;
+  try
+    ImMCPSaveText(ScriptPath, Code);
+  except
+    on E: Exception do
+      begin
+        AText := '{"ok":false,"error":' + JsonQuote('cannot write script_file: ' + E.Message) + '}';
+        AIsError := True;
+        Exit(False);
+      end;
+  end;
+
+  RenderOk := False;
+  RenderText := '';
+  if DoRender then
+    begin
+      Opt := RunOptionsFor(Args, '');
+      OutFile := Trim(Args.GetString('output_file', ''));
+      if OutFile <> '' then
+          Opt.OutputFile := ResolvePath(OutFile);
+      RenderText := RunAndReport(Code, Opt);
+      RenderOk := Pos('"ok":true', RenderText) > 0;
+    end;
+
+  Root := JsonObj;
+  RenderRoot := nil;
+  try
+    Root.AddObjectItem('ok', jkBool).BoolVal := (not DoRender) or RenderOk;
+    Root.AddObjectItem('script_file', jkString).StrVal := ScriptPath;
+    Root.AddObjectItem('script', jkString).StrVal := Code;
+    LlmNode := Root.AddObjectItem('llm', jkObject);
+    LlmNode.AddObjectItem('endpoint', jkString).StrVal := Res.Endpoint;
+    LlmNode.AddObjectItem('model', jkString).StrVal := Res.Model;
+    LlmNode.AddObjectItem('elapsed_ms', jkNumber).NumVal := Res.ElapsedMs;
+    Root.AddObjectItem('rendered', jkBool).BoolVal := DoRender and RenderOk;
+    if DoRender and (RenderText <> '') then
+      begin
+        if JsonParse(RenderText, RenderRoot, Err) then
+          begin
+            Root.Keys.Add('render');
+            Root.Values.Add(RenderRoot);
+            RenderRoot := nil;
+          end
+        else
+            Root.AddObjectItem('render_raw', jkString).StrVal := RenderText;
+      end;
+    AText := Root.AsJson;
+    AIsError := Pos('"ok":false', AText) > 0;
+    Result := not AIsError;
+  finally
+    RenderRoot.Free;
+    Root.Free;
+  end;
+end;
+
 function TImMCPCore.ExecuteTool(const AName: string; Args: TShellJson; out AText: string;
   out AIsError: Boolean): Boolean;
 begin
@@ -1879,6 +2146,12 @@ begin
         Result := ToolGetExample(Args, AText, AIsError)
     else if AName = 'imlang_language_reference' then
         Result := ToolLanguageReference(Args, AText, AIsError)
+    else if AName = 'imlang_sd_status' then
+        Result := ToolSDStatus(Args, AText, AIsError)
+    else if AName = 'imlang_sd_generate' then
+        Result := ToolSDGenerate(Args, AText, AIsError)
+    else if AName = 'imlang_ai_compose' then
+        Result := ToolAICompose(Args, AText, AIsError)
     else
       begin
         AText := '{"ok":false,"error":' + JsonQuote('unknown tool: ' + AName) + '}';
@@ -1952,7 +2225,7 @@ begin
           ',"capabilities":{"tools":{"listChanged":false}}' +
           ',"serverInfo":{"name":' + JsonQuote(FServerName) + ',"version":' + JsonQuote(C_IMLANG_MCP_VERSION) + '}' +
           ',"instructions":' + JsonQuote(
-            'Z.ImLang MCP server: call imlang_capabilities first, then imlang_render_card / imlang_render_pack / imlang_fuse_images for structured output or imlang_render for full Z.ImLang scripts. Generated files are written to the workspace or the output paths you pass.') + '}';
+            'Z.ImLang MCP server: call imlang_capabilities first, then imlang_render_card / imlang_render_pack / imlang_fuse_images for structured output or imlang_render for full Z.ImLang scripts. For diffusion photos/illustrations use imlang_sd_generate (zSD Studio) and feed the returned path into imlang_render/card; for a fully natural-language request use imlang_ai_compose. Generated files are written to the workspace or the output paths you pass.') + '}';
         ARespText := MakeResult(IdJson, Res);
         Exit(True);
       end;

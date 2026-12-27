@@ -1238,6 +1238,8 @@ begin
     OpenStyleForm(Max(0, FStyleIndex));
   end
   else if T = 'font' then OpenFontModal
+  else if T = 'sdai' then OpenAIModal(0)
+  else if T = 'aiai' then OpenAIModal(1)
   else if T = 'fontgen' then
   begin
     OpenFontModal;
@@ -1776,6 +1778,8 @@ begin
   RTopSave := UIRectWH(X - 66, 11, 66, 34); X := X - 66 - 8;
   RTopOpen := UIRectWH(X - 66, 11, 66, 34); X := X - 66 - 8;
   RTopFont := UIRectWH(X - 56, 11, 56, 34); X := X - 56 - 8;
+  RTopAI := UIRectWH(X - 66, 11, 66, 34); X := X - 66 - 6;
+  RTopSD := UIRectWH(X - 66, 11, 66, 34); X := X - 66 - 8;
   RTopPopout := UIRectWH(X - 78, 11, 78, 34); X := X - 78 - 8;
   RTopLayout := UIRectWH(X - 88, 11, 88, 34); X := X - 88 - 12;
   RTopPanel := UIRectWH(226, 12, 32, 32);
@@ -1907,6 +1911,15 @@ begin
   for I := 0 to High(FStyleFieldNames) do
     FSFFieldRects[I] := UIRectWH(RX0(RStyleModal) + 152, RY0(RStyleModal) + 92 + I * 40,
       ModalW - 180, 32);
+
+  { AI / zSD integration modal }
+  ModalW := 680;
+  ModalH := 340;
+  RAIModal := UIRectWH((W - ModalW) / 2, (H - ModalH) / 2, ModalW, ModalH);
+  RAIClose := UIRectWH(RX1(RAIModal) - 44, RY0(RAIModal) + 12, 30, 30);
+  RAIPrompt := UIRectWH(RX0(RAIModal) + 24, RY0(RAIModal) + 120, ModalW - 48, 72);
+  RAISD := UIRectWH(RX0(RAIModal) + 24, RY1(RAIModal) - 64, 190, 38);
+  RAICompose := UIRectWH(RX1(RAIModal) - 24 - 220, RY1(RAIModal) - 64, 220, 38);
 
   { font library / Z-FontStudio modal }
   ModalW := Min(940, Max(760, W - 100));
@@ -2137,6 +2150,126 @@ begin
   except
     { pop-out preview is optional; never let a copy failure break rendering }
   end;
+end;
+
+function StudioExtractCode(const S: string): string;
+var
+  P, Q: Integer;
+  T: string;
+begin
+  T := S;
+  P := Pos('```', T);
+  if P > 0 then
+    begin
+      Inc(P, 3);
+      Q := Pos('```', Copy(T, P, Length(T)));
+      if Q > 0 then
+          T := Copy(T, P, Q - 1)
+      else
+          T := Copy(T, P, Length(T));
+      P := Pos(#10, T);
+      if P > 0 then T := Copy(T, P + 1, Length(T));
+    end;
+  T := StringReplace(T, #13#10, #10, [rfReplaceAll]);
+  T := StringReplace(T, #13, #10, [rfReplaceAll]);
+  Result := Trim(T);
+end;
+
+procedure TImLangStudioView.OpenAIModal(Kind: Integer);
+var
+  Info, Err: string;
+begin
+  FAIKind := Kind;
+  FAIPrompt := '';
+  FAIBusy := False;
+  FAIOk := False;
+  Info := '';
+  Err := '';
+  if ImSDHealth('', '', Info, Err) then
+      FAIStatus := 'zSD 在线 · ' + Info
+  else
+      FAIStatus := 'zSD 离线 · ' + Err + '（请先启动 zSD Studio，端口 8795）';
+  Info := '';
+  Err := '';
+  if ImLLMHealth('', '', Info, Err) then
+      FAIStatus := FAIStatus + '   |   LLM 在线 · ' + Info
+  else
+      FAIStatus := FAIStatus + '   |   LLM 未发现';
+  FDrag := drNone;
+  FModal := smAI;
+  UpdateLayout;
+  if Scene <> nil then
+      Repaint;
+end;
+
+procedure TImLangStudioView.AIModalAction(Compose: Boolean);
+var
+  Prompt, Src, Err, Info: string;
+  Cfg: TImLLMConfig;
+  LLMRes: TImLLMResult;
+  Sys: string;
+begin
+  if FAIBusy then Exit;
+  Prompt := Trim(FAIPrompt);
+  if Prompt = '' then
+    begin
+      FAIStatus := '请先输入提示词';
+      FAIOk := False;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+  if not Compose then
+    begin
+      Src := 'sd_image "' + StudioQuote(Prompt) + '" out="sd_image.png" model=sd-turbo width=512 height=512 steps=4 draw=false';
+      CloseModal;
+      AppendScriptSnippet(Src, '已调用 zSD 生成图片，见实时预览');
+      if not FLastOK then
+        begin
+          FAIOk := False;
+          FAIStatus := 'zSD 调用失败：' + FLastMsg;
+        end;
+      Exit;
+    end;
+
+  FAIBusy := True;
+  FAIOk := False;
+  FAIStatus := '正在请求 LLM 编排脚本…';
+  if Scene <> nil then Repaint;
+  if not ImLLMResolveConfig(Cfg, Err) then
+    begin
+      FAIBusy := False;
+      FAIStatus := 'LLM 未连接：' + Err;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+  Sys := ImComposeSystemPrompt('', '', 1200, 630);
+  if not ImLLMChat(Cfg, Sys, Prompt, 1200, LLMRes) then
+    begin
+      FAIBusy := False;
+      FAIStatus := 'LLM 调用失败：' + Copy(LLMRes.Error, 1, 120);
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+  Src := StudioExtractCode(LLMRes.Text);
+  if Src = '' then
+    begin
+      FAIBusy := False;
+      FAIStatus := 'LLM 返回了空脚本';
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+  FAIBusy := False;
+  FAIOk := True;
+  Info := LLMRes.Model;
+  CloseModal;
+  PushUndo;
+  FCode := Src + #10;
+  FCaret := Length(FCode) + 1;
+  FSelAnchor := -1;
+  AfterCodeChange;
+  RenderNow(False);
+  AddToast('AI 编排完成', '模型 ' + Info + ' 已生成 ImLang 脚本并渲染', 1);
+  if Scene <> nil then Repaint;
 end;
 
 procedure TImLangStudioView.OpenStyleForm(Idx: Integer);

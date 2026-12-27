@@ -1,4 +1,4 @@
-# Z.ImLang 语言参考（v1.8.0）
+# Z.ImLang 语言参考（v1.9.0）
 
 Z.ImLang 是一种面向程序制图的文本语言：一行一条语句，直接用简单字符串描述画布、图形、图片、卡片、卡包与多图融合。本页是语言手册；也可以运行 `_337_ImLangCLI.exe --ref` 或 `--cheatsheet` 查看内置版本。v1.2.0 起同一套语法可通过原生 MCP 服务调用（`imlang_render` 接受完整脚本，`imlang_render_card` / `imlang_render_pack` / `imlang_fuse_images` 接受结构化字段；详见 [`MCP_API.md`](MCP_API.md)）。
 
@@ -206,3 +206,26 @@ card template=kpi-dashboard-fhd title="季度经营数据看板" subtitle="核�
 
 ### 13.3 新色板（+18）
 `matcha`、`terracotta`、`cobalt`、`burgundy`、`seafoam`、`mustard`、`lilac`、`mocha`、`emerald`、`tangerine`、`pearl`、`graphite`、`electric`、`festival`、`vapor`、`paperink`、`nordic`、`blush`（共 64 套）。
+
+## 14. v1.9.0 增量：zSD 扩散生图与 LLM 编排（相生相融）
+
+### sd_image / ai_image
+
+```
+sd_image "a red apple on a wooden table, product photo" out="apple.png" model=sd-turbo width=512 height=512 steps=1 seed=42
+sd_image "futuristic city skyline at dusk" out="city.png" model=sd-turbo width=512 height=512 steps=1 fit=cover opacity=0.55
+```
+
+- 调用 zSD Studio 本地异步 HTTP API（`Z_SD_API_URL`，默认 `http://127.0.0.1:8795`）；参数：`prompt`/`text`、`out`/`file`、`model`、`width`、`height`、`steps`、`cfg`/`cfg_scale`、`seed`、`timeout`、`negative`/`negative_prompt`、`endpoint`、`token`。
+- `draw=true`（默认）：自动建 画布（若尚无画布）并把结果按 `x/y/w/h` 绘制，支持 `radius`、`circle`、`opacity`、`blend`、`fit=cover|contain|stretch`、`gray`、`filter`；已有画布保持原尺寸，不覆盖其他内容。
+- `draw=false`：不绘制，只把文件加入输出，并把绝对路径写入变量 `$sd_file`（可用 `var=` 改名）。
+
+### llm / ai_text 与 llm_script / ai_script
+
+```
+llm "用一句话介绍 Z.ImLang" out="intro.txt"
+llm_script "做一张科技产品海报：主标题 Z.ImLang 1.9，副标题 集成 zSD 与 LLM，输出 poster.png" out="poster.ims" w=1200 h=630
+```
+
+- `llm`/`ai_text`：调用 OpenAI 兼容 `/chat/completions`，结果默认写入 `$ai`，可用 `out=` 写文件、`emit=true` 加入输出；参数 `prompt`/`text`、`endpoint`、`model`、`key`、`system`、`maxtokens`。
+- `llm_script`/`ai_script`：让 LLM 输出 ImLang 脚本，默认写 `ai_script.ims` 并立即执行（`run=false` 只输出脚本文件）；参数 `prompt`/`request`、`endpoint`、`model`、`key`、`template`、`theme`、`w`、`h`、`maxtokens`、`out`。系统提示内置语法、109 样式、64 色板、61 模板与 `sd_image` 说明。
