@@ -7,7 +7,7 @@ card style=样式 title="标题" subtitle="副标题" body="正文列表" tag="�
      image="cover.png" avatar="me.png" theme=色板 w=1200 h=630 out="card.png"
      [bg=背景色] [accent=主色] [accent2=次色] [price="199"]
 
-- 29 套样式：hero、blog、minimal、quote、stat、magazine、product、event、social、profile、terminal、code、newsletter、changelog、checklist、podcast、promo、pricing、steps、note、tweet、art、split、emblem、video、launch、glass、banner、end。
+- 69 套样式（分文字 / 图文 / 叠图三类）：可用 `--list-styles` 或 Studio 样式库查看全部；经典 29 套为 hero、blog、minimal、quote、stat、magazine、product、event、social、profile、terminal、code、newsletter、changelog、checklist、podcast、promo、pricing、steps、note、tweet、art、split、emblem、video、launch、glass、banner、end。
 - 15 套色板：dark、ocean、sunset、forest、candy、mono、gold、cyber、pastel、crimson、mint、ink、sand、lavender、plum。
 - body 中以 "- " 开头的行会画成项目符号列表；行之间用 \n 分隔。
 - bg=transparent 生成透明背景卡片（适合叠加到其他画面）。

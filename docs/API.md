@@ -1,6 +1,6 @@
-# Z.ImLang API 参考（v1.2.0）
+# Z.ImLang API 参考（v1.5.0）
 
-七个基础库单元位于 `src/`，门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
+八个基础库单元位于 `src/`（含原生 MCP 服务单元），门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
 
 ## 1. 门面函数（Z.ImLang.pas）
 

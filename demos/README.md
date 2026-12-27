@@ -1,6 +1,6 @@
 # Z-ImLang 演示套件
 
-本目录收录 8 个 Lazarus 4.8 / FPC 3.2.2 演示，以及示例脚本、截图与宿主公共单元。
+本目录收录 9 个 Lazarus 4.8 / FPC 3.2.2 演示，以及示例脚本、截图与宿主公共单元。
 
 ## 目录结构
 
@@ -12,6 +12,7 @@
 - `lazarus/_342_ImLangAPI`：门面 API 调用示例（控制台）。
 - `lazarus/_343_ImLangWorkbench`：人类图片生成语言工作台（LCL 图形界面，代码编辑 + 学习文档 + 实时预览 + 案例库 + 多格式导出）。
 - `lazarus/_344_ImLangMCP`：原生 MCP 服务（控制台，stdio + Streamable HTTP，10 个工具）。
+- `lazarus/_345_ImLangFontBuilder`：Windows 系统字体提取器（控制台，按 ascii / latin / cjk 字符集生成 `.zFont` 字库）。
 - `lazarus/Common`：LCL 图形界面演示使用的宿主公共单元（`ZUIDemo.Host.pas`、`ZUIDemo.GDIText.pas`、`ZUIDemo.IME.pas`）。
 - `examples`：可直接运行的 `.ims` 脚本示例。
 - `screenshots`：演示截图与示例输出图。
@@ -29,6 +30,7 @@ lazbuild demos\lazarus\_341_ImLangBatch\_341_ImLangBatch.lpi
 lazbuild demos\lazarus\_342_ImLangAPI\_342_ImLangAPI.lpi
 lazbuild demos\lazarus\_343_ImLangWorkbench\_343_ImLangWorkbench.lpi
 lazbuild demos\lazarus\_344_ImLangMCP\_344_ImLangMCP.lpi
+lazbuild demos\lazarus\_345_ImLangFontBuilder\_345_ImLangFontBuilder.lpi
 ```
 
 可执行文件输出到 `demos/lazarus/Binary/`，中间文件输出到 `demos/lazarus/Temp/`。
@@ -93,6 +95,19 @@ _337_ImLangCLI.exe --list-palettes
 - 测试：`powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1`（真实 HTTP/stdio/Z-AgentHub 进程，41 项断言）。
 - 文档：[`docs/MCP_API.md`](../docs/MCP_API.md)、[`docs/MCP_PRODUCT_DESIGN.md`](../docs/MCP_PRODUCT_DESIGN.md)。
 
+### _345_ImLangFontBuilder
+
+Windows 系统字体提取器：从系统字体提取 GDI 抗锯齿字形并打包为 `.zFont` 位图字库，供 `font file="x.zFont"` 指令加载：
+
+```powershell
+_345_ImLangFontBuilder.exe --family "Microsoft YaHei" --charset cjk --size 40 --out fonts\msyh.zFont
+_345_ImLangFontBuilder.exe --family "Arial" --charset ascii --size 64 --out fonts\arial.zFont
+```
+
+- 参数：`--family`（系统字体族名，支持中文名）、`--out`、`--size`、`--weight`、`--charset ascii|latin|cjk`、`--quiet`。
+- 默认字号：CJK 40px，ASCII/Latin 64px；仅支持 Windows，安装版位于 `tools\_345_ImLangFontBuilder.exe`。
+- 示例：`data/examples/20_系统字库.zFont.ims`，随仓字库 `demos/fonts/arial.zFont`。
+
 ## 示例脚本
 
 - `examples/hello_card.ims`：最小可用卡片。
@@ -103,7 +118,7 @@ _337_ImLangCLI.exe --list-palettes
 
 ## 截图
 
-根目录 README 直接嵌入了 24 张 Demo 图片；完整文件均位于 `screenshots/`：
+根目录 README 末尾直接嵌入了 24 张 Demo 图片；完整文件均位于 `screenshots/`：
 
 - Studio 1.5：`studio_v15_styles.png`、`studio_v15_styleform.png`、`studio_v15_styleform_insert.png`、`studio_v15_effects.png`、`studio_v15_font.png`、`studio_v15_stacked.png`、`studio_v15_focus.png`
 - v1.5 语言能力出图：`demo_v15_photo_hero.png`、`demo_v15_editorial.png`、`demo_v15_text_effects.png`、`demo_v15_photo_filter.jpg`、`demo_v15_multi_layer.png`、`demo_v15_custom_font.png`
@@ -112,4 +127,4 @@ _337_ImLangCLI.exe --list-palettes
 - 旧版界面：`_338_ImLangStudio_1.jpg` 至 `_3.jpg`、`_339_ImLangPack_1.jpg` 至 `_3.jpg`、`_340_ImLangFusion_1.jpg` 至 `_2.jpg`、`_343_ImLangWorkbench_1.png`
 ## 平台说明
 
-八个演示均已在 Windows x64、Lazarus 4.8 / FPC 3.2.2 上编译并运行验证；Linux x86_64（Ubuntu 22.04，FPC 3.2.2）已验证 `_337_ImLangCLI`、`_341_ImLangBatch`、`_342_ImLangAPI`、`_344_ImLangMCP` 四个控制台演示的编译与运行出图（MCP 完成 stdio 与 HTTP 实际渲染），三个 LCL 图形界面演示与人类工作台仅支持 Windows。详见根目录 [`PLATFORM_COMPATIBILITY.md`](../PLATFORM_COMPATIBILITY.md)。
+九个演示均已在 Windows x64、Lazarus 4.8 / FPC 3.2.2 上编译并运行验证；Linux x86_64（Ubuntu 22.04，FPC 3.2.2）已验证 `_337_ImLangCLI`、`_341_ImLangBatch`、`_342_ImLangAPI`、`_344_ImLangMCP` 四个控制台演示的编译与运行出图（MCP 完成 stdio 与 HTTP 实际渲染），三个 LCL 图形界面演示、人类工作台与 Windows 字体构建器 `_345_ImLangFontBuilder` 仅支持 Windows。详见根目录 [`PLATFORM_COMPATIBILITY.md`](../PLATFORM_COMPATIBILITY.md)。

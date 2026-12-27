@@ -1,4 +1,4 @@
-# Z.ImLang MCP 产品设计与评审记录（v1.2.0）
+# Z.ImLang MCP 产品设计与评审记录（v1.2–v1.5）
 
 > 工具：Z.ImLang 原生 MCP 服务（`imlang-mcp`）  
 > 版本：1.2.0（2026-12-26）  
