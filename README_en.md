@@ -4,7 +4,7 @@
 
 **Z-ImLang is a pure Object Pascal image generation language**: plain one-line strings in the command line or a script file produce promo cards, card packs, posters, infographics and fused collages. It sits on the Z rendering stack (DrawEngine / MemoryRaster / Agg) and packages layout, palettes and drawing work behind a small text language, eight library units, a human-facing graphical workbench and a native MCP server for AI clients.
 
-- Repository: <https://gitee.com/passbyyou888/Z-ImLang>
+- Repository: <https://gitee.com/passbyyou888/Z-ImLang> · <https://github.com/PassByYou888/Z-ImLang>
 - Chinese main document: [`README.md`](README.md); machine-readable summary: [`llms.txt`](llms.txt)
 - Language reference: [`docs/LANGUAGE_REFERENCE.md`](docs/LANGUAGE_REFERENCE.md); API: [`docs/API.md`](docs/API.md)
 - MCP API: [`docs/MCP_API.md`](docs/MCP_API.md); MCP product design & review: [`docs/MCP_PRODUCT_DESIGN.md`](docs/MCP_PRODUCT_DESIGN.md); Z-AgentHub integration: [`integrations/z-agenthub/`](integrations/z-agenthub/)
@@ -23,7 +23,7 @@ Z-ImLang is the procedural image language branch of the Z graphics stack. It tar
 - **Multi-image fusion**: `fuse` offers six layouts (grid / row / column / hero / mosaic / overlay) to combine existing pictures or freshly rendered cards; overlay supports mixed blending
 - **Drawing primitives**: canvas, rect / roundrect, ellipse / circle, line, polyline / polygon, star, image / photo, text, para, pill, vignette, noise, blur, stripes, grid, dots, rings, fade
 - **Script features**: variables `let / var / set`, `$name` / `${name|default}` interpolation, `include` fragments, `theme`, `echo`, `end`
-- **Image compositing**: cover / contain / stretch fit, rounded corners, circular avatars, shadow, opacity, grayscale, tint, focus point and eight blend modes
+- **Image compositing**: cover / contain / stretch fit, rounded corners, circular avatars, shadow, opacity, grayscale, tint, focus point and sixteen blend modes
 - **Multi-format export**: `export` / `exportall` / `save` write PNG, PNG24, WebP (lossless/lossy), JPG, BMP (32/24-bit), GIF and TGA (9 formats) with quality and matte colour controls
 - **Alpha channel**: `canvas ... bg=transparent`, RGBA colours, alpha-preserving fusion and transparent card backgrounds for game UI, icons and stickers
 - **Human workbench (Z.ImLang Studio 1.5)**: a dark professional IDE drawn entirely with Z.DrawEngine: example library, 10 embedded tutorials, 69 real card-style thumbnails, syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard, a 9-format export matrix, quality slider and an HSV/alpha color picker; one script works across Studio, CLI, API and MCP
@@ -40,6 +40,111 @@ Z-ImLang is the procedural image language branch of the Z graphics stack. It tar
 - **System font → `.zFont` → renderer rasterization**: `_345_ImLangFontBuilder.exe` (`--family "Microsoft YaHei" --charset cjk|latin|ascii --out x.zFont`) extracts installed system fonts (Unicode family names supported); scripts load them with `font file="x.zFont"`. Studio's top-bar 字体 dialog lists system fonts, builds the `.zFont` and prepends the `font` command automatically.
 - **Z.ImLang Studio 1.5**: four layouts (standard / wide preview / stacked / focus preview), draggable splitters, responsive scaling, a detachable live preview window (top-bar 独立预览, movable to any monitor, Esc closes), a new Effects panel with 10 insertable effect/filter snippets, a style parameter form and the font manager; save/open, 9 export formats and alpha transparency remain.
 - **MCP parity**: `imlang_render` supports `font`, filters, text effects and all 69 styles through scripts; `imlang_render_card` gains `font_file` and `image2`.
+
+---
+## Demo gallery
+
+> Every image below is a real Z.ImLang rendering or a screenshot of the shipped workbench. Click any image to open the full-size file; the complete set lives in [`demos/screenshots/`](demos/screenshots/) with notes in [`demos/README.md`](demos/README.md).
+
+### Studio 1.5 workbench
+
+**69-style library with category filters (All / Text / Photo / Layer)**
+
+![Studio 1.5 style library](demos/screenshots/studio_v15_styles.png)
+
+**Style parameter form: pick a style, fill the fields, generate an editable script**
+
+![Studio 1.5 style parameter form](demos/screenshots/studio_v15_styleform.png)
+
+**Live preview after inserting the generated script**
+
+![Studio 1.5 style script live preview](demos/screenshots/studio_v15_styleform_insert.png)
+
+**Effects and filters panel: insert text effects, image filters and blend snippets**
+
+![Studio 1.5 effects and filters panel](demos/screenshots/studio_v15_effects.png)
+
+**System font dialog: enumerate fonts, extract a `.zFont` and prepend the `font` command**
+
+![Studio 1.5 system font dialog](demos/screenshots/studio_v15_font.png)
+
+**Stacked layout**
+
+![Studio 1.5 stacked layout](demos/screenshots/studio_v15_stacked.png)
+
+**Focus preview layout**
+
+![Studio 1.5 focus preview layout](demos/screenshots/studio_v15_focus.png)
+
+### v1.5 language outputs
+
+**Photo Hero: real photo with overlaid typography**
+
+![Photo Hero card](demos/screenshots/demo_v15_photo_hero.png)
+
+**Editorial: pure typography magazine layout**
+
+![Editorial card](demos/screenshots/demo_v15_editorial.png)
+
+**Text effects: outline, halo, shadow and letter spacing**
+
+![Text effects demo](demos/screenshots/demo_v15_text_effects.png)
+
+**Image filters: brightness, contrast, saturation, vignette and grain**
+
+![Image filter demo](demos/screenshots/demo_v15_photo_filter.jpg)
+
+**Multi-layer blending: screen, opacity and blur**
+
+![Multi-layer blend demo](demos/screenshots/demo_v15_multi_layer.png)
+
+**Custom font rendering after converting a system font to `.zFont`**
+
+![Custom font rendering demo](demos/screenshots/demo_v15_custom_font.png)
+
+### MCP, fusion and batch pipeline
+
+**MCP runtime output: single product card**
+
+![MCP single card output](demos/screenshots/mcp_card.png)
+
+**MCP runtime output: card pack fusion**
+
+![MCP card pack fusion output](demos/screenshots/mcp_pack_fusion.png)
+
+**MCP + Z-AgentHub proxy output**
+
+![MCP AgentHub output](demos/screenshots/mcp_hub_proxy_card.png)
+
+**Multi-image fusion: hero layout**
+
+![Multi-image hero fusion](demos/screenshots/fusion_lab_hero.png)
+
+**Batch card-pack pipeline contact sheet**
+
+![Batch contact sheet](demos/screenshots/batch_contact_sheet.png)
+
+### More UI screenshots
+
+**Studio 2.0 workbench**
+
+![Studio 2.0 workbench](demos/screenshots/_343_ImLangStudio2_1.png)
+
+**Studio 2.0 style thumbnails**
+
+![Studio 2.0 style thumbnails](demos/screenshots/_343_ImLangStudio2_2.png)
+
+**Studio 2.0 transparent game button example**
+
+![Studio 2.0 transparent game button](demos/screenshots/_343_ImLangStudio2_6_alpha.png)
+
+**Legacy card studio / pack factory / fusion lab**
+
+![Legacy card studio](demos/screenshots/_338_ImLangStudio_1.jpg)
+
+![Legacy pack factory](demos/screenshots/_339_ImLangPack_1.jpg)
+
+![Legacy fusion lab](demos/screenshots/_340_ImLangFusion_3.jpg)
 
 ---
 ## Quick start

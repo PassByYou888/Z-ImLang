@@ -4,7 +4,7 @@
 
 **Z-ImLang 是一个纯 Object Pascal 的图片生成语言（Image Generation Language）**：在命令行或脚本里写一行行简单字符串，就能生成宣传卡片、卡包、海报、信息图和拼贴融合图。它构建在 Z 渲染栈（DrawEngine / MemoryRaster / Agg）之上，把重复的排版、配色、绘制工作封装成一套可编程的文本语言和 8 个基础库单元，并附带面向人类的一体化图形工作台与面向 AI 客户端的原生 MCP 服务。
 
-- 仓库：<https://gitee.com/passbyyou888/Z-ImLang>
+- 仓库：<https://gitee.com/passbyyou888/Z-ImLang> · <https://github.com/PassByYou888/Z-ImLang>
 - 中文主文档：本文件；英文文档：[`README_en.md`](README_en.md)；机器可读摘要：[`llms.txt`](llms.txt)
 - 语言参考：[`docs/LANGUAGE_REFERENCE.md`](docs/LANGUAGE_REFERENCE.md)；API 文档：[`docs/API.md`](docs/API.md)
 - MCP 接口：[`docs/MCP_API.md`](docs/MCP_API.md)；产品设计与评审记录：[`docs/MCP_PRODUCT_DESIGN.md`](docs/MCP_PRODUCT_DESIGN.md)；Z-AgentHub 接入示例：[`integrations/z-agenthub/`](integrations/z-agenthub/)
@@ -23,7 +23,7 @@ Z-ImLang 是 Z 图形栈中的"程序制图 / 图片生成语言"分支。它要
 - **多图融合**：`fuse` 支持 6 种布局（grid / row / column / hero / mosaic / overlay），把多张已有图片或刚生成的卡片拼成一张图；overlay 支持混合模式与不透明度
 - **底层图形原语**：canvas、rect / roundrect、ellipse / circle、line、polyline / polygon、star、image / photo、text、para、pill、vignette、noise、blur、stripes、grid、dots、rings、fade
 - **脚本能力**：变量 `let / var / set`、`$name` / `${name|default}` 插值、`include` 复用片段、`theme` 切换默认配色、`echo` 输出、`end` 提前结束
-- **图片合成**：`image` 命令支持 cover / contain / stretch、圆角、圆形头像、透明度、灰度、着色、焦点与 8 种混合模式
+- **图片合成**：`image` 命令支持 cover / contain / stretch、圆角、圆形头像、透明度、灰度、着色、焦点与 16 种混合模式
 - **多格式导出**：`export` / `exportall` / `save` 支持 PNG、PNG24、WebP（无损/有损）、JPG、BMP（32/24 位）、GIF、TGA 共 9 种格式，可设置质量与 matte 底色
 - **Alpha 透明通道**：`canvas ... bg=transparent` 与带 alpha 的颜色/图片/融合/卡片透明背景，面向游戏 UI、图标与贴纸素材
 - **人类工作台（Z.ImLang Studio 1.5）**：基于 Z.DrawEngine 纯自绘的深色专业开发环境：案例库、10 篇内置教程、69 套卡片样式真实缩略图、语法着色代码编辑器、带标尺/网格/透明棋盘格的实时预览、9 格式导出矩阵、质量滑杆与 HSV/Alpha 颜色选择器，一份脚本可在工作台、CLI、API 与 MCP 间复用
@@ -40,6 +40,111 @@ Z-ImLang 是 Z 图形栈中的"程序制图 / 图片生成语言"分支。它要
 - **系统字体 → `.zFont` 字库 → 引擎光栅化**：新增 `_345_ImLangFontBuilder.exe`（`--family "Microsoft YaHei" --charset cjk|latin|ascii --out x.zFont`，支持中文/英文系统字体族名），脚本用 `font file="x.zFont"` 加载；Studio 顶栏「字体」弹窗枚举系统字体、选字符集并一键提取、自动写入 `font` 指令。
 - **Z.ImLang Studio 1.5**：新增 4 种布局（标准布局 / 宽预览 / 上下分栏 / 专注预览）、可拖拽分栏线、窗口缩放自适应、独立预览窗口（顶栏「独立预览」，可拖到第二显示器，轮询实时更新、Esc 关闭）；新增「效果」面板一键插入 10 个特效/滤镜脚本；样式表单弹窗可逐字段填写并生成脚本；集成系统字体弹窗；保存/打开、9 格式导出与透明通道流程保留。
 - **MCP 同步**：`imlang_render` 直接支持脚本内 `font`、滤镜、文字特效与全部 69 套样式；`imlang_render_card` 新增 `font_file` 与 `image2` 字段。
+
+---
+## Demo 图库
+
+> 以下均为仓库内真实运行结果与工作台截图，点击任意图片可查看原图；完整图库见 [`demos/screenshots/`](demos/screenshots/)，说明见 [`demos/README.md`](demos/README.md)。
+
+### Studio 1.5 工作台
+
+**69 套样式库与分类筛选（全部 / 文字 / 图文 / 叠图）**
+
+![Studio 1.5 69 套样式库与分类筛选](demos/screenshots/studio_v15_styles.png)
+
+**样式参数表单：选择样式后逐项填写，生成可编辑脚本**
+
+![Studio 1.5 样式参数表单](demos/screenshots/studio_v15_styleform.png)
+
+**表单生成并插入脚本后的实时预览**
+
+![Studio 1.5 样式脚本实时预览](demos/screenshots/studio_v15_styleform_insert.png)
+
+**效果与滤镜面板：一键插入文字特效、图片滤镜和混合片段**
+
+![Studio 1.5 效果与滤镜面板](demos/screenshots/studio_v15_effects.png)
+
+**系统字体弹窗：枚举系统字体、提取 `.zFont` 并写入 `font` 指令**
+
+![Studio 1.5 系统字体弹窗](demos/screenshots/studio_v15_font.png)
+
+**上下分栏布局**
+
+![Studio 1.5 上下分栏布局](demos/screenshots/studio_v15_stacked.png)
+
+**专注预览布局**
+
+![Studio 1.5 专注预览布局](demos/screenshots/studio_v15_focus.png)
+
+### v1.5 语言能力出图示例
+
+**Photo Hero：真实照片 + 文字叠加**
+
+![Photo Hero 图文卡片](demos/screenshots/demo_v15_photo_hero.png)
+
+**Editorial：纯文字杂志排版**
+
+![Editorial 文字卡片](demos/screenshots/demo_v15_editorial.png)
+
+**文字特效：描边、光晕、阴影、字距**
+
+![文字特效示例](demos/screenshots/demo_v15_text_effects.png)
+
+**图片滤镜：亮度、对比度、饱和度、暗角、颗粒**
+
+![图片滤镜示例](demos/screenshots/demo_v15_photo_filter.jpg)
+
+**多层图片混合：screen / 透明度 / 模糊**
+
+![多层混合示例](demos/screenshots/demo_v15_multi_layer.png)
+
+**系统字体转 `.zFont` 后的自定义字体渲染**
+
+![自定义字体渲染示例](demos/screenshots/demo_v15_custom_font.png)
+
+### MCP、融合与批量生产线
+
+**MCP 实跑输出：单张产品卡**
+
+![MCP 单卡输出](demos/screenshots/mcp_card.png)
+
+**MCP 实跑输出：卡包融合**
+
+![MCP 卡包融合输出](demos/screenshots/mcp_pack_fusion.png)
+
+**MCP + Z-AgentHub 代理输出**
+
+![MCP AgentHub 输出](demos/screenshots/mcp_hub_proxy_card.png)
+
+**多图融合：hero 布局**
+
+![多图融合 hero 布局](demos/screenshots/fusion_lab_hero.png)
+
+**批量卡包生产线联系表**
+
+![批量卡包联系表](demos/screenshots/batch_contact_sheet.png)
+
+### 更多界面截图
+
+**Studio 2.0 工作台**
+
+![Studio 2.0 工作台](demos/screenshots/_343_ImLangStudio2_1.png)
+
+**Studio 2.0 样式缩略图**
+
+![Studio 2.0 样式缩略图](demos/screenshots/_343_ImLangStudio2_2.png)
+
+**Studio 2.0 透明游戏按钮案例**
+
+![Studio 2.0 透明游戏按钮](demos/screenshots/_343_ImLangStudio2_6_alpha.png)
+
+**旧版卡片工作室 / 卡包工厂 / 融合实验室**
+
+![旧版卡片工作室](demos/screenshots/_338_ImLangStudio_1.jpg)
+
+![旧版卡包工厂](demos/screenshots/_339_ImLangPack_1.jpg)
+
+![旧版融合实验室](demos/screenshots/_340_ImLangFusion_3.jpg)
 
 ---
 ## 快速开始
@@ -131,7 +236,7 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 - `_340_ImLangFusion`：多图融合实验室，4 张源卡 + 6 种融合布局 + 间距 / 圆角滑块，一键融合。
 - `_341_ImLangBatch`：批量卡包生产线，15 个卡包主题批量出图并生成联系表。
 - `_342_ImLangAPI`：库 API 调用演示，用 Pascal 代码直接调用门面函数。
-- `_343_ImLangWorkbench`：Z.ImLang Studio 1.5 人类图片生成语言开发环境（LCL 宿主 + Z.DrawEngine 全自绘 UI）：`.lfm` 仅声明宿主窗体与 OpenGL 视图，全部界面由 `ImLangStudioView` 自绘——活动栏、案例库、教程目录、29 套样式缩略图、代码编辑器、标尺/网格/棋盘格预览、检查器与颜色选择器；**内置原生 MCP 服务**（启动自动开放 HTTP 端口、状态栏开关、`--mcp` / `--mcp-http` 独立模式）；程序本体嵌入 `imlang.ico` 图标与版本资源。
+- `_343_ImLangWorkbench`：Z.ImLang Studio 1.5 人类图片生成语言开发环境（LCL 宿主 + Z.DrawEngine 全自绘 UI）：`.lfm` 仅声明宿主窗体与 OpenGL 视图，全部界面由 `ImLangStudioView` 自绘——活动栏、案例库、教程目录、69 套样式缩略图、代码编辑器、标尺/网格/棋盘格预览、检查器与颜色选择器；**内置原生 MCP 服务**（启动自动开放 HTTP 端口、状态栏开关、`--mcp` / `--mcp-http` 独立模式）；程序本体嵌入 `imlang.ico` 图标与版本资源。
 - `_344_ImLangMCP`：独立原生 MCP 服务命令行程序（`imlang-mcp.exe`，Windows / Linux 双平台），支持 stdio 与 Streamable HTTP、10 个工具、Bearer 鉴权与 `/health`；同样嵌入图标与版本资源。
 
 运行截图位于 [`demos/screenshots/`](demos/screenshots/)，MCP 实跑产物见 `mcp_card.png`、`mcp_pack_fusion.png`、`mcp_hub_proxy_card.png`。

@@ -50,7 +50,7 @@ _337_ImLangCLI.exe --list-palettes
 
 ### _338_ImLangStudio
 
-左侧编辑标题、副标题、正文、标签、作者、页脚、数字与引用等字段；右侧上方是 29 套样式与 15 套色板列表，下方是实时预览图；按钮 `RENDER` 渲染当前卡片，`STYLE`、`THEME` 同步选中项到字段，`PACK` 直接把当前配置导出为卡包。
+左侧编辑标题、副标题、正文、标签、作者、页脚、数字与引用等字段；右侧上方是 69 套样式与 15 套色板列表，下方是实时预览图；按钮 `RENDER` 渲染当前卡片，`STYLE`、`THEME` 同步选中项到字段，`PACK` 直接把当前配置导出为卡包。
 
 ### _339_ImLangPack
 
@@ -72,12 +72,14 @@ _337_ImLangCLI.exe --list-palettes
 
 人类图片生成语言工作台（窗体在 `_343_ImLangWorkbenchForm.lfm` 中设计，正文不小于 12pt）：
 
-- 左侧「代码编辑 / 学习文档」：输入脚本，或阅读内嵌的 9 篇教程与完整语言参考。
-- 中间「实时预览 / 诊断与日志」：修改代码后 650ms 防抖自动预览，F5 立即渲染，透明区域显示在深色背景上。
-- 右侧「案例库 / 学习目录」：点击 14 个内置案例即可载入并渲染；点击学习目录切换左侧文档。
-- 顶部工具栏：「渲染 F5」「导出...」「导出全格式」「打开...」「保存...」「实时预览」以及导出格式（9 种）、质量、底色 matte 设置。
-- 点击路径：启动程序 → 右侧点「透明游戏按钮」→ 中间即时预览 → 顶部选 `webp` 点「导出...」保存透明素材；或点「导出全格式」一次写出 9 个文件。
-- 数据来源：`data/examples/*.ims` 与 `data/docs/*.txt`，通过 `tools/build_workbench_data.ps1` 生成 `ImLangWorkbenchData.pas` 打包进可执行文件。
+- Studio 1.5 人类图片生成语言开发环境：深色专业界面，活动栏、案例库、内嵌教程与完整语言参考、69 套样式真实缩略图、语法着色编辑器、带标尺/网格/透明棋盘格的实时预览、检查器、HSV/Alpha 颜色选择器。
+- 4 种可切换布局：标准布局、宽预览、上下分栏、专注预览；分栏线可拖拽，窗口缩放自适应；顶栏「独立预览」可把预览拖到第二显示器，轮询刷新、Esc 关闭。
+- 样式库按「全部 / 文字 / 图文 / 叠图」筛选；点击样式打开参数表单，逐字段填写后生成可编辑脚本并插入编辑器。
+- 「效果」面板内置 10 个文字特效、图片滤镜、混合片段，一键插入脚本。
+- 「字体」弹窗枚举 Windows 系统字体、选择字符集并调用 `tools/_345_ImLangFontBuilder.exe` 提取 `.zFont`，自动写入 `font file=` 指令。
+- 顶部工具栏：「渲染 F5」「导出...」「导出全格式」「打开...」「保存...」、导出格式（9 种）、质量与 matte 设置；支持 PNG / PNG24 / WebP / JPG / BMP32 / BMP24 / GIF / TGA，保留 Alpha 透明通道。
+- 点击路径：启动程序 → 样式面板筛选并点击样式 → 填写参数表单 → 生成并插入脚本 → 中间即时预览 → 顶部选 `webp` 点「导出...」保存透明素材；或点「导出全格式」一次写出 9 个文件。
+- 数据来源：`data/examples/*.ims`、`data/docs/*.txt`、`data/thumbs/style_*.png`，通过 `tools/build_workbench_data.ps1` 生成 `ImLangWorkbenchData.pas` 打包进可执行文件。
 
 ### _344_ImLangMCP
 
@@ -101,14 +103,13 @@ _337_ImLangCLI.exe --list-palettes
 
 ## 截图
 
-- `screenshots/_338_ImLangStudio_1.jpg`、`_2.jpg`、`_3.jpg`
-- `screenshots/_339_ImLangPack_1.jpg`、`_2.jpg`、`_3.jpg`
-- `screenshots/_340_ImLangFusion_1.jpg`、`_2.jpg`、`_3.jpg`
-- `screenshots/_343_ImLangWorkbench_1.png`、`_343_ImLangWorkbench_1.jpg`
-- `screenshots/hello_card.png`、`canvas_shapes.png`、`variables.png`
-- `screenshots/fusion_lab_hero.png`、`batch_contact_sheet.png`
-- `screenshots/mcp_card.png`、`mcp_pack_fusion.png`、`mcp_hub_proxy_card.png`（MCP 服务实跑输出）
+根目录 README 直接嵌入了 24 张 Demo 图片；完整文件均位于 `screenshots/`：
 
+- Studio 1.5：`studio_v15_styles.png`、`studio_v15_styleform.png`、`studio_v15_styleform_insert.png`、`studio_v15_effects.png`、`studio_v15_font.png`、`studio_v15_stacked.png`、`studio_v15_focus.png`
+- v1.5 语言能力出图：`demo_v15_photo_hero.png`、`demo_v15_editorial.png`、`demo_v15_text_effects.png`、`demo_v15_photo_filter.jpg`、`demo_v15_multi_layer.png`、`demo_v15_custom_font.png`
+- MCP 与生产线实跑：`mcp_card.png`、`mcp_pack_fusion.png`、`mcp_hub_proxy_card.png`、`fusion_lab_hero.png`、`batch_contact_sheet.png`
+- Studio 2.0：`_343_ImLangStudio2_1.png` 至 `_343_ImLangStudio2_6_alpha.png`
+- 旧版界面：`_338_ImLangStudio_1.jpg` 至 `_3.jpg`、`_339_ImLangPack_1.jpg` 至 `_3.jpg`、`_340_ImLangFusion_1.jpg` 至 `_2.jpg`、`_343_ImLangWorkbench_1.png`
 ## 平台说明
 
 八个演示均已在 Windows x64、Lazarus 4.8 / FPC 3.2.2 上编译并运行验证；Linux x86_64（Ubuntu 22.04，FPC 3.2.2）已验证 `_337_ImLangCLI`、`_341_ImLangBatch`、`_342_ImLangAPI`、`_344_ImLangMCP` 四个控制台演示的编译与运行出图（MCP 完成 stdio 与 HTTP 实际渲染），三个 LCL 图形界面演示与人类工作台仅支持 Windows。详见根目录 [`PLATFORM_COMPATIBILITY.md`](../PLATFORM_COMPATIBILITY.md)。
