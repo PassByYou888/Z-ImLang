@@ -132,7 +132,7 @@ fuse|collage|combine images="a.png,b.png,c.png" out="fused.png" [w=1200] [h=630]
 
 ### 10.3 系统字体字库 `.zFont`
 `font file="path/to/font.zFont"` 在脚本开头加载自定义字库，之后所有 `text/para/card` 都使用该字库光栅化。
-`.zFont` 由 `_345_ImLangFontBuilder.exe --family "微软雅黑" --charset ascii|cjk|cjk-punct|digits --out name.zFont` 从 Windows 系统字体提取（也可在 Studio 顶栏「字体」弹窗枚举系统字体、选字符集、点击构建）。示例见 `data/examples/20_系统字库.zFont.ims` 与 `demos/fonts/arial.zFont`。
+`.zFont` 由 `_345_ImLangFontBuilder.exe --family "微软雅黑" --charset ascii|latin|cjk --out name.zFont` 从 Windows 系统字体提取（也可在 Studio 顶栏「字体」弹窗枚举系统字体、选字符集、点击构建）。示例见 `data/examples/20_系统字库.zFont.ims` 与 `demos/fonts/arial.zFont`。
 
 ### 10.4 图片二次构图 `image2`
 `card` 新增 `image2="..."` 字段，用于在模板的固定图片框内叠加第二张图（配合主题、透明度由模板控制）；样式表单弹窗会自动生成可编辑的 `card` 语句。
