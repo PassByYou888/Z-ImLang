@@ -1789,6 +1789,39 @@ begin
   if Cs = 'cjk' then Result := '40' else Result := '64';
 end;
 
+function StudioFontFileStem(const FontName: string): string;
+var
+  U: UnicodeString;
+  I, W: Integer;
+begin
+  { Must match Z.FontBuilder.Types.MakeFontFileStem: Z-FontBuilder keeps the
+    on-disk .zFont stem ASCII-only because FPC file APIs on Windows cannot
+    create non-ASCII file names reliably. }
+  Result := '';
+  U := UTF8Decode(FontName);
+  for I := 1 to Length(U) do
+    begin
+      W := Ord(U[I]);
+      if W < 128 then
+        begin
+          if ((W >= 48) and (W <= 57)) or ((W >= 65) and (W <= 90)) or
+             ((W >= 97) and (W <= 122)) or (W = Ord('_')) or
+             (W = Ord('-')) or (W = Ord('.')) then
+            Result := Result + Char(W)
+          else
+            Result := Result + '_';
+        end
+      else
+        begin
+          if (Result <> '') and (Result[Length(Result)] <> '_') then
+            Result := Result + '_';
+          Result := Result + 'U' + IntToHex(W, 4);
+        end;
+    end;
+  if Result = '' then
+    Result := 'Font';
+end;
+
 function StudioDefaultField(const Field, Style, DataDir: string): string;
 var
   F, D: string;
@@ -2036,11 +2069,11 @@ begin
   Cands[1] := ExeDir + 'z-fontbuilder' + PathDelim + 'zfontbuilder-cli.exe';
   Cands[2] := ExeDir + 'zfontbuilder-cli.exe';
   Cands[3] := ExeDir + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim +
-    'Z-FontBuilder' + PathDelim + 'release' + PathDelim + 'stage' + PathDelim +
-    'Z-FontBuilder-1.1.0' + PathDelim + 'zfontbuilder-cli.exe';
+    'Z-FontBuilder' + PathDelim + 'demos' + PathDelim + 'lazarus' + PathDelim +
+    'Binary' + PathDelim + 'zfontbuilder-cli.exe';
   Cands[4] := ExeDir + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim +
     'Z-FontBuilder' + PathDelim + 'release' + PathDelim + 'stage' + PathDelim +
-    'Z-FontBuilder-1.1.0' + PathDelim + 'tools' + PathDelim + 'zfontbuilder-cli.exe';
+    'Z-FontBuilder-1.1.2' + PathDelim + 'zfontbuilder-cli.exe';
   Cands[5] := GetEnvironmentVariable('Z_FONTBUILDER_CLI');
   Builder := '';
   for I := 0 to 5 do
@@ -2060,7 +2093,7 @@ begin
   ForceDirectories(OutDir);
   SizeS := StudioFontSizeArg(Cs);
   { Z-FontBuilder file name: Family_[(FLAGS)]Size[(ASCII)|(CORE)].zFont }
-  FileStem := StringReplace(FontName, ' ', '_', [rfReplaceAll]);
+  FileStem := StudioFontFileStem(FontName);
   if (Cs = 'ascii') or (Cs = 'latin') then
       OutPath := OutDir + PathDelim + FileStem + '_' + SizeS + '(ASCII).zFont'
   else

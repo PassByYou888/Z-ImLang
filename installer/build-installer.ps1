@@ -5,7 +5,7 @@ param(
   [Parameter(Mandatory=$true)][string]$CliExe,
   [Parameter(Mandatory=$true)][string]$McpExe,
   [string]$OutputDir = '',
-  [string]$Version = '1.6.0',
+  [string]$Version = '1.6.1',
   [string]$AppIcon = '',
   [string]$AgentHubDir = '',
   [string]$PythonDir = '',
@@ -84,6 +84,8 @@ try {
   if ([string]::IsNullOrWhiteSpace($FontBuilderExe)) {
     $fbCandidates = New-Object System.Collections.Generic.List[string]
     if (-not [string]::IsNullOrWhiteSpace($env:Z_FONTBUILDER_CLI)) { $fbCandidates.Add($env:Z_FONTBUILDER_CLI) }
+    $fbCandidates.Add((Join-Path (Split-Path -Parent $RepoRoot) 'Z-FontBuilder\demos\lazarus\Binary\zfontbuilder-cli.exe'))
+    $fbCandidates.Add((Join-Path (Split-Path -Parent $RepoRoot) 'Z-FontBuilder\release\stage\Z-FontBuilder-1.1.2\zfontbuilder-cli.exe'))
     $fbCandidates.Add((Join-Path (Split-Path -Parent $RepoRoot) 'Z-FontBuilder\release\stage\Z-FontBuilder-1.1.0\zfontbuilder-cli.exe'))
     foreach ($c in $fbCandidates) {
       if (-not [string]::IsNullOrWhiteSpace($c) -and (Test-Path -LiteralPath $c)) { $FontBuilderExe = $c; break }

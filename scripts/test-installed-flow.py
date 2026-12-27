@@ -493,6 +493,30 @@ def run_installed_agent_flow(inst: Path, work: Path) -> None:
         srv.server_close()
 
 
+def run_installed_font_builder(inst: Path, work: Path) -> None:
+    fb = inst / "tools" / "zfontbuilder-cli.exe"
+    out = work / "fontbuilder_cjk"
+    out.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run([str(fb), "--version"], capture_output=True, timeout=30)
+    ver = (r.stdout or b"") + (r.stderr or b"")
+    check("bundled Z-FontBuilder CLI is 1.1.2",
+          r.returncode == 0 and b"1.1.2" in ver,
+          "rc=%s out=%r" % (r.returncode, ver[:120]))
+    r = subprocess.run(
+        [str(fb), "--font=微软雅黑", "--size=20", "--core=0", "--ascii=1",
+         "--out=%s" % out, "--overwrite"],
+        capture_output=True, timeout=120)
+    expected = out / "U5FAE_U8F6F_U96C5_U9ED1_20(ASCII).zFont"
+    check("bundled Z-FontBuilder builds Chinese font name to ASCII-safe .zFont",
+          r.returncode == 0 and expected.exists() and expected.stat().st_size > 5000,
+          "rc=%s exists=%s stderr=%r" % (r.returncode, expected.exists(), (r.stderr or b"")[:120]))
+    r2 = subprocess.run([str(fb), "--inspect=%s" % expected], capture_output=True, timeout=30)
+    ins = (r2.stdout or b"") + (r2.stderr or b"")
+    check("bundled Z-FontBuilder inspect reads back Chinese family name",
+          r2.returncode == 0 and expected.name.encode("ascii") in ins and b"glyphs=95" in ins,
+          "rc=%s out=%r" % (r2.returncode, ins[:200]))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--install-dir", required=True, help="directory containing the installed package")
@@ -521,6 +545,7 @@ def main() -> int:
     work = Path(tempfile.mkdtemp(prefix="imlang_installed_test_"))
     try:
         run_cli(inst / "imlang-cli.exe", work)
+        run_installed_font_builder(inst, work)
         run_gui_embedded_stdio(inst / "Z.ImLang.Workbench.exe", work)
         run_gui_http_auto(inst / "Z.ImLang.Workbench.exe")
         run_installed_hub(inst, work)
