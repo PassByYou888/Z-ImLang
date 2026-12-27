@@ -58,7 +58,7 @@
 
 **边界与异常**：未知方法返回 `-32601`；非法 JSON 返回 `-32700`；未知工具返回 `isError=true` 与错误文本；缺脚本参数返回 `isError=true`；非法 `format` 明确拒绝；HTTP 缺/错 token 返回 401；请求体上限 8 MiB；只读/写图路径按 `--workspace` 解析相对路径。
 
-**验收标准**：`scripts/test-mcp.ps1` 全部断言 PASS（当前 41 项 0 失败）；Linux 使用 FPC 3.2.2 编译成功且 stdio/HTTP 各完成一次渲染；Z-AgentHub 暴露 10 个代理工具并代理生成卡片与卡包。
+**验收标准**：`scripts/test-mcp.ps1` 全部断言 PASS（当前 42 项 0 失败）；Linux 使用 FPC 3.2.2 编译成功且 stdio/HTTP 各完成一次渲染；Z-AgentHub 暴露 10 个代理工具并代理生成卡片与卡包。
 
 ## 5. 信息架构与任务路径
 
@@ -129,4 +129,4 @@
 - **程序本体图标**：此前仅 `.lpi` 设置 `Icon` 与安装包快捷方式图标，FPC 链接出的 exe 仍是默认图标。新增 `assets/imlang.rc`（`1 ICON` + `VERSIONINFO` 1.4.0）与 `tools/build-resource.ps1`（`windres -O coff` 生成 `assets/imlang.res`），8 个 `.lpr` 全部加入 `{$R '..\..\..\assets\imlang.res'}`；实测 8 个 exe 的 `ExtractAssociatedIcon` 均为同一 Z 图标，`VersionInfo.FileVersion=1.4.0.0`。
 - **安装包随带 Z-AgentHub + Python**：`installer/build-installer.ps1` 新增 `-AgentHubDir` 与 `-PythonDir`（可从同盘相邻仓库或环境变量解析）；用 `git archive HEAD` 取 Z-AgentHub 干净跟踪快照（不带本机 `z_agenthub.json` 与未提交改动），复制其 `bin\ZAgentHub.Desktop.exe`，把便携 Python 放到 `tools\python\`；`installer/imlang.iss` 在首次安装时以 `installer/agenthub/z_agenthub.template.json` 生成 `agenthub\z_agenthub.json`（把 `__IMLANG_MCP__` 与 `__IMLANG_WORKSPACE__` 替换为安装后的 `imlang-mcp.exe` 与 `agenthub\workspace`，转义反斜杠），升级时保留已有配置；`workspace\Z-AGENTHUB.md` 写入智能体规则，`workspace\outputs\` 作为默认出图目录。
 - **安全与边界**：默认只监听回环地址；Z-AgentHub 配置 `allow_outside_workspace=false`，MCP 工具通过 `--workspace` 解析相对输出路径；智能体只通过标准 MCP 协议调用，不锁死 Z-AgentHub——同一 `imlang-mcp.exe --stdio` 或工作台 HTTP 端点可直接接入任意 MCP 客户端。
-- **验收证据**：`scripts/test-mcp.ps1` 41/41；`scripts/test-installed-flow.py` 21/21（安装文件、便携 Python、安装版 CLI Alpha PNG、工作台 `--mcp` stdio、工作台正常启动内置 HTTP `/health` 与 `tools/list`、安装版 Hub 10 工具注册与 `/mcp` 代理 `render_card` + 完整脚本透明 PNG、mock 模型驱动的“提示词 → 智能体写 Z.ImLang 脚本 → MCP 出图 → 最终答复”闭环）。安装包 `Z.ImLang-Workbench-Setup-1.4.0.exe` 约 48.3 MB。详见 [`Z_AGENTHUB_INTEGRATION.md`](Z_AGENTHUB_INTEGRATION.md)。
+- **验收证据**：`scripts/test-mcp.ps1` 42/42；`scripts/test-installed-flow.py` 21/21（安装文件、便携 Python、安装版 CLI Alpha PNG、工作台 `--mcp` stdio、工作台正常启动内置 HTTP `/health` 与 `tools/list`、安装版 Hub 10 工具注册与 `/mcp` 代理 `render_card` + 完整脚本透明 PNG、mock 模型驱动的“提示词 → 智能体写 Z.ImLang 脚本 → MCP 出图 → 最终答复”闭环）。安装包 `Z.ImLang-Workbench-Setup-1.4.0.exe` 约 48.3 MB。详见 [`Z_AGENTHUB_INTEGRATION.md`](Z_AGENTHUB_INTEGRATION.md)。

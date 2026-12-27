@@ -1,15 +1,15 @@
-# Z-AgentHub 图片助手：安装版端到端流程（v1.5.0）
+# Z-AgentHub 图片助手：安装版端到端流程（v1.6.0）
 
 > 目标：用户在 Z-AgentHub 里用自然语言描述需求 → 智能体写出 Z.ImLang 代码 → 通过 MCP 调用 Z.ImLang 渲染成图 → 返回成品路径。  
 > 相关文件：`installer/agenthub/z_agenthub.template.json`、`installer/agenthub/workspace/Z-AGENTHUB.md`、`integrations/z-agenthub/`、`scripts/test-installed-flow.py`。
 
 ## 1. 安装包随带什么
 
-`Z.ImLang-Workbench-Setup-1.5.0.exe` 安装到用户选择的目录（默认当前用户目录，不需要管理员权限），包含：
+`Z.ImLang-Workbench-Setup-1.6.0.exe` 安装到用户选择的目录（默认当前用户目录，不需要管理员权限），包含：
 
 - `Z.ImLang.Workbench.exe`：Studio 1.5 工作台，内嵌原生 MCP（正常启动自动开 HTTP，另支持 `--mcp` / `--mcp-http`）。
-- `imlang-cli.exe`：命令行解释器；`imlang-mcp.exe`：独立原生 MCP 服务（stdio / HTTP）；`tools\_345_ImLangFontBuilder.exe`：Windows 系统字体转 `.zFont` 字库工具。
-- `imlang.ico`：工作台、CLI、MCP 服务 exe 本体内嵌的同一套图标与 1.5.0 版本资源。
+- `imlang-cli.exe`：命令行解释器；`imlang-mcp.exe`：独立原生 MCP 服务（stdio / HTTP）；`tools\zfontbuilder-cli.exe`：外部独立项目 Z-FontBuilder 的字体构建 CLI，把系统字体转 `.zFont` 字库（ImLang 不再内置字体构建器）。
+- `imlang.ico`：工作台、CLI、MCP 服务 exe 本体内嵌的同一套图标与 1.6.0 版本资源。
 - `agenthub\`：从 Z-AgentHub 仓库 `git archive HEAD` 取出的干净运行时（`src\`、`bin\ZAgentHub.Desktop.exe`、`docs\` 等），不含本机配置或未提交改动。
 - `tools\python\`：便携 Python 3.12 运行时（标准库即可运行 Z-AgentHub 核心，无第三方依赖）。
 - `agenthub\z_agenthub.json`：安装时由模板生成，把 `imlang` MCP 用 stdio 接进 Z-AgentHub；已有用户配置在升级时保留。
@@ -111,7 +111,7 @@
 
 ## 6. 验收与排障
 
-- 仓库 MCP 全量回归：`powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-AgentHub 仓库>`（41 项：HTTP/stdio 协议、10 工具、9 格式、Alpha、Z-AgentHub 网关代理）。
+- 仓库 MCP 全量回归：`powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-AgentHub 仓库>`（42 项：HTTP/stdio 协议、10 工具、9 格式、Alpha、Z-AgentHub 网关代理）。
 - 安装版端到端（用随包 Python 运行）：
 
 ```powershell
@@ -126,4 +126,4 @@
 - **智能体不调用工具**：确认所用模型支持 function calling；在设置里换用支持工具调用的模型，或提高 `agent.max_steps` / `max_tool_calls`。
 - **图片没有出现在预期目录**：检查工具调用里的 `output_file` 是否为相对路径（默认在 `agenthub\workspace\` 下解析），以及工具返回的 `outputs[].path`。
 - **工作台内置 MCP 端口被占用**：会自动顺延到下一个可用端口；状态栏胶囊只显示是否开启，实际端口以启动日志或 `--mcp-port` 指定值为准；也可改用 `imlang-mcp.exe --stdio`。
-- **Windows 图标缓存**：升级安装后如果资源管理器仍显示旧图标，刷新或重开目录即可；用 `(Get-Item <exe>).VersionInfo` 可确认 1.5.0 资源已嵌入。
+- **Windows 图标缓存**：升级安装后如果资源管理器仍显示旧图标，刷新或重开目录即可；用 `(Get-Item <exe>).VersionInfo` 可确认 1.6.0 资源已嵌入。

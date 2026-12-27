@@ -253,3 +253,8 @@
 - 分栏拖拽：`drSplitEditor / drSplitInspector / drSplitStack` 命中测试，调整 EditorRatio / InspW / StackRatio 并标记 FNeedFit。
 - 独立预览：`TPreviewWatchForm`（LCL TForm + TImage + 350ms TTimer，watch 文件 mtime/size 变化自动重载，标题显示尺寸，Esc 关闭）；入口参数 `--preview-window --watch=<file>`。
 - 弹窗与配色沿用 Studio 1.5 设计 token；所有新增状态在 `--ui-state` 自测中可复现。
+
+## 12. v1.6.0 UI 设计增量
+- 色板区由单页 15 项改为 2 行 × 5 共 10 项/页，头部显示 `色板 PALETTE · 46  n/5` 与 `‹` / `›` 翻页按钮，支持完整 46 套主题。
+- 字体弹窗从内置 `_345_ImLangFontBuilder` 切换为调用外部独立项目 Z-FontBuilder 的 `zfontbuilder-cli.exe`（安装版 `tools\zfontbuilder-cli.exe`、开发版通过 `Z_FONTBUILDER_CLI` 环境变量或 `..\Z-FontBuilder\release\stage\Z-FontBuilder-1.1.0\` 相对目录定位）；构建后自动写入/替换 `font file="..." as="studio"` 指令并重渲染预览。
+- 示例与教程更新：内嵌 21 个示例（新增 `21_复合场景_MCP.ims`）与 10 篇教程（新增 `10_复合场景与HUD.txt`）。

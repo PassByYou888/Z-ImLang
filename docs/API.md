@@ -1,10 +1,10 @@
-# Z.ImLang API 参考（v1.5.0）
+# Z.ImLang API 参考（v1.6.0）
 
 八个基础库单元位于 `src/`（含原生 MCP 服务单元），门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
 
 ## 1. 门面函数（Z.ImLang.pas）
 
-- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.1.0`。
+- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.6.0`。
 - `function ImRunText(const Src: string; const OutputDir: string = ''): TImRunResult;` 执行一段脚本文本；`OutputDir` 为空时使用当前目录。返回 `TImRunResult`，含 `Ok`、`Outputs`、`Diags`、`StmtCount`。
 - `function ImRunScriptFile(const FileName: string; const OutputDir: string = ''): TImRunResult;` 读取并执行脚本文件。
 - `function ImLanguageReference: string;` 返回多行语言参考文本（由结构化的单元信息生成）。
@@ -36,7 +36,7 @@ end;
 
 ### Z.ImLang.Types.pas
 
-基础类型：颜色 `TImRGBA`、点与矩形、字符串数组、`TImDiag`（`Line`、`Col`、`Msg`、`Fatal`）、`TImDiags`、`TImRunOptions`（`OutputFile`、`OutputDir`、`Width`、`Height`、`Theme`、`Quiet`、`OutputFormat`、`Quality`、`Matte`）、`TImRunResult`。v1.2.0 新增 `OutputFormat/Quality/Matte`，让内嵌自动保存（未在脚本中写 `out=` 时）与 `save/export` 遵循调用方指定的格式、质量与 matte 底色。
+基础类型：颜色 `TImRGBA`、点与矩形、字符串数组、`TImDiag`（`Line`、`Col`、`Msg`、`Fatal`）、`TImDiags`、`TImRunOptions`（`OutputFile`、`OutputDir`、`Width`、`Height`、`Theme`、`Quiet`、`OutputFormat`、`Quality`、`Matte`）、`TImRunResult`。v1.6 增加 `FontDir`（候选字体目录，`;`/`|` 分隔）与 `FontFile`（预加载 `.zFont`）。v1.2.0 新增 `OutputFormat/Quality/Matte`，让内嵌自动保存（未在脚本中写 `out=` 时）与 `save/export` 遵循调用方指定的格式、质量与 matte 底色。
 
 ### Z.ImLang.Syntax.pas
 
@@ -44,7 +44,7 @@ end;
 
 ### Z.ImLang.Surface.pas
 
-绘制表面 `TImSurface`：`Clear`、`Rect`、`RoundRect`、`RoundRectEx`、`Ellipse`、`StrokeEllipse`、`Line`、`PolyLine`、`Polygon`、`Star`、`DrawImage`、`DrawText`、`Paragraph`、`Pill`、`Vignette`、`Noise`、`Blur`、`Stripes`、`Grid`、`Dots`、`Rings`、`Fade`、`SaveToFile` 等；颜色解析 `ParseColor` / `ImParseColor`。
+绘制表面 `TImSurface`：`Clear`、`Rect`、`RoundRect`、`RoundRectEx`、`Ellipse`、`StrokeEllipse`、`Line`、`PolyLine`、`Polygon`、`Star`、`DrawImage`、`DrawText`、`Paragraph`、`Pill`、`Vignette`、`Noise`、`Blur`、`Stripes`、`Grid`、`Dots`、`Rings`、`Fade`、`SaveToFile` 等；颜色解析 `ParseColor` / `ImParseColor`。v1.6 新增字体注册表：`RegisterFont(Name, Path, Activate)`、`UseFontAs(Name, Path)`、`SelectFont(Name)`、`HasFont`、`ResetFont`、`FontName`、`FindFontSlot`，支持多 `.zFont` 并存与按别名切换。
 
 ### Z.ImLang.Catalog.pas
 
@@ -72,7 +72,7 @@ end;
 
 - `TImMCPCore`：构造 `Create(const AServerName, AWorkspace: string)`；`HandleJson(const AReqText: string; out ARespText: string): Boolean` 处理一行 JSON-RPC 2.0（无回复的通知返回 False 且 `ARespText` 为空）；属性 `Workspace`。内部实现 MCP `initialize`、`notifications/*`、`tools/list`、`tools/call`，内置 10 个工具、7 个可运行示例与语言参考。
 - `TImMCPHttpServer`：构造 `Create(ACore: TImMCPCore; const ABindAddr: string; const APath: string = '/mcp'; const AToken: string = '')`（`ABindAddr` 形如 `127.0.0.1:19892`）；`Start: Boolean` / `Stop`；属性 `BindHost`、`Port`、`Path`、`LastError`、`RequestCount`。提供 `POST <Path>`（JSON-RPC）、`GET /health`（健康状态，无需鉴权）、`OPTIONS` 204 与 Bearer / `X-MCP-Token` 鉴权。
-- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.2.0'`、`C_IMLANG_MCP_TOOL_COUNT=10`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
+- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.6.0'`、`C_IMLANG_MCP_TOOL_COUNT=10`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
 - 工具调用的返回信封与各工具参数见 [`MCP_API.md`](MCP_API.md)。
 
 ## 3. 典型集成方式
@@ -90,3 +90,11 @@ end;
 - `Z.ImLang.Catalog.pas`：69 套样式，新增 `ImCardStyleCat / ImCardStyleDesc / ImCardStyleFields / ImCardStyleCount` 查询接口；样式分类为 text / photo / layer。
 - `Z.Agg.pas` 修复：`TAggSpanConvImageBlend.Convert` 按 `SizeOf(TAggColor)`（5 字节）步进，修复图片半透明/混合模式下的像素错位与半幅花屏。
 - 新增 `_345_ImLangFontBuilder` 工具（系统字体 → `.zFont`），MCP 新增/扩展参数见 `docs/MCP_API.md`。
+
+## v1.6.0 接口增量
+- `Z.ImLang.Surface.pas`：新增 `TImFontSlot` 字体槽与 `RegisterFont / UseFontAs / SelectFont / HasFont / ResetFont / FontName / FindFontSlot`；修复 `EnsureSurfaceFont` 加载成功却返回 False 的缺陷。
+- `Z.ImLang.Types.pas`：`TImRunOptions` 新增 `FontDir`、`FontFile`。
+- `Z.ImLang.Engine.pas`：解释器新增候选字体目录登记与解析（`font dir= / font list / font name= / font family= / font file= / as=`）、`text/para/pill/card/pack` 的 `font=` 别名切换、`canvas theme=` 主题渐变起底，以及 `arrow|connector`、`callout|bubble`、`hud|overlay` 原语；`ImLangVersion='1.6.0'`。
+- `Z.ImLang.Catalog.pas`：调色板 15 → 46 套，`ImPaletteNames` 同步。
+- `Z.ImLang.MCP.pas`：`C_IMLANG_MCP_VERSION='1.6.0'`；`imlang_capabilities` 增加 `scene_primitives`（30 个原语名）、`palette_count`、`font_system`；`imlang_render` 增加 `font_dir`/`font_file`，`imlang_render_card`/`imlang_render_pack` 增加 `font`/`font_dir`/`font_file`。
+- 字体构建器 `_345_ImLangFontBuilder` 已从仓库移除，改由独立开源项目 **Z-FontBuilder**（`zfontbuilder-cli.exe`）承担；`Z.ImLang` 运行时只负责 `.zFont` 读取与光栅化。

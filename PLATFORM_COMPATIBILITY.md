@@ -2,7 +2,7 @@
 
 > 适用项目：`Z-ImLang`（Gitee：`passbyyou888/Z-ImLang`）
 > 规范版本：Z 系 Gitee 开源项目《平台与编译器兼容性统一规范》v1.0（2026-12-21）
-> 整理基线：`main` 分支 `v1.5.0` 版本
+> 整理基线：`main` 分支 `v1.6.0` 版本
 
 ## 1. 规范摘要
 
@@ -11,7 +11,7 @@
 - 已验证平台与编译器：见第 3 节（只列仓库有记录者）。
 - 源码设计或可移植目标：见第 4 节。
 - 明确不支持或未实测：见第 4 节。
-- 统一结论：Windows x64 上 Lazarus 4.8 / FPC 3.2.2 v1.5.0 九个演示（`_337`–`_345`，含 `_345_ImLangFontBuilder` 系统字体构建器）编译通过并逐一运行验证（MCP 端到端 41 项断言通过）；Linux x86_64（Ubuntu 22.04）上 FPC 3.2.2 编译并运行验证 CLI / Batch / API / MCP 四个控制台程序与 Z.ImLang 基础库（L1），MCP 完成 stdio 与 HTTP 实际渲染；3 个 LCL 图形界面演示与人类工作台未在 Linux 编译（未装 LCL）；macOS、FreeBSD、ARM64 与 Delphi 未验证。
+- 统一结论：Windows x64 上 Lazarus 4.8 / FPC 3.2.2 v1.6.0 八个演示（`_337`–`_344`）编译通过并逐一运行验证（MCP 端到端 42 项断言通过）；字体构建器已独立为 Z-FontBuilder 项目，不再随本仓库编译。Linux x86_64（Ubuntu 22.04）上 FPC 3.2.2 编译并运行验证 CLI / Batch / API / MCP 四个控制台程序与 Z.ImLang 基础库（L1），MCP 完成 stdio 与 HTTP 实际渲染；3 个 LCL 图形界面演示与人类工作台未在 Linux 编译（未装 LCL）；macOS、FreeBSD、ARM64 与 Delphi 未验证。
 
 ## 2. 兼容性分级图例
 
@@ -22,7 +22,7 @@
 
 ## 3. 已验证环境
 
-- **Windows x64**：Lazarus 4.8 / FPC 3.2.2，9/9 演示在仓库内相对路径下编译通过（v1.5.0 新增 `_345_ImLangFontBuilder`，仅 Windows）。
+- **Windows x64**：Lazarus 4.8 / FPC 3.2.2，8/8 演示在仓库内相对路径下编译通过（v1.6.0 移除内置 `_345_ImLangFontBuilder`，字体构建改由独立 Z-FontBuilder 提供）。
   - v1.0 基线：`_337_ImLangCLI` 实测 `--version`、`--cheatsheet`、`--ref`、`-f` 运行五个示例脚本并出图；`_341_ImLangBatch` 实测输出 15 个卡包与联系表；`_342_ImLangAPI` 实测调用门面出图；`_338_ImLangStudio`、`_339_ImLangPack`、`_340_ImLangFusion` 三个 LCL 图形界面实测启动、交互与截图。
   - v1.1.0：`_343_ImLangWorkbench`（LCL 标准控件，窗体 `_343_ImLangWorkbenchForm.lfm`）启动、点击 14 个内置案例、实时预览与文档切换实测并截图；`_337_ImLangCLI` 实测 `export`/`exportall` 写出 9 种格式，PNG/WebP/BMP32/GIF/TGA 保留 alpha，JPG/PNG24/BMP24 按 matte 合成；GIF 252 色与透明索引经 System.Drawing 逐像素解码复核；`card bg=transparent` 透明卡片实测；安装包经 Inno Setup 6 打包并静默安装启动验证。29 套样式全部渲染并做视觉复检；多图融合 grid / row / column / hero / mosaic / overlay 六种布局实跑；hero 布局按 16:9 单元计算，右侧单列不裁切。
   - v1.2.0：新增 `Z.ImLang.MCP.pas`、`_344_ImLangMCP`（`imlang-mcp.exe`）与 `scripts/test-mcp.ps1`。`imlang-mcp.exe --version` 输出 `Z.ImLang MCP 1.2.0 language 1.2.0`；端到端测试启动真实 HTTP、stdio 与 Z-AgentHub 进程，**PASS=41 FAIL=0**：覆盖 `/health`、401 鉴权、`initialize`（协议 `2025-06-18`）、`tools/list`（10 工具）、`notifications` 202、畸形 JSON `-32700`、未知方法 `-32601`、未知工具 `isError`、9 格式 / 29 样式 / 15 色板、7 个内嵌示例全部渲染、卡包、多图融合（grid/overlay）、透明 PNG（color type 4/6）、`exportall` 9 文件、非法 format 拒绝、stdio 4 回复且通知不回复，以及 Z-AgentHub 注册 10 个 `mcp__imlang__*` 工具并代理渲染卡片与卡包；`_337_ImLangCLI` 与 `_343_ImLangWorkbench` 在核心库升级到 1.2.0 后重新编译通过；v1.2.0 安装包纳入 `imlang-mcp.exe` 并静默安装启动验证。
@@ -75,3 +75,4 @@
 - 2026-12-26：v1.3.0（Studio 2.0）。按最新 Z 系 UI 设计与 Z.DrawEngine 规范重构 `_343_ImLangWorkbench`：`.lfm` 仅声明宿主窗体与 OpenGL 视图，全部界面由 `ImLangStudioView`（5 个 Pascal 源文件/包含文件）自绘；新增活动栏、可筛选案例库、学习中心、29 张真实样式缩略图、语法着色编辑器、带标尺/网格/棋盘格与真实 Alpha 检测的实时预览、9 格式检查器、HSV/Alpha 颜色选择器、文档像素坐标状态栏；Windows x64 Lazarus 4.8 / FPC 3.2.2 编译通过，完成实机截图与点击/颜色选择/样式插入交互回归；语言核心与 MCP 服务保持 1.2.0 不变，Linux GUI 未编译。
 - 2026-12-26：v1.4.0。① `_343_ImLangWorkbench` 内置原生 MCP（正常启动自动 HTTP 19892、状态栏可点击开关、`--no-mcp/--mcp-port/--mcp-token`；同 exe 支持 `--mcp` stdio 与 `--mcp-http` 无界面模式，stdio 用 Win32 标准句柄读写，仅 Windows GUI 构建需要）；② 新增 `assets/imlang.rc` + `tools/build-resource.ps1` 生成 `assets/imlang.res`，8 个 demo `.lpr` 全部 `{$R}` 嵌入图标与 1.4.0 版本信息（仅 Windows PE 资源；Linux 控制台 `fpc` 构建忽略或不使用该 .res）；③ 安装包 v1.4.0 随带 Z-AgentHub 运行时（`agenthub\`，`git archive HEAD` 干净快照 + 桌面 exe）与便携 Python（`tools\python\`），安装时生成 stdio MCP 配置与 `Z-AGENTHUB.md` 工作区规则；④ 测试：Windows `scripts/test-mcp.ps1` 41/41 通过，安装版 `scripts/test-installed-flow.py` 21/21 通过（含 mock 模型驱动的“提示词 → 智能体写 Z.ImLang 代码 → MCP 渲染出图”闭环）。语言核心与 MCP 协议版本仍 1.2.0，Linux 本轮未重编（v1.2.0 的 Linux CLI/MCP 验证结论保留，Linux GUI 不在支持范围）。
 - 2026-12-27：v1.5.0。样式库 29→69 套；新增图片滤镜、16 种混合模式、文字特效与系统字体 `.zFont` 链路（`_345_ImLangFontBuilder` 加入演示套件，共 9 个 demo）；Studio 1.5 新增 4 种布局、独立预览、样式参数表单、效果面板与字体弹窗；4 个 v1.5 可执行文件与安装包构建验证，`test-mcp.ps1` 41/41、`test-installed-flow.py` 21/21 通过；Linux 沿用 v1.2.0 控制台验证结论，v1.5 未在 Linux 重编。
+- 2026-12-27：v1.6.0。① 字体体系统一到独立 Z-FontBuilder：删除 `_345_ImLangFontBuilder` 源码/二进制/打包引用，运行时只读 `.zFont` 并光栅化；新增候选字体目录与多字体注册表（`font dir/name/family/file/list` + `text/para/pill/card/pack font=`），CLI `--font-dir`，MCP `font_dir/font_file/font`；Studio 字体弹窗改调外部 `zfontbuilder-cli.exe`；② 调色板 15→46 套；③ 新增 `arrow/connector`、`callout/bubble`、`hud/overlay` 复合场景原语与 `canvas theme=` 渐变起底；④ 8 个演示与安装脚本升级至 1.6.0，PE 资源版本 1.6.0，`scripts/test-mcp.ps1` 42/42 通过；Workbench 内嵌 21 个示例与 10 篇教程；Linux 沿用 v1.2.0 控制台验证结论，本轮未重编。

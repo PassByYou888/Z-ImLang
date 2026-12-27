@@ -19,22 +19,22 @@ Z-ImLang is a pure Object Pascal image generation language (Object Pascal, GPL-3
 ## Capabilities
 
 - 69 built-in card styles (text / photo / layer): classic 29 (hero, blog, minimal, quote, stat, magazine, product, event, social, profile, terminal, code, newsletter, changelog, checklist, podcast, promo, pricing, steps, note, tweet, art, split, emblem, video, launch, glass, banner, end) plus 40 v1.5 styles across text (editorial, manifesto, spotlight, type-wall, metric, agenda, testimonial, coupon, announce, gradient-quote, mono, sticker, summary, timeline), photo (photo-hero, photo-center, photo-top, photo-left, photo-right, photo-story, photo-card, photo-frame, photo-tint, photo-band, photo-split, photo-trio, photo-poster, photo-overlay, photo-badge, photo-banner) and layer (stack, layers, duo, pop, window, mirror, cutout, prism, collage, filmstrip) categories; query with `--list-styles` or MCP `imlang_list_styles`
-- 15 built-in palettes: dark, ocean, sunset, forest, candy, mono, gold, cyber, pastel, crimson, mint, ink, sand, lavender, plum
+- 46 built-in palettes: dark, ocean, sunset, forest, candy, mono, gold, cyber, pastel, crimson, mint, ink, sand, lavender, plum plus aurora, synthwave, ember, glacier, volcano, midnightblue, nebula, coffee, steel, toxic, hologram, solar, blueprint, arcade, dusk, dawn, ivory, obsidian, neonlime and more
 - Card packs: pack + item + endpack emits numbered cards and inherits theme, author, tag and size
 - Multi-image fusion: fuse with layout=grid, row, column, hero, mosaic or overlay; plus single-image frame mode; pipe-separated images and overlay blending/opacity
 - Canvas primitives: canvas, rect, roundrect, ellipse, circle, line, polyline, polygon, star, text, para, pill, image / photo
 - Effects: vignette, noise, blur, stripes, grid, dots, rings, fade, shadow, gradients, opacity; 16 blend modes (normal, multiply, screen, overlay, softlight, hardlight, add, darken, lighten, difference, exclusion, colorburn, colordodge, hue, saturation, color, luminosity)
 - Image filters: brightness, contrast, saturation, hue, invert, sepia, duotone (duodark/duolight), vignette, grain, blur, sharpen, pixelate, flipx, flipy
 - Text effects: 16-way stroke/strokewidth/strokecolor, double glow/glowwidth/glowcolor, shadow/shadowdx/shadowdy/shadowcolor/shadowopacity, spacing, uppercase
-- Custom font pipeline: `font file="font.zFont"` loads a `.zFont` bitmap font for all text; `_345_ImLangFontBuilder.exe --family "Microsoft YaHei" --charset ascii|latin|cjk --out font.zFont` extracts Windows system fonts (GDI, fixed bitmap size; Windows-only)
+- Font pipeline (v1.6): fonts are built by the independent Z-FontBuilder CLI (`zfontbuilder-cli.exe --font=<family> --size=<px> --out=<dir> --aa=1 --sample --overwrite`). Scripts register candidate directories (`font dir="fonts"`), select fonts by family/alias (`font name="Tahoma" as="title"`) or load directly (`font file="x.zFont" as="body"`), then mix them with `font="title"` on text/para/pill/card/pack. The old `_345_ImLangFontBuilder` is removed.
 - Scripts: let/var/set variables, $name, ${name}, ${name|default}, $(name), include, theme, echo, end
 - Output: 9 export formats via export / exportall / save: png, png24, webp (lossless), webplossy, jpg, bmp (32-bit), bmp24, gif, tga; quality and matte options
 - Alpha channel: canvas bg=transparent (aliases none/alpha/clear), RGBA colours, transparent card backgrounds; alpha kept in png/webp/bmp32/gif/tga, matte-composited in jpg/png24/bmp24
-- Human workbench (Z.ImLang Studio 1.5, _343_ImLangWorkbench): Z.DrawEngine custom-drawn dark IDE with activity rail, example library (14 runnable examples + search/filter), learning center (10 embedded docs + reference), 69 real style thumbnails with All/Text/Photo/Layer filters and field forms, syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard/zoom/pan, 9-format inspector, quality slider and HSV/alpha color picker, 4 layouts and a detachable preview window; docs/UI_DESIGN.md + docs/UI_PRODUCT_DESIGN.md
-- Native MCP server (v1.5.0, _344_ImLangMCP): stdio + Streamable HTTP (default 127.0.0.1:19892/mcp), protocol 2025-06-18, Bearer token auth, /health; 10 tools: imlang_capabilities, imlang_render, imlang_render_card, imlang_render_pack, imlang_fuse_images, imlang_list_styles, imlang_list_palettes, imlang_list_examples, imlang_get_example, imlang_language_reference; 7 embedded runnable examples; test script scripts/test-mcp.ps1 (41 checks pass on Windows)
-- Embedded MCP in the GUI binary (v1.5.0): Z.ImLang.Workbench.exe auto-starts Streamable HTTP MCP on 127.0.0.1:19892 (status-bar MCP pill toggles), supports --no-mcp/--mcp-port/--mcp-token, and runs headless with --mcp (stdio) or --mcp-http; same 10 tools as imlang-mcp.exe
-- Program icons embedded in all nine FPC executables (v1.5.0): assets/imlang.rc + assets/imlang.ico -> assets/imlang.res (tools/build-resource.ps1), included by all 9 demo .lpr files with {$R}; version metadata 1.5.0
-- Installer (v1.5.0): Inno Setup 6 (installer/imlang.iss + build-installer.ps1) bundles Workbench with embedded MCP, CLI, imlang-mcp.exe, _345_ImLangFontBuilder.exe, 69 style thumbnails, font and photo samples, Z-AgentHub runtime (agenthub/) and portable Python (tools/python/); generates agenthub/z_agenthub.json wiring imlang MCP over stdio and workspace rule Z-AGENTHUB.md
+- Human workbench (Z.ImLang Studio 1.6, _343_ImLangWorkbench): Z.DrawEngine custom-drawn dark IDE with activity rail, example library (14 runnable examples + search/filter), learning center (10 embedded docs + reference, 21 embedded examples), 69 real style thumbnails with All/Text/Photo/Layer filters and field forms, syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard/zoom/pan, 9-format inspector, quality slider and HSV/alpha color picker, 4 layouts and a detachable preview window; docs/UI_DESIGN.md + docs/UI_PRODUCT_DESIGN.md
+- Native MCP server (v1.6.0, _344_ImLangMCP): stdio + Streamable HTTP (default 127.0.0.1:19892/mcp), protocol 2025-06-18, Bearer token auth, /health; 10 tools: imlang_capabilities, imlang_render, imlang_render_card, imlang_render_pack, imlang_fuse_images, imlang_list_styles, imlang_list_palettes, imlang_list_examples, imlang_get_example, imlang_language_reference; 7 embedded runnable examples; test script scripts/test-mcp.ps1 (42 checks pass on Windows)
+- Embedded MCP in the GUI binary (v1.6.0): Z.ImLang.Workbench.exe auto-starts Streamable HTTP MCP on 127.0.0.1:19892 (status-bar MCP pill toggles), supports --no-mcp/--mcp-port/--mcp-token, and runs headless with --mcp (stdio) or --mcp-http; same 10 tools as imlang-mcp.exe
+- Program icons embedded in all eight FPC executables (v1.6.0): assets/imlang.rc + assets/imlang.ico -> assets/imlang.res (tools/build-resource.ps1), included by all 9 demo .lpr files with {$R}; version metadata 1.6.0
+- Installer (v1.6.0): Inno Setup 6 (installer/imlang.iss + build-installer.ps1) bundles Workbench with embedded MCP, CLI, imlang-mcp.exe, external tools/zfontbuilder-cli.exe, 69 style thumbnails, font and photo samples, Z-AgentHub runtime (agenthub/) and portable Python (tools/python/); generates agenthub/z_agenthub.json wiring imlang MCP over stdio and workspace rule Z-AGENTHUB.md
 - Installed agent flow: user prompt -> Z-AgentHub agent writes Z.ImLang code -> mcp__imlang__imlang_render / imlang_render_card -> image in agenthub/workspace/outputs; test script scripts/test-installed-flow.py (21 checks, bundled Python, includes mock-model agent loop)
 
 ## Library units (src/)
@@ -56,18 +56,18 @@ Z-ImLang is a pure Object Pascal image generation language (Object Pascal, GPL-3
 - _340_ImLangFusion: GUI fusion lab
 - _341_ImLangBatch: console batch packs
 - _342_ImLangAPI: console facade API demo
-- _343_ImLangWorkbench: Studio 1.5 human GUI workbench (editor, learning docs, live preview, examples, style forms, effects, font dialog, multi-format export, embedded MCP)
+- _343_ImLangWorkbench: Studio 1.6 human GUI workbench (editor, learning docs, live preview, examples, style forms, effects, font dialog, multi-format export, embedded MCP)
 - _344_ImLangMCP: standalone native MCP server (Windows / Linux)
-- _345_ImLangFontBuilder: Windows system-font -> .zFont bitmap font builder
 
 ## License
 
 GPL-3.0-or-later. Third-party notices in THIRD_PARTY_NOTICES.md and LICENSES/.
 
-## v1.5.0 quick facts for agents
+## v1.6.0 quick facts for agents
 
 - 69 built-in card styles (`card style=...`) in 3 categories: text / photo / layer; query with `--list-styles` or MCP `imlang_list_styles`.
 - Image FX: `brightness= contrast= saturation=` (multipliers, default 1), `hue= invert sepia duotone duodark duolight vignette grain blur sharpen pixelate flipx flipy`; `blend=` has 16 modes (normal multiply screen overlay softlight hardlight add darken lighten difference exclusion colorburn colordodge hue saturation color luminosity).
 - Text FX: `stroke=/strokewidth= strokecolor= glow=/glowwidth= glowcolor= shadow= shadowdx= shadowdy= shadowcolor= spacing= uppercase=`.
-- Custom font: `font file="font.zFont"`; build with `_345_ImLangFontBuilder.exe --family "Microsoft YaHei" --charset ascii|latin|cjk --out font.zFont`.
-- Example scripts: `data/examples/15_文字特效.ims` ... `20_系统字库.zFont.ims`.
+- Fonts: `font dir="fonts"` then `font name="Tahoma" as="title"`; use `font="title"` on text/para/pill/card/pack. Build `.zFont` with external Z-FontBuilder `zfontbuilder-cli.exe`. CLI `--font-dir`, MCP `font_dir`/`font_file`/`font`.
+- Example scripts: Workbench embedded examples `15_文字特效.ims` ... `20_系统字库.zFont.ims`, `21_复合场景_MCP.ims`.
+- Composite scene primitives: `arrow|connector`, `callout|bubble`, `hud|overlay`; 46 palettes; `canvas theme=` gradient background; `imlang_capabilities` exposes `scene_primitives`, `palette_count`, `font_system`.
