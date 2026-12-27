@@ -1,10 +1,10 @@
-# Z.ImLang API 参考（v1.7.0）
+# Z.ImLang API 参考（v1.8.0）
 
 九个基础库单元位于 `src/`（含原生 MCP 服务单元与工程字体打包单元），门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
 
 ## 1. 门面函数（Z.ImLang.pas）
 
-- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.7.0`。
+- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.8.0`。
 - `function ImRunText(const Src: string; const OutputDir: string = ''): TImRunResult;` 执行一段脚本文本；`OutputDir` 为空时使用当前目录。返回 `TImRunResult`，含 `Ok`、`Outputs`、`Diags`、`StmtCount`。
 - `function ImRunScriptFile(const FileName: string; const OutputDir: string = ''): TImRunResult;` 读取并执行脚本文件。
 - `function ImLanguageReference: string;` 返回多行语言参考文本（由结构化的单元信息生成）。
@@ -72,7 +72,7 @@ end;
 
 - `TImMCPCore`：构造 `Create(const AServerName, AWorkspace: string)`；`HandleJson(const AReqText: string; out ARespText: string): Boolean` 处理一行 JSON-RPC 2.0（无回复的通知返回 False 且 `ARespText` 为空）；属性 `Workspace`。内部实现 MCP `initialize`、`notifications/*`、`tools/list`、`tools/call`，内置 10 个工具、7 个可运行示例与语言参考。
 - `TImMCPHttpServer`：构造 `Create(ACore: TImMCPCore; const ABindAddr: string; const APath: string = '/mcp'; const AToken: string = '')`（`ABindAddr` 形如 `127.0.0.1:19892`）；`Start: Boolean` / `Stop`；属性 `BindHost`、`Port`、`Path`、`LastError`、`RequestCount`。提供 `POST <Path>`（JSON-RPC）、`GET /health`（健康状态，无需鉴权）、`OPTIONS` 204 与 Bearer / `X-MCP-Token` 鉴权。
-- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.7.0'`、`C_IMLANG_MCP_TOOL_COUNT=10`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
+- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.8.0'`、`C_IMLANG_MCP_TOOL_COUNT=11`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
 - 工具调用的返回信封与各工具参数见 [`MCP_API.md`](MCP_API.md)。
 
 ## 3. 典型集成方式
@@ -87,7 +87,7 @@ end;
 - `TImImageFx` 通过 `TImSurface.DrawImageEx` 应用；16 种混合模式由 `TImBlendMode` / `ImBlendOf` 映射到 AGG 图像混合。
 - `TImTextFx`：`Shadow* / StrokeW / StrokeColor / GlowW / GlowColor / Spacing / Uppercase`，由 `TImSurface.TextEx` 渲染。
 - `TImSurface.UseFont(Path)` / `HasCustomFont` / `FontPath`：加载 `.zFont` 字库并替换文本光栅器；`TImRunOptions.FontFile` 可在运行脚本前预加载字库。
-- `Z.ImLang.Catalog.pas`：69 套样式，新增 `ImCardStyleCat / ImCardStyleDesc / ImCardStyleFields / ImCardStyleCount` 查询接口；样式分类为 text / photo / layer。
+- `Z.ImLang.Catalog.pas`：109 套样式（v1.8 起含 data / hd / wide / story / skin 分类），提供 `ImCardStyleCat / ImCardStyleDesc / ImCardStyleFields / ImCardStyleCount / ImCardStyleDefaultW / ImCardStyleDefaultH / ImCardStyleScene / ImStyleSampleField` 查询接口。
 - `Z.Agg.pas` 修复：`TAggSpanConvImageBlend.Convert` 按 `SizeOf(TAggColor)`（5 字节）步进，修复图片半透明/混合模式下的像素错位与半幅花屏。
 - 新增 `_345_ImLangFontBuilder` 工具（系统字体 → `.zFont`；v1.6 已移除外置，现由独立 Z-FontStudio 提供），MCP 新增/扩展参数见 `docs/MCP_API.md`。
 
@@ -110,3 +110,14 @@ end;
 - `src/Z.ImLang.MCP.pas`：`C_IMLANG_MCP_VERSION='1.7.0'`；`font_dir` 与 `font_system` 描述改为 Z-FontStudio `.zFont` 口径。
 - `tests/test_project_fonts.lpr`（新增）：工程字体打包回归测试 17 项（解析、Unicode ASCII-safe、重名 `_2`、同内容复用、保存/另存为、缺失报告等）。
 - `demos/lazarus/_343_ImLangWorkbench`：新增 `--open FILE.ims`，字体弹窗字库/生成双页 UI，保存工程时调用 `ImPackageProjectFonts`。
+
+
+## v1.8.0 接口增量
+
+- `Z.ImLang.Catalog` 新增模板注册与解析接口：
+  - `ImTemplateCount: Integer`、`ImTemplateName(Idx)`、`ImTemplateStyle(Idx)`、`ImTemplateScene(Idx)`、`ImTemplateTheme(Idx)`、`ImTemplateWidth(Idx)`、`ImTemplateHeight(Idx)`。
+  - `ImResolveTemplate(Name, Style, W, H, Theme)`、`ImResolveCardKind(Name, Style, DefW, DefH, DefTheme)`：统一的样式/模板解析入口；模板名优先于同名样式。
+  - `ImCardStyleDefaultW(Idx)`、`ImCardStyleDefaultH(Idx)`、`ImCardStyleScene(Idx)`：样式默认尺寸与场景；`ImStyleSampleField(Style, Field, DataDir)` 返回样式专属示例字段。
+- `ImCardStyleCount = 109`、`ImTemplateCount = 61`、`ImPaletteNames` 共 64 套。
+- `Z.ImLang.Engine`：`ImLangVersion = '1.8.0'`；`card` 语句支持 `template=NAME`，无显式 w/h/theme 时采用模板默认尺寸与推荐主题。
+- `Z.ImLang.MCP`：`C_IMLANG_MCP_VERSION = '1.8.0'`、`C_IMLANG_MCP_TOOL_COUNT = 11`；新增 `imlang_list_templates`；`imlang_render_card` 新增 `template` 与 `image2` 参数；`imlang_capabilities` 新增 `templates`、`template_count`、`style_count`。

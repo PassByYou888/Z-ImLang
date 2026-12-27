@@ -1,4 +1,4 @@
-# Z.ImLang 语言参考（v1.7.0）
+# Z.ImLang 语言参考（v1.8.0）
 
 Z.ImLang 是一种面向程序制图的文本语言：一行一条语句，直接用简单字符串描述画布、图形、图片、卡片、卡包与多图融合。本页是语言手册；也可以运行 `_337_ImLangCLI.exe --ref` 或 `--cheatsheet` 查看内置版本。v1.2.0 起同一套语法可通过原生 MCP 服务调用（`imlang_render` 接受完整脚本，`imlang_render_card` / `imlang_render_pack` / `imlang_fuse_images` 接受结构化字段；详见 [`MCP_API.md`](MCP_API.md)）。
 
@@ -83,8 +83,8 @@ card style=hero title="..." subtitle="..." body="..." tag="..." author="..."
 - `bg=transparent` 生成透明背景卡片（调色板驱动的版式保留透明背景与前景）；输出扩展名决定格式，例如 `out="card.webp"`。
 - `card`（别名 `poster`）根据 `style` 选择版式，把字段填入模板并输出；默认输出 `card_<style>.png`。
 - `body` 中以 `- ` 或圆点开头的行会绘制成项目符号列表。
-- 69 套样式（v1.5 扩充，分 `text` / `photo` / `layer` 三类）：经典 29 套为 `hero`、`blog`、`minimal`、`quote`、`stat`、`magazine`、`product`、`event`、`social`、`profile`、`terminal`、`code`、`newsletter`、`changelog`、`checklist`、`podcast`、`promo`、`pricing`、`steps`、`note`、`tweet`、`art`、`split`、`emblem`、`video`、`launch`、`glass`、`banner`、`end`；新增 40 套及分类见 §10.5。
-- 46 套调色板：`dark`、`ocean`、`sunset`、`forest`、`candy`、`mono`、`gold`、`cyber`、`pastel`、`crimson`、`mint`、`ink`、`sand`、`lavender`、`plum`，以及 `aurora`、`synthwave`、`ember`、`glacier`、`volcano`、`midnightblue`、`coral`、`sky`、`lime`、`peach`、`nebula`、`coffee`、`steel`、`toxic`、`hologram`、`solar`、`ice`、`magenta`、`teal`、`indigo`、`rosewood`、`bamboo`、`safari`、`porcelain`、`blueprint`、`arcade`、`dusk`、`dawn`、`ivory`、`obsidian`、`neonlime`；完整列表见 `--list-palettes`。
+- 109 套样式（v1.5 + v1.8 扩充，分 `text` / `photo` / `layer` / `data` / `hd` / `wide` / `story` / `skin`）：经典 29 套为 `hero`、`blog`、`minimal`、`quote`、`stat`、`magazine`、`product`、`event`、`social`、`profile`、`terminal`、`code`、`newsletter`、`changelog`、`checklist`、`podcast`、`promo`、`pricing`、`steps`、`note`、`tweet`、`art`、`split`、`emblem`、`video`、`launch`、`glass`、`banner`、`end`；新增 40 套及分类见 §10.5。
+- 64 套调色板：新增 `matcha`、`terracotta`、`cobalt`、`burgundy`、`seafoam`、`mustard`、`lilac`、`mocha`、`emerald`、`tangerine`、`pearl`、`graphite`、`electric`、`festival`、`vapor`、`paperink`、`nordic`、`blush`；完整清单以 `--list-palettes` 为准。原 46 套：`dark`、`ocean`、`sunset`、`forest`、`candy`、`mono`、`gold`、`cyber`、`pastel`、`crimson`、`mint`、`ink`、`sand`、`lavender`、`plum`，以及 `aurora`、`synthwave`、`ember`、`glacier`、`volcano`、`midnightblue`、`coral`、`sky`、`lime`、`peach`、`nebula`、`coffee`、`steel`、`toxic`、`hologram`、`solar`、`ice`、`magenta`、`teal`、`indigo`、`rosewood`、`bamboo`、`safari`、`porcelain`、`blueprint`、`arcade`、`dusk`、`dawn`、`ivory`、`obsidian`、`neonlime`；完整列表见 `--list-palettes`。
 
 卡包：
 
@@ -185,3 +185,24 @@ hud|overlay X Y W H [style=frame|panel|scan|reticle|crosshair] [color=] [accent=
 - 脚本中 `font file="..."` 引用的字体在保存工程时由 `Z.ImLang.ProjectFonts.pas` 处理：复制到工程旁 `<工程名>.fonts/`，并把指令改写为相对路径（如 `font file="demo.fonts/Arial_28(ASCII).zFont" as="title"`）。
 - 文件名采用 ASCII 安全 stem：非 ASCII 码元转 `U<hex4>`；同内容字体自动复用不重复复制；文件名相同但内容不同时追加 `_2`、`_3`；源文件缺失时保留原行并在保存报告中计数。
 - 工程目录（`.ims` 文件 + `<工程名>.fonts/`）拷贝到其他电脑/平台后，CLI 与 MCP 均可独立渲染出图。
+
+## 13. v1.8.0 增量：场景模板库与高清/数据/竖屏/皮肤样式
+
+### 13.1 模板语法
+```text
+card template=kpi-dashboard-fhd title="季度经营数据看板" subtitle="核心指标与趋势一览" body="- 月活 128.4K\n- 付费转化 6.8%" out="kpi.png"
+```
+- `template=NAME` 一次设定基样式、默认宽高与推荐色板；显式 `w=` / `h=` / `theme=` 可覆盖。
+- `--list-templates`（CLI）或 `imlang_list_templates`（MCP）列出 61 个模板的名称、宽高、主题、基样式与场景。
+- 模板名与样式重名时（如 `story-cover`），优先按模板解析以套用推荐主题。
+- 61 个模板覆盖：数据/报告 13 个、高清/方图/OG 16 个、720P 演示 10 个、竖屏 10 个、低清 compact 6 个、皮肤海报 6 个。
+
+### 13.2 40 套新样式
+- `data`（默认 1600×900）：`data-dashboard`、`data-ranking`、`data-compare`、`data-matrix`、`data-metrics`、`data-progress`、`data-timeline`、`data-report`、`data-scoreboard`、`data-pricing`。
+- `hd`（默认 1920×1080）：`hd-keynote`、`hd-gallery`、`hd-split`、`hd-product`、`hd-event`、`hd-quote`、`hd-feature`、`hd-cta`。
+- `wide`（默认 1280×720）：`wide-slide`、`wide-showcase`、`wide-stats`、`wide-agenda`、`wide-compare`、`wide-quote`、`wide-team`、`wide-poster`。
+- `story`（默认 1080×1920）：`story-cover`、`story-quote`、`story-steps`、`story-stats`、`story-product`、`story-profile`、`story-countdown`、`story-gallery`。
+- `skin`（默认 1600×900）：`skin-neon`、`skin-glass`、`skin-paper`、`skin-brutal`、`skin-mesh`、`skin-cinema`。
+
+### 13.3 新色板（+18）
+`matcha`、`terracotta`、`cobalt`、`burgundy`、`seafoam`、`mustard`、`lilac`、`mocha`、`emerald`、`tangerine`、`pearl`、`graphite`、`electric`、`festival`、`vapor`、`paperink`、`nordic`、`blush`（共 64 套）。

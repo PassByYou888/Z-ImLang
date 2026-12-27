@@ -1,20 +1,20 @@
-# Z.ImLang MCP 产品设计与评审记录（v1.2–v1.5）
+# Z.ImLang MCP 产品设计与评审记录（v1.2–v1.8）
 
 > 工具：Z.ImLang 原生 MCP 服务（`imlang-mcp`）  
-> 版本：1.2.0（2026-12-26）  
+> 版本：1.8.0（2026-12-28，模板库与 61 场景模板；原立项日期 2026-12-26）  
 > 依据：Z-KB `92_TOOL_PRODUCT_DESIGN/README.md`（工具即产品 10 条 / 标准 10 步 / DoD 六组证据）  
 > 定位：在 v1.1.0 图片生成语言基础库与人类工作台之上，增加**原生 MCP 支持**；不另起一套服务框架，直接复用 Z 系既有 MCP 协议实践与 Z-AgentHub 入口。
 
 ## 1. 立项卡（一句话产品定义）
 
-**让任何支持 MCP 的 AI 客户端，通过 10 个结构化工具，把纯文本直接变成卡片、卡包与多图融合成品图（9 种格式、支持 Alpha 透明），无需外部运行时与云端依赖。**
+**让任何支持 MCP 的 AI 客户端，通过 11 个结构化工具，把纯文本直接变成卡片、卡包与多图融合成品图（9 种格式、支持 Alpha 透明），无需外部运行时与云端依赖。**
 
 - **目标用户**：使用 Claude Desktop / Cursor / Z-AgentHub 等 MCP 客户端的 AI 助手与自动化开发者；需要批量制图但不想维护 Python/Pillow/浏览器截图链路的团队。
 - **核心场景**：对话中一句话生成宣传卡片；按字段生成整套卡包；把多张图片融合为一张；让 AI 自己查语法、查样式、查色板、取可运行示例再渲染。
 - **真问题**：语言模型擅长写文本但不擅长直接产出确定性图片；外部方案要么依赖重型运行时，要么无法稳定控制排版、导出格式与透明通道。
 - **现有替代**：Python Pillow 脚本、HTML+无头浏览器截图、SaaS 设计 API、手工排版。
-- **差异价值**：单一原生可执行文件；纯 Object Pascal，无 Python/Node/浏览器依赖；29 样式 + 15 色板 + 6 融合布局 + 9 导出格式；stdio 与 Streamable HTTP 双传输；结构化 JSON 输出，可直接被 AI 客户端解析。
-- **成功指标**：10 个工具全部可调用；`imlang_capabilities` → `imlang_render_card` 两步出图；9 格式与 Alpha 实测通过；Z-AgentHub 代理调用出图；Windows x64 与 Linux x86_64 双平台编译并实跑。
+- **差异价值**：单一原生可执行文件；纯 Object Pascal，无 Python/Node/浏览器依赖；109 样式 + 64 色板 + 61 场景模板 + 6 融合布局 + 9 导出格式；stdio 与 Streamable HTTP 双传输；结构化 JSON 输出，可直接被 AI 客户端解析。
+- **成功指标**：11 个工具全部可调用；`imlang_capabilities` → `imlang_render_card` 两步出图；9 格式与 Alpha 实测通过；Z-AgentHub 代理调用出图；Windows x64 与 Linux x86_64 双平台编译并实跑。
 - **本版不做**：不修改人类工作台 GUI（仍为 v1.1 工作台，继续可用）；不做 OAuth / 多租户权限；不做 SSE 流式响应；不做云托管；不提供任意文件管理工具。
 
 ## 2. 需求求证（5W1H1V / JTBD / PSP）
@@ -28,12 +28,12 @@
 - **Value**：一份渲染内核同时服务人类（Workbench/CLI）与 AI（MCP），能力不分裂。
 - **JTBD**：当我在 AI 对话里需要一张宣传卡片或一组卡包时，我希望直接调用工具拿到可用图片文件，而不是复制代码去别处运行。
 - **PSP**：问题真实（已有 v1.1 核心库与工作台，仅缺机器调用面）；方案可行（zShell 已有原生 Pascal MCP HTTP/stdio 实践）；价值可验证（Z-AgentHub 端到端实测）。
-- **关键假设与验证**：① 原生 Pascal socket 可跨 Windows/Linux —— 实测通过（Windows Winsock 初始化补丁；Linux `fpFD_ZERO/fpFD_SET/fpSelect` 修正）；② Z-AgentHub `sources.mcp_servers` 可直接接入 —— 实测 10 个 `mcp__imlang__*` 工具注册并代理渲染成功；③ 10 个工具足够覆盖制图主路径 —— 7 个内嵌示例全部可运行。
+- **关键假设与验证**：① 原生 Pascal socket 可跨 Windows/Linux —— 实测通过（Windows Winsock 初始化补丁；Linux `fpFD_ZERO/fpFD_SET/fpSelect` 修正）；② Z-AgentHub `sources.mcp_servers` 可直接接入 —— 实测 11 个 `mcp__imlang__*` 工具注册并代理渲染成功；③ 11 个工具足够覆盖制图主路径 —— 25 个内嵌示例全部可运行。
 
 ## 3. 范围与优先级（MoSCoW）
 
-- Must：原生 MCP 核心（initialize / tools/list / tools/call / notifications）；stdio 与 HTTP 双传输；10 工具；Bearer token；9 格式 + Alpha；错误码与诊断；Windows + Linux 编译运行
-- Should：Z-AgentHub 集成配置与自动测试脚本；内嵌 7 个可运行示例；`imlang_language_reference` 速查/完整参考
+- Must：原生 MCP 核心（initialize / tools/list / tools/call / notifications）；stdio 与 HTTP 双传输；11 工具；Bearer token；9 格式 + Alpha；错误码与诊断；Windows + Linux 编译运行
+- Should：Z-AgentHub 集成配置与自动测试脚本；内嵌 25 个可运行示例；`imlang_language_reference` 速查/完整参考
 - Could：在 Workbench GUI 内增加 MCP 开关/状态面板；SSE 事件流；批量并发请求队列
 - Won't（本版）：OAuth、远程云端托管、非图片文件操作、独立 GUI 重做
 
@@ -58,11 +58,11 @@
 
 **边界与异常**：未知方法返回 `-32601`；非法 JSON 返回 `-32700`；未知工具返回 `isError=true` 与错误文本；缺脚本参数返回 `isError=true`；非法 `format` 明确拒绝；HTTP 缺/错 token 返回 401；请求体上限 8 MiB；只读/写图路径按 `--workspace` 解析相对路径。
 
-**验收标准**：`scripts/test-mcp.ps1` 全部断言 PASS（当前 42 项 0 失败）；Linux 使用 FPC 3.2.2 编译成功且 stdio/HTTP 各完成一次渲染；Z-AgentHub 暴露 10 个代理工具并代理生成卡片与卡包。
+**验收标准**：`scripts/test-mcp.ps1` 全部断言 PASS（当前 45 项 0 失败）；`scripts/test-installed-flow.py` 27 项 0 失败；Linux 使用 FPC 3.2.2 编译成功且 stdio/HTTP 各完成一次渲染；Z-AgentHub 暴露 11 个代理工具并代理生成卡片、模板与卡包。
 
 ## 5. 信息架构与任务路径
 
-**对象模型**：`Server`（imlang-mcp 1.2.0）→ `Tool[]`（10）→ `Arguments` → `ResultEnvelope`：`{ok, statements, outputs[{path,bytes,file}], diagnostics[{line,col,fatal,message}], output_count, diag_count}`。
+**对象模型**：`Server`（imlang-mcp 1.8.0）→ `Tool[]`（11）→ `Arguments` → `ResultEnvelope`：`{ok, statements, outputs[{path,bytes,file}], diagnostics[{line,col,fatal,message}], output_count, diag_count}`。
 
 **导航层级 / 工具分组**：
 
