@@ -164,7 +164,7 @@ end;
 
 function ImLangVersion: string;
 begin
-  Result := '1.7.0';
+  Result := '1.8.0';
 end;
 
 { --------------------------------------------------------------------------- }
@@ -1931,8 +1931,8 @@ function TInterp.DoCard(const St: TImStmt; IsItem: Boolean; var OK: Boolean): st
 var
   A: TImArgs;
   F: TImCardFields;
-  Style, Theme, OutS, TitleS, FmtS: string;
-  W, H, Q: Integer;
+  Style, StyleIn, Theme, DefTheme, OutS, TitleS, FmtS: string;
+  W, H, Q, DefW, DefH: Integer;
   Matte: TImRGBA;
   ExpRes: TImExportResult;
   Surf: TImSurface;
@@ -1945,9 +1945,9 @@ begin
   Style := ImArg(A, 'style', ImArg(A, 'template', ''));
   if Style = '' then
       Style := 'hero';
-  if not ImStyleExists(Style) then
+  if not ImResolveCardKind(Style, StyleIn, DefW, DefH, DefTheme) then
     begin
-      AddDiag(St, 'unknown card style "' + Style + '" (see styles)', False);
+      AddDiag(St, 'unknown card style/template "' + Style + '" (see --list-styles / --list-templates)', False);
       Exit;
     end;
   F := ImCardFieldsInit;
@@ -1975,6 +1975,8 @@ begin
     begin
       if IsItem and (FPackTheme <> '') then
           Theme := FPackTheme
+      else if (DefTheme <> '') and ((FTheme = '') or (FTheme = 'dark')) then
+          Theme := DefTheme
       else
           Theme := FTheme;
     end;
@@ -1991,9 +1993,13 @@ begin
         end;
     end;
   if W <= 0 then
-      W := 1200;
+    begin
+      if DefW > 0 then W := DefW else W := 1200;
+    end;
   if H <= 0 then
-      H := 630;
+    begin
+      if DefH > 0 then H := DefH else H := 630;
+    end;
   P := ImPaletteOf(Theme);
   P := ImApplyPaletteOverride(P, ImArg(A, 'bg', ImArg(A, 'background', '')),
     ImArg(A, 'accent', ImArg(A, 'primary', ImArg(A, 'fill', ''))), ImArg(A, 'accent2', ''));
@@ -2011,7 +2017,7 @@ begin
         if FontP <> '' then
             Surf.RegisterFont(FontQ, FontP, True);
       end;
-    if not ImDrawCardWithPalette(Surf, Style, F, P) then
+    if not ImDrawCardWithPalette(Surf, StyleIn, F, P) then
       begin
         AddDiag(St, 'card style failed: ' + Style, False);
         Exit;
@@ -2032,7 +2038,7 @@ begin
         else if FDefaultOut <> '' then
             OutS := FDefaultOut
         else
-            OutS := 'card_' + ImCanonStyle(Style) + '.png';
+            OutS := 'card_' + ImCanonStyle(StyleIn) + '.png';
       end;
     OutS := ResolveOut(OutS);
     ForceDirectories(ExtractFileDir(OutS));

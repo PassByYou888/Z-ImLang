@@ -1,4 +1,4 @@
-(*
+﻿(*
 MIT License
 
 Copyright (c) 2026 ?? (PassByYou888)
@@ -21,7 +21,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 *)
-unit Z.ImLang.MCP;
+unit Z.ImLang.MCP;{$CODEPAGE UTF8}
 
 {
   Z.ImLang MCP (Model Context Protocol) server core.
@@ -37,6 +37,7 @@ unit Z.ImLang.MCP;
     imlang_render_pack       build and render a card pack from item objects
     imlang_fuse_images       fuse several images with a layout/blend recipe
     imlang_list_styles       list built-in card styles
+    imlang_list_templates    list scene template presets (v1.8)
     imlang_list_palettes     list built-in palettes
     imlang_list_examples     list bundled example scripts
     imlang_get_example       read a bundled example script
@@ -58,10 +59,10 @@ uses
 const
   C_IMLANG_MCP_PROTOCOL_DEFAULT = '2025-06-18';
   C_IMLANG_MCP_SERVER_DEFAULT = 'imlang-mcp';
-  C_IMLANG_MCP_VERSION = '1.7.0';
+  C_IMLANG_MCP_VERSION = '1.8.0';
   C_IMLANG_MCP_HTTP_PATH = '/mcp';
   C_IMLANG_MCP_MAX_BODY = 8 * 1024 * 1024;
-  C_IMLANG_MCP_TOOL_COUNT = 10;
+  C_IMLANG_MCP_TOOL_COUNT = 11;
 
   ScenePrimitives: array [0 .. 29] of string = (
     'canvas', 'font', 'image', 'text', 'para', 'pill', 'roundrect', 'rect',
@@ -127,6 +128,7 @@ type
     function ToolFuseImages(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolListStyles(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolListPalettes(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
+    function ToolListTemplates(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolListExamples(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolGetExample(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolLanguageReference(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
@@ -801,30 +803,87 @@ end;
 
 function JsonEscape(const S: string): string;
 var
-  I: Integer;
-  C: Char;
+  P, Q, Base: PByte;
+  I, OutN, Cap, Need, J, CP: Integer;
+  B: Byte;
+  procedure Put(const Ch: Byte);
+  begin
+    Q^ := Ch;
+    Inc(Q);
+    Inc(OutN);
+  end;
+  procedure PutHex4(V: Integer);
+  const Digits: array [0..15] of Byte = ($30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$61,$62,$63,$64,$65,$66);
+  begin
+    Put($5C); Put($75);
+    Put(Digits[(V shr 12) and 15]); Put(Digits[(V shr 8) and 15]);
+    Put(Digits[(V shr 4) and 15]); Put(Digits[V and 15]);
+  end;
+  procedure PutCodePoint(V: Integer);
+  begin
+    if V <= $FFFF then
+      PutHex4(V)
+    else
+      begin
+        Dec(V, $10000);
+        PutHex4($D800 + (V shr 10));
+        PutHex4($DC00 + (V and $3FF));
+      end;
+  end;
 begin
-  Result := '';
-  for I := 1 to Length(S) do
+  { Emit pure ASCII JSON.  Non-ASCII UTF-8 input is decoded byte-wise and
+    written as \uXXXX escapes so string concatenation in FPC can never
+    re-encode multi-byte characters through the system code page. }
+  Cap := Length(S) * 12 + 2;
+  SetLength(Result, Cap);
+  Base := PByte(PChar(Result));
+  Q := Base;
+  OutN := 0;
+  P := PByte(PChar(S));
+  I := 0;
+  while I < Length(S) do
     begin
-      C := S[I];
-      case C of
-        '"': Result := Result + '\"';
-        '\': Result := Result + '\\';
-        #8: Result := Result + '\b';
-        #9: Result := Result + '\t';
-        #10: Result := Result + '\n';
-        #12: Result := Result + '\f';
-        #13: Result := Result + '\r';
+      B := P^;
+      Inc(P);
+      Inc(I);
+      case B of
+        34: begin Put($5C); Put($22); end;
+        92: begin Put($5C); Put($5C); end;
+        8: begin Put($5C); Put($62); end;
+        9: begin Put($5C); Put($74); end;
+        10: begin Put($5C); Put($6E); end;
+        12: begin Put($5C); Put($66); end;
+        13: begin Put($5C); Put($72); end;
       else
-        if Ord(C) < 32 then
-          Result := Result + '\u' + IntToHex(Ord(C), 4)
+        if B < 32 then
+          PutHex4(B)
+        else if B < 128 then
+          Put(B)
         else
-          Result := Result + C;
+          begin
+            if (B and $E0) = $C0 then begin Need := 1; CP := B and $1F; end
+            else if (B and $F0) = $E0 then begin Need := 2; CP := B and $0F; end
+            else if (B and $F8) = $F0 then begin Need := 3; CP := B and $07; end
+            else begin Need := 0; CP := $FFFD; end;
+            if (Need > 0) and (I + Need <= Length(S)) then
+              begin
+                for J := 1 to Need do
+                  begin
+                    B := P^;
+                    Inc(P);
+                    Inc(I);
+                    if (B and $C0) <> $80 then begin CP := $FFFD; Break; end;
+                    CP := (CP shl 6) or (B and $3F);
+                  end;
+              end
+            else if Need > 0 then
+              CP := $FFFD;
+            PutCodePoint(CP);
+          end;
       end;
     end;
+  SetLength(Result, OutN);
 end;
-
 
 
 // ---------------------------------------------------------------------------
@@ -1149,19 +1208,20 @@ const
     '"format":{"type":"string","description":"Output format: png, png24, webp, webplossy, jpg, bmp, bmp24, gif, tga."},' +
     '"quality":{"type":"integer","description":"Quality 1-100 for lossy jpg/webplossy.","minimum":1,"maximum":100},' +
     '"matte":{"type":"string","description":"Matte color for formats without alpha, e.g. #ffffff."},' +
-    '"theme":{"type":"string","description":"Default palette name (46 themes; see imlang_list_palettes)."},' +
+    '"theme":{"type":"string","description":"Default palette name (64 palettes; see imlang_list_palettes)."},' +
     '"width":{"type":"integer","description":"Default canvas width."},' +
     '"height":{"type":"integer","description":"Default canvas height."}' +
     '},"additionalProperties":false}';
   S_CARD =
     '{"type":"object","properties":{' +
-    '"style":{"type":"string","description":"Card style, default hero. See imlang_list_styles."},' +
+    '"template":{"type":"string","description":"Scene template preset name from imlang_list_templates (e.g. kpi-dashboard-fhd, keynote-1080, story-cover, slide-720). Sets style, default width/height and recommended theme. Takes precedence over style when both are given."},' +
+    '"style":{"type":"string","description":"Card style or template name, default hero. See imlang_list_styles and imlang_list_templates."},' +
     '"title":{"type":"string"},' +
     '"subtitle":{"type":"string"},' +
     '"body":{"type":"string","description":"Body text; lines starting with - become bullets."},' +
     '"tag":{"type":"string"},"author":{"type":"string"},"date":{"type":"string"},' +
     '"footer":{"type":"string"},"number":{"type":"string"},"quote":{"type":"string"},' +
-    '"image":{"type":"string","description":"Cover image path."},"avatar":{"type":"string","description":"Avatar image path."},' +
+    '"image":{"type":"string","description":"Cover image path."},"image2":{"type":"string","description":"Second image path for before/after and split templates."},"avatar":{"type":"string","description":"Avatar image path."},' +
     '"theme":{"type":"string","description":"Palette name. See imlang_list_palettes."},' +
     '"font":{"type":"string","description":"Font candidate family or alias from font_dir for card text."},' +
     '"font_dir":{"type":"string","description":"Candidate folder with .zFont files."},' +
@@ -1211,13 +1271,14 @@ begin
     ToolToJson('imlang_render',
       'Run a full Z.ImLang script (inline script or script_file). Supports canvas, shapes, text, card, pack, fuse, export, exportall, Alpha, candidate fonts (font_dir/file/name), arrows/connectors, callouts, HUD, image layers and blend modes.', S_RENDER) + ',' +
     ToolToJson('imlang_render_card',
-      'Render one styled promotional card from structured text fields (style, title, subtitle, body, tag, theme, font, output format). No DSL syntax needed.', S_CARD) + ',' +
+      'Render one styled card or scene template (v1.8: 109 styles + 61 templates, 64 palettes, 1080p/720p/portrait presets) from structured fields (template or style, title, subtitle, body, images, theme, font, output format). No DSL syntax needed.', S_CARD) + ',' +
     ToolToJson('imlang_render_pack',
       'Render a card pack: one item object per card, numbered outputs written into a folder.', S_PACK) + ',' +
     ToolToJson('imlang_fuse_images',
       'Fuse multiple existing images into one collage using grid/row/column/hero/mosaic/overlay layouts, optional blend and mix.', S_FUSE) + ',' +
     ToolToJson('imlang_list_styles', 'List all built-in card style names.', S_NOARGS) + ',' +
     ToolToJson('imlang_list_palettes', 'List all built-in palette names.', S_NOARGS) + ',' +
+    ToolToJson('imlang_list_templates', 'List all built-in scene template presets with style, default width/height, theme and scene category.', S_NOARGS) + ',' +
     ToolToJson('imlang_list_examples', 'List bundled runnable example scripts with names and descriptions.', S_NOARGS) + ',' +
     ToolToJson('imlang_get_example', 'Get the source of a bundled runnable example script.', S_EXAMPLE) + ',' +
     ToolToJson('imlang_language_reference',
@@ -1248,6 +1309,11 @@ begin
     Arr := Root.AddObjectItem('styles', jkArray);
     for I := 0 to ImCardStyleCount - 1 do
         Arr.AddArrayItem(jkString).StrVal := ImCardStyleName(I);
+    Root.AddObjectItem('style_count', jkNumber).NumVal := ImCardStyleCount;
+    Arr := Root.AddObjectItem('templates', jkArray);
+    for I := 0 to ImTemplateCount - 1 do
+        Arr.AddArrayItem(jkString).StrVal := ImTemplateName(I);
+    Root.AddObjectItem('template_count', jkNumber).NumVal := ImTemplateCount;
     Arr := Root.AddObjectItem('palettes', jkArray);
     L := ImSplit(ImPaletteNames, ',');
     for I := 0 to High(L) do
@@ -1361,16 +1427,18 @@ end;
 
 function TImMCPCore.ToolRenderCard(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
 var
-  S, Style, OutFile, Ext, V: string;
+  S, Style, CanonStyle, DefTheme, OutFile, Ext, V: string;
   Opt: TImRunOptions;
-  W, H: Integer;
+  W, H, DefW, DefH: Integer;
 begin
-  Style := LowerCase(Trim(Args.GetString('style', 'hero')));
+  Style := LowerCase(Trim(Args.GetString('template', '')));
+  if Style = '' then
+      Style := LowerCase(Trim(Args.GetString('style', 'hero')));
   if Style = '' then
       Style := 'hero';
-  if not ImStyleExists(Style) then
+  if not ImResolveCardKind(Style, CanonStyle, DefW, DefH, DefTheme) then
     begin
-      AText := '{"ok":false,"error":"unknown card style","style":' + JsonQuote(Style) + '}';
+      AText := '{"ok":false,"error":"unknown card style or template","style":' + JsonQuote(Style) + '}';
       AIsError := True;
       Exit(False);
     end;
@@ -1384,7 +1452,12 @@ begin
   Opt := RunOptionsFor(Args, '');
   OutFile := Trim(Args.GetString('output_file', ''));
   if OutFile = '' then
-      OutFile := 'card_' + ImCanonStyle(Style) + '.png'
+    begin
+      if ImCanonStyle(Style) <> '' then
+          OutFile := 'card_' + ImCanonStyle(Style) + '.png'
+      else
+          OutFile := 'card_' + LowerCase(Style) + '.png';
+    end
   else
       OutFile := ResolvePath(OutFile);
   Ext := ImExportNormalizeFormat(Opt.OutputFormat);
@@ -1663,6 +1736,34 @@ begin
   end;
 end;
 
+function TImMCPCore.ToolListTemplates(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
+var
+  Root, Arr, Item: TShellJson;
+  I: Integer;
+begin
+  Root := JsonObj;
+  try
+    Root.AddObjectItem('ok', jkBool).BoolVal := True;
+    Arr := Root.AddObjectItem('templates', jkArray);
+    for I := 0 to ImTemplateCount - 1 do
+      begin
+        Item := Arr.AddArrayItem(jkObject);
+        Item.AddObjectItem('name', jkString).StrVal := ImTemplateName(I);
+        Item.AddObjectItem('style', jkString).StrVal := ImTemplateStyle(I);
+        Item.AddObjectItem('scene', jkString).StrVal := ImTemplateScene(I);
+        Item.AddObjectItem('theme', jkString).StrVal := ImTemplateTheme(I);
+        Item.AddObjectItem('width', jkNumber).NumVal := ImTemplateWidth(I);
+        Item.AddObjectItem('height', jkNumber).NumVal := ImTemplateHeight(I);
+      end;
+    Root.AddObjectItem('count', jkNumber).NumVal := ImTemplateCount;
+    AText := Root.AsJson;
+    AIsError := False;
+    Result := True;
+  finally
+    Root.Free;
+  end;
+end;
+
 function TImMCPCore.ToolListExamples(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
 var
   Root, Arr, Item: TShellJson;
@@ -1770,6 +1871,8 @@ begin
         Result := ToolListStyles(Args, AText, AIsError)
     else if AName = 'imlang_list_palettes' then
         Result := ToolListPalettes(Args, AText, AIsError)
+    else if AName = 'imlang_list_templates' then
+        Result := ToolListTemplates(Args, AText, AIsError)
     else if AName = 'imlang_list_examples' then
         Result := ToolListExamples(Args, AText, AIsError)
     else if AName = 'imlang_get_example' then

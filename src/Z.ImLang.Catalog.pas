@@ -1,4 +1,4 @@
-unit Z.ImLang.Catalog;
+﻿unit Z.ImLang.Catalog;
 
 {
   Z.ImLang.Catalog - built-in card / poster styles of the image language.
@@ -24,7 +24,7 @@ unit Z.ImLang.Catalog;
     Avatar    round avatar picture path (optional)
 }
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -66,9 +66,30 @@ function ImCardStyleCategory(Idx: Integer): string;
 function ImCardStyleCat(Idx: Integer): string;
 function ImCardStyleDesc(Idx: Integer): string;
 function ImCardStyleFields(Idx: Integer): string;
+function ImCardStyleDefaultW(Idx: Integer): Integer;
+function ImCardStyleDefaultH(Idx: Integer): Integer;
+function ImCardStyleScene(Idx: Integer): string;
 function ImCardStyleList: string;
 function ImCanonStyle(const Name: string): string;
 function ImStyleExists(const Name: string): Boolean;
+
+{ Template presets: scenario names that combine a style, default size and
+  recommended palette.  Use `card template=<name>` or pass the template name
+  to style=. }
+function ImTemplateCount: Integer;
+function ImTemplateName(Idx: Integer): string;
+function ImTemplateStyle(Idx: Integer): string;
+function ImTemplateScene(Idx: Integer): string;
+function ImTemplateTheme(Idx: Integer): string;
+function ImTemplateWidth(Idx: Integer): Integer;
+function ImTemplateHeight(Idx: Integer): Integer;
+function ImTemplateFields(Idx: Integer): string;
+function ImResolveTemplate(const Name: string; out Style: string): Boolean;
+function ImResolveCardStyle(const Name: string; out Style: string): Boolean;
+function ImResolveCardKind(const Name: string; out Style: string;
+  out DefW, DefH: Integer; out DefTheme: string): Boolean;
+{ Tailored sample field values for the Studio style form and docs demos. }
+function ImStyleSampleField(const Style, Field, DataDir: string): string;
 
 { Paints one styled card onto S.  Returns False when the style is unknown. }
 function ImDrawCard(S: TImSurface; const Style: string; const F: TImCardFields;
@@ -215,13 +236,49 @@ begin
       Result := MkPal('#050505', '#101114', '#e5e7eb', '#22d3ee', '#fafafa', '#d4d4d8', '#a1a1aa', '#111827', '#374151', True)
   else if N = 'neonlime' then
       Result := MkPal('#07130a', '#13261a', '#bef264', '#22d3ee', '#f7fee7', '#d9f99d', '#a3e635', '#12261a', '#4d7c0f', True)
+  else if N = 'matcha' then
+      Result := MkPal('#f3f7ec', '#e3eed5', '#4d7c0f', '#84cc16', '#1a2e05', '#3f6212', '#65764a', '#ffffff', '#cbd5b0', False)
+  else if N = 'terracotta' then
+      Result := MkPal('#2b120c', '#4a1c12', '#e07a5f', '#f2cc8f', '#fff8f0', '#f5d6c6', '#c9a08d', '#3d1710', '#7a3324', True)
+  else if N = 'cobalt' then
+      Result := MkPal('#050b24', '#0b1b4d', '#2563eb', '#38bdf8', '#eff6ff', '#bfdbfe', '#93c5fd', '#0e1f57', '#1d4ed8', True)
+  else if N = 'burgundy' then
+      Result := MkPal('#2a0812', '#4c0f22', '#e11d48', '#f59e0b', '#fff1f2', '#fecdd3', '#fda4af', '#3a0b19', '#9f1239', True)
+  else if N = 'seafoam' then
+      Result := MkPal('#effcf8', '#d5f5ec', '#0f766e', '#14b8a6', '#083a35', '#115e59', '#4b7f79', '#ffffff', '#99e2d4', False)
+  else if N = 'mustard' then
+      Result := MkPal('#221c07', '#3a300b', '#eab308', '#f97316', '#fefce8', '#fde68a', '#d6c56f', '#2c2509', '#854d0e', True)
+  else if N = 'lilac' then
+      Result := MkPal('#faf5ff', '#f0e4ff', '#a855f7', '#ec4899', '#2e1065', '#5b21b6', '#7c6b9e', '#ffffff', '#e2cffb', False)
+  else if N = 'mocha' then
+      Result := MkPal('#1f1410', '#3a241b', '#c08552', '#f3d5b5', '#fff7ed', '#ead7c3', '#b99a7e', '#2a1b15', '#6b442e', True)
+  else if N = 'emerald' then
+      Result := MkPal('#022c22', '#064e3b', '#10b981', '#a3e635', '#ecfdf5', '#a7f3d0', '#6ee7b7', '#064e3b', '#047857', True)
+  else if N = 'tangerine' then
+      Result := MkPal('#fff7ed', '#ffead5', '#ea580c', '#f59e0b', '#331403', '#7c2d12', '#9a5b3a', '#ffffff', '#fdba74', False)
+  else if N = 'pearl' then
+      Result := MkPal('#fafafa', '#f1f1f4', '#64748b', '#94a3b8', '#111827', '#374151', '#6b7280', '#ffffff', '#e5e7eb', False)
+  else if N = 'graphite' then
+      Result := MkPal('#111214', '#232529', '#f43f5e', '#facc15', '#f4f4f5', '#d4d4d8', '#a1a1aa', '#1b1d21', '#3f4249', True)
+  else if N = 'electric' then
+      Result := MkPal('#060b2a', '#101f66', '#22d3ee', '#e879f9', '#f0f9ff', '#bae6fd', '#a5b4fc', '#0d1a50', '#4338ca', True)
+  else if N = 'festival' then
+      Result := MkPal('#3b0303', '#7f1d1d', '#facc15', '#fb923c', '#fffbeb', '#fde68a', '#fbbf24', '#5a0a0a', '#b91c1c', True)
+  else if N = 'vapor' then
+      Result := MkPal('#12052b', '#2d125c', '#f0abfc', '#22d3ee', '#fdf4ff', '#e9d5ff', '#c084fc', '#24104d', '#7e22ce', True)
+  else if N = 'paperink' then
+      Result := MkPal('#fbfaf5', '#f2efe2', '#1c1917', '#b91c1c', '#1c1917', '#44403c', '#78716c', '#ffffff', '#d6d3d1', False)
+  else if N = 'nordic' then
+      Result := MkPal('#f4f7fb', '#e4ecf5', '#335c81', '#5a8ab5', '#12263a', '#334e68', '#627d98', '#ffffff', '#bcccdc', False)
+  else if N = 'blush' then
+      Result := MkPal('#fff5f7', '#ffe3ea', '#e11d48', '#fb7185', '#3b0a15', '#881337', '#9f5f6d', '#ffffff', '#fecdd3', False)
   else
       Result := MkPal('#0f172a', '#1e293b', '#38bdf8', '#a855f7', '#f8fafc', '#cbd5e1', '#94a3b8', '#1e293b', '#334155', True);
 end;
 
 function ImPaletteNames: string;
 begin
-  Result := 'dark, ocean, sunset, forest, candy, mono, gold, cyber, pastel, crimson, mint, ink, sand, lavender, plum, aurora, synthwave, ember, glacier, volcano, midnightblue, coral, sky, lime, peach, nebula, coffee, steel, toxic, hologram, solar, ice, magenta, teal, indigo, rosewood, bamboo, safari, porcelain, blueprint, arcade, dusk, dawn, ivory, obsidian, neonlime';
+  Result := 'dark, ocean, sunset, forest, candy, mono, gold, cyber, pastel, crimson, mint, ink, sand, lavender, plum, aurora, synthwave, ember, glacier, volcano, midnightblue, coral, sky, lime, peach, nebula, coffee, steel, toxic, hologram, solar, ice, magenta, teal, indigo, rosewood, bamboo, safari, porcelain, blueprint, arcade, dusk, dawn, ivory, obsidian, neonlime, matcha, terracotta, cobalt, burgundy, seafoam, mustard, lilac, mocha, emerald, tangerine, pearl, graphite, electric, festival, vapor, paperink, nordic, blush';
 end;
 
 { --------------------------------------------------------------------------- }
@@ -232,12 +289,14 @@ type
   TImStyleRec = record
     Name: string;
     Alias: string;
-    Category: string;   { text | photo | layer }
+    Category: string;   { text | photo | layer | data | hd | wide | story | skin }
     Fields: string;     { comma separated data slots used by the studio form }
+    DefW, DefH: Integer; { 0 = classic 1200x630 default }
+    Scene: string;       { human-friendly scenario description }
   end;
 
 const
-  StyleCount = 69;
+  StyleCount = 109;
   Styles: array [0 .. StyleCount - 1] of TImStyleRec = (
     (Name: 'hero'; Alias: 'gradient'; Category: 'text'; Fields: 'tag,title,subtitle,number,author,footer'),
     (Name: 'blog'; Alias: 'cover,og'; Category: 'photo'; Fields: 'tag,title,subtitle,body,image,author,footer'),
@@ -310,7 +369,52 @@ const
     (Name: 'cutout'; Alias: 'cut-out'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,footer'),
     (Name: 'prism'; Alias: 'spectrum'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,footer'),
     (Name: 'collage'; Alias: 'mosaic-photo'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,avatar,footer'),
-    (Name: 'filmstrip'; Alias: 'film'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,date,footer')
+    (Name: 'filmstrip'; Alias: 'film'; Category: 'layer'; Fields: 'tag,title,subtitle,image,image2,date,footer'),
+    { ---- data-driven showcase additions (default 1600x900) ---- }
+    (Name: 'data-dashboard'; Alias: 'dashboard,kpi-board'; Category: 'data'; Fields: 'tag,title,subtitle,body,author,footer'; DefW: 1600; DefH: 900; Scene: '数据看板 · 4 KPI 卡片 + 条形图（数据行：名称|数值|涨跌）'),
+    (Name: 'data-ranking'; Alias: 'leaderboard,top-list'; Category: 'data'; Fields: 'tag,title,subtitle,body,footer'; DefW: 1600; DefH: 900; Scene: '排行榜 · 名次/名称|数值/进度条'),
+    (Name: 'data-compare'; Alias: 'comparison,versus'; Category: 'data'; Fields: 'tag,title,subtitle,body,author,footer'; DefW: 1600; DefH: 900; Scene: '双栏对比表（行：项目|方案A|方案B）'),
+    (Name: 'data-matrix'; Alias: 'feature-matrix,spec-table'; Category: 'data'; Fields: 'tag,title,subtitle,body,footer'; DefW: 1600; DefH: 900; Scene: '功能矩阵（首行表头：功能|基础|专业|旗舰）'),
+    (Name: 'data-metrics'; Alias: 'metrics-grid,kpi-cards'; Category: 'data'; Fields: 'tag,title,subtitle,body,footer'; DefW: 1600; DefH: 900; Scene: '四宫格指标卡（行：标签|数值|变化）'),
+    (Name: 'data-progress'; Alias: 'progress,bars'; Category: 'data'; Fields: 'tag,title,subtitle,body,footer'; DefW: 1600; DefH: 900; Scene: '进度条列表（行：名称|百分比）'),
+    (Name: 'data-timeline'; Alias: 'milestones,roadmap-data'; Category: 'data'; Fields: 'tag,title,subtitle,body,footer'; DefW: 1600; DefH: 900; Scene: '里程碑时间线（行：日期|标题|说明）'),
+    (Name: 'data-report'; Alias: 'quarterly,analytics'; Category: 'data'; Fields: 'tag,title,subtitle,number,body,date,author,footer'; DefW: 1600; DefH: 900; Scene: '数据报告 · 大数字 + 柱状图 + 要点'),
+    (Name: 'data-scoreboard'; Alias: 'score,results'; Category: 'data'; Fields: 'tag,title,subtitle,body,date,footer'; DefW: 1600; DefH: 900; Scene: '比分板（首两行：队名|比分）'),
+    (Name: 'data-pricing'; Alias: 'plans,tiers'; Category: 'data'; Fields: 'tag,title,subtitle,body,number,footer'; DefW: 1600; DefH: 900; Scene: '三档价目卡（行：套餐|价格|说明）'),
+    { ---- Full HD 1920x1080 showcase additions ---- }
+    (Name: 'hd-keynote'; Alias: 'keynote-1080,title-1080'; Category: 'hd'; Fields: 'tag,title,subtitle,number,author,footer'; DefW: 1920; DefH: 1080; Scene: '1080P 主题演讲封面 · 巨型标题与编号'),
+    (Name: 'hd-gallery'; Alias: 'gallery-1080,triptych-1080'; Category: 'hd'; Fields: 'tag,title,subtitle,image,image2,avatar,footer'; DefW: 1920; DefH: 1080; Scene: '1080P 三图画廊 · image/image2/avatar'),
+    (Name: 'hd-split'; Alias: 'split-1080,image-split-1080'; Category: 'hd'; Fields: 'tag,title,subtitle,body,image,author,footer'; DefW: 1920; DefH: 1080; Scene: '1080P 左图右文 · 全出血摄影 + 要点'),
+    (Name: 'hd-product'; Alias: 'product-1080,showcase-1080'; Category: 'hd'; Fields: 'tag,title,subtitle,number,body,image,footer'; DefW: 1920; DefH: 1080; Scene: '1080P 产品主视觉 · 大图 + 价格 + 卖点'),
+    (Name: 'hd-event'; Alias: 'event-1080,poster-1080'; Category: 'hd'; Fields: 'tag,title,subtitle,date,author,image,footer'; DefW: 1920; DefH: 1080; Scene: '1080P 活动海报 · 顶部大图 + 日期'),
+    (Name: 'hd-quote'; Alias: 'quote-1080,cinematic-quote'; Category: 'hd'; Fields: 'tag,quote,title,author,image'; DefW: 1920; DefH: 1080; Scene: '1080P 电影感金句 · 全屏图 + 大字'),
+    (Name: 'hd-feature'; Alias: 'features-1080,three-up-1080'; Category: 'hd'; Fields: 'tag,title,subtitle,body,footer'; DefW: 1920; DefH: 1080; Scene: '1080P 三栏特性卡（行：编号|标题|说明）'),
+    (Name: 'hd-cta'; Alias: 'closing-1080,thanks-1080'; Category: 'hd'; Fields: 'title,subtitle,footer,author,tag'; DefW: 1920; DefH: 1080; Scene: '1080P 结束页/行动号召 · 居中大标题'),
+    { ---- 720P deck additions (1280x720) ---- }
+    (Name: 'wide-slide'; Alias: 'slide-720,deck-720'; Category: 'wide'; Fields: 'tag,title,subtitle,body,number,author,footer'; DefW: 1280; DefH: 720; Scene: '720P 演示幻灯片 · 标题 + 要点 + 页码'),
+    (Name: 'wide-showcase'; Alias: 'showcase-720,image-right-720'; Category: 'wide'; Fields: 'tag,title,subtitle,body,image,footer'; DefW: 1280; DefH: 720; Scene: '720P 右图左文展示'),
+    (Name: 'wide-stats'; Alias: 'stats-720,kpi-720'; Category: 'wide'; Fields: 'tag,title,subtitle,body,footer'; DefW: 1280; DefH: 720; Scene: '720P 三指标概览（行：标签|数值）'),
+    (Name: 'wide-agenda'; Alias: 'agenda-720,outline-720'; Category: 'wide'; Fields: 'tag,title,subtitle,body,footer'; DefW: 1280; DefH: 720; Scene: '720P 议程/目录（每行一项）'),
+    (Name: 'wide-compare'; Alias: 'versus-720,before-after'; Category: 'wide'; Fields: 'tag,title,subtitle,image,image2,author,footer'; DefW: 1280; DefH: 720; Scene: '720P 前后对比 · image vs image2'),
+    (Name: 'wide-quote'; Alias: 'quote-720,pull-quote-720'; Category: 'wide'; Fields: 'tag,quote,title,author,image,footer'; DefW: 1280; DefH: 720; Scene: '720P 左图右引语'),
+    (Name: 'wide-team'; Alias: 'team-720,profile-720'; Category: 'wide'; Fields: 'tag,title,subtitle,body,avatar,author,footer'; DefW: 1280; DefH: 720; Scene: '720P 人物介绍 · 头像 + 简介'),
+    (Name: 'wide-poster'; Alias: 'promo-720,sale-720'; Category: 'wide'; Fields: 'tag,title,subtitle,number,image,footer'; DefW: 1280; DefH: 720; Scene: '720P 促销海报 · 巨型数字 + 配图'),
+    { ---- vertical story additions (1080x1920) ---- }
+    (Name: 'story-cover'; Alias: 'story-poster,vertical-cover'; Category: 'story'; Fields: 'tag,title,subtitle,image,author,footer'; DefW: 1080; DefH: 1920; Scene: '竖屏封面 · 上方大图 + 下方标题'),
+    (Name: 'story-quote'; Alias: 'quote-story,vertical-quote'; Category: 'story'; Fields: 'tag,quote,title,author'; DefW: 1080; DefH: 1920; Scene: '竖屏金句 · 居中大字 + 光晕'),
+    (Name: 'story-steps'; Alias: 'steps-story,howto-story'; Category: 'story'; Fields: 'tag,title,subtitle,body,footer'; DefW: 1080; DefH: 1920; Scene: '竖屏步骤（行：步骤|标题|说明）'),
+    (Name: 'story-stats'; Alias: 'stats-story,data-story'; Category: 'story'; Fields: 'tag,title,subtitle,body,footer'; DefW: 1080; DefH: 1920; Scene: '竖屏数据卡（行：指标|数值）'),
+    (Name: 'story-product'; Alias: 'product-story,shop-story'; Category: 'story'; Fields: 'tag,title,subtitle,number,body,image,footer'; DefW: 1080; DefH: 1920; Scene: '竖屏带货卡 · 商品图 + 价格 + 卖点'),
+    (Name: 'story-profile'; Alias: 'profile-story,about-me'; Category: 'story'; Fields: 'tag,title,subtitle,body,avatar,author,footer'; DefW: 1080; DefH: 1920; Scene: '竖屏人物卡 · 头像 + 角色 + 简介'),
+    (Name: 'story-countdown'; Alias: 'countdown,launch-story'; Category: 'story'; Fields: 'tag,title,subtitle,number,footer'; DefW: 1080; DefH: 1920; Scene: '竖屏倒计时/预告 · 巨型数字'),
+    (Name: 'story-gallery'; Alias: 'gallery-story,vertical-gallery'; Category: 'story'; Fields: 'tag,title,subtitle,image,image2,footer'; DefW: 1080; DefH: 1920; Scene: '竖屏双图叠放 · 上下照片卡'),
+    { ---- decorative skins (default 1600x900) ---- }
+    (Name: 'skin-neon'; Alias: 'neon-frame,neon-skin'; Category: 'skin'; Fields: 'tag,title,subtitle,body,number,footer'; DefW: 1600; DefH: 900; Scene: '霓虹灯管边框皮肤'),
+    (Name: 'skin-glass'; Alias: 'frosted-glass,glass-skin'; Category: 'skin'; Fields: 'tag,title,subtitle,body,image,footer'; DefW: 1600; DefH: 900; Scene: '磨砂玻璃悬浮面板皮肤'),
+    (Name: 'skin-paper'; Alias: 'paper-cut,craft-skin'; Category: 'skin'; Fields: 'tag,title,subtitle,body,author,footer'; DefW: 1600; DefH: 900; Scene: '层叠剪纸/便签皮肤'),
+    (Name: 'skin-brutal'; Alias: 'brutalist,swiss-skin'; Category: 'skin'; Fields: 'tag,title,subtitle,number,body,footer'; DefW: 1600; DefH: 900; Scene: '粗野主义色块与大字号皮肤'),
+    (Name: 'skin-mesh'; Alias: 'mesh-gradient,aurora-skin'; Category: 'skin'; Fields: 'tag,title,subtitle,body,footer'; DefW: 1600; DefH: 900; Scene: '流体渐变网格皮肤'),
+    (Name: 'skin-cinema'; Alias: 'film-frame,letterbox-skin'; Category: 'skin'; Fields: 'tag,title,subtitle,image,author,date,footer'; DefW: 1600; DefH: 900; Scene: '电影宽幅上下黑边皮肤')
   );
 
 function ImCardStyleCount: Integer;
@@ -347,10 +451,36 @@ begin
       Result := '';
 end;
 
+
+
 function ImCardStyleFields(Idx: Integer): string;
 begin
   if (Idx >= 0) and (Idx < Length(Styles)) then
       Result := Styles[Idx].Fields
+  else
+      Result := '';
+end;
+
+function ImCardStyleDefaultW(Idx: Integer): Integer;
+begin
+  if (Idx >= 0) and (Idx < Length(Styles)) then
+      Result := Styles[Idx].DefW
+  else
+      Result := 0;
+end;
+
+function ImCardStyleDefaultH(Idx: Integer): Integer;
+begin
+  if (Idx >= 0) and (Idx < Length(Styles)) then
+      Result := Styles[Idx].DefH
+  else
+      Result := 0;
+end;
+
+function ImCardStyleScene(Idx: Integer): string;
+begin
+  if (Idx >= 0) and (Idx < Length(Styles)) then
+      Result := Styles[Idx].Scene
   else
       Result := '';
 end;
@@ -3238,6 +3368,14 @@ begin
   end;
 end;
 
+{$I Z.ImLang.Catalog.ExtraCommon.inc}
+{$I Z.ImLang.Catalog.Data.inc}
+{$I Z.ImLang.Catalog.HD.inc}
+{$I Z.ImLang.Catalog.Wide.inc}
+{$I Z.ImLang.Catalog.Story.inc}
+{$I Z.ImLang.Catalog.Skin.inc}
+{$I Z.ImLang.Catalog.Registry.inc}
+
 function ImDrawCard(S: TImSurface; const Style: string; const F: TImCardFields;
   const Theme: string): Boolean;
 begin
@@ -3247,9 +3385,14 @@ end;
 function ImDrawCardWithPalette(S: TImSurface; const Style: string; const F: TImCardFields;
   const P: TImPalette): Boolean;
 var
-  C: string;
+  C, ST: string;
 begin
   C := ImCanonStyle(Style);
+  if C = '' then
+    begin
+      if ImResolveTemplate(Style, ST) then
+        C := ImCanonStyle(ST);
+    end;
   if C = '' then
       Exit(False);
   if C = 'hero' then StyleHero(S, F, P)
@@ -3321,7 +3464,53 @@ begin
   else if C = 'cutout' then StyleLayerLayout(S, F, P, 6)
   else if C = 'prism' then StyleLayerLayout(S, F, P, 7)
   else if C = 'collage' then StyleLayerLayout(S, F, P, 8)
-  else if C = 'filmstrip' then StyleLayerLayout(S, F, P, 9)  else
+  else if C = 'filmstrip' then StyleLayerLayout(S, F, P, 9)
+
+  else if C = 'data-dashboard' then StyleDataLayout(S, F, P, 0)
+  else if C = 'data-ranking' then StyleDataLayout(S, F, P, 1)
+  else if C = 'data-compare' then StyleDataLayout(S, F, P, 2)
+  else if C = 'data-matrix' then StyleDataLayout(S, F, P, 3)
+  else if C = 'data-metrics' then StyleDataLayout(S, F, P, 4)
+  else if C = 'data-progress' then StyleDataLayout(S, F, P, 5)
+  else if C = 'data-timeline' then StyleDataLayout(S, F, P, 6)
+  else if C = 'data-report' then StyleDataLayout(S, F, P, 7)
+  else if C = 'data-scoreboard' then StyleDataLayout(S, F, P, 8)
+  else if C = 'data-pricing' then StyleDataLayout(S, F, P, 9)
+
+  else if C = 'hd-keynote' then StyleHdLayout(S, F, P, 0)
+  else if C = 'hd-gallery' then StyleHdLayout(S, F, P, 1)
+  else if C = 'hd-split' then StyleHdLayout(S, F, P, 2)
+  else if C = 'hd-product' then StyleHdLayout(S, F, P, 3)
+  else if C = 'hd-event' then StyleHdLayout(S, F, P, 4)
+  else if C = 'hd-quote' then StyleHdLayout(S, F, P, 5)
+  else if C = 'hd-feature' then StyleHdLayout(S, F, P, 6)
+  else if C = 'hd-cta' then StyleHdLayout(S, F, P, 7)
+
+  else if C = 'wide-slide' then StyleWideLayout(S, F, P, 0)
+  else if C = 'wide-showcase' then StyleWideLayout(S, F, P, 1)
+  else if C = 'wide-stats' then StyleWideLayout(S, F, P, 2)
+  else if C = 'wide-agenda' then StyleWideLayout(S, F, P, 3)
+  else if C = 'wide-compare' then StyleWideLayout(S, F, P, 4)
+  else if C = 'wide-quote' then StyleWideLayout(S, F, P, 5)
+  else if C = 'wide-team' then StyleWideLayout(S, F, P, 6)
+  else if C = 'wide-poster' then StyleWideLayout(S, F, P, 7)
+
+  else if C = 'story-cover' then StyleStoryLayout(S, F, P, 0)
+  else if C = 'story-quote' then StyleStoryLayout(S, F, P, 1)
+  else if C = 'story-steps' then StyleStoryLayout(S, F, P, 2)
+  else if C = 'story-stats' then StyleStoryLayout(S, F, P, 3)
+  else if C = 'story-product' then StyleStoryLayout(S, F, P, 4)
+  else if C = 'story-profile' then StyleStoryLayout(S, F, P, 5)
+  else if C = 'story-countdown' then StyleStoryLayout(S, F, P, 6)
+  else if C = 'story-gallery' then StyleStoryLayout(S, F, P, 7)
+
+  else if C = 'skin-neon' then StyleSkinLayout(S, F, P, 0)
+  else if C = 'skin-glass' then StyleSkinLayout(S, F, P, 1)
+  else if C = 'skin-paper' then StyleSkinLayout(S, F, P, 2)
+  else if C = 'skin-brutal' then StyleSkinLayout(S, F, P, 3)
+  else if C = 'skin-mesh' then StyleSkinLayout(S, F, P, 4)
+  else if C = 'skin-cinema' then StyleSkinLayout(S, F, P, 5)
+  else
       Exit(False);
   Result := True;
 end;

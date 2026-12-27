@@ -104,7 +104,9 @@ begin
     '     author="Z-Studio" date="2026-12-26" footer="zpascal.net"' + #10 +
     '     number="42" quote="..." image="cover.png" image2="layer.png" avatar="me.png"' + #10 +
     '     theme=ocean w=1200 h=630 out="hero.png"' + #10 +
-    '# -> ' + IntToStr(ImCardStyleCount) + ' built-in styles: ' + ImStyleListText(', ') + #10 +
+    'card template=kpi-dashboard-fhd title="季度经营数据看板" body="- 月活 128.4K\n- 付费转化 6.8%" out="kpi.png"' + #10 +
+    '# -> ' + IntToStr(ImCardStyleCount) + ' built-in styles, ' + IntToStr(ImTemplateCount) + ' scene templates (template=NAME; see --list-templates / imlang_list_templates)' + #10 +
+    '# -> styles: ' + ImStyleListText(', ') + #10 +
     '# -> palettes: ' + ImPaletteListText(', ') + #10 + #10 +
     'pack dir=cards theme=dark w=1200 h=630' + #10 +
     '  item style=blog title="One" subtitle="..."' + #10 +
@@ -241,16 +243,26 @@ begin
     Sb.AppendLine('      HUD overlays brackets, reticle, scanlines, grid and labels over images.');
     Sb.AppendLine('');
     Sb.AppendLine('STYLED CARDS  (also `poster`)');
-    Sb.AppendLine('  card style=hero [title=] [subtitle=] [body=] [tag=] [author=] [date=] [footer=]');
+    Sb.AppendLine('  card style=NAME | template=NAME [title=] [subtitle=] [body=] [tag=] [author=] [date=] [footer=]');
     Sb.AppendLine('       [number=] [quote=] [image=] [image2=] [avatar=] [theme=] [w=1200] [h=630] [out=] [font=]');
     Sb.AppendLine('       [bg=] [accent=] [accent2=]');
-    Sb.AppendLine('       Categories: text (pure typography), photo (image + copy), layer (image over image).');
+    Sb.AppendLine('       style= selects one of ' + IntToStr(ImCardStyleCount) + ' visual styles; template= selects one of ' + IntToStr(ImTemplateCount));
+    Sb.AppendLine('       scene presets that bundle style + default width/height + recommended palette.');
+    Sb.AppendLine('       Categories: text, photo, layer, data, hd (1920x1080), wide (1280x720),');
+    Sb.AppendLine('       story (1080x1920 portrait), skin (decorative poster skins).');
     Sb.AppendLine('       body lines starting with "- " or a bullet are drawn as a bullet list.');
-    Sb.AppendLine('       Default output: card_<style>.png (or OutputFile / "out=").');
+    Sb.AppendLine('       Default output: card_<style-or-template>.png (or OutputFile / "out=").');
     Sb.AppendLine('');
     Sb.AppendLine('  Built-in styles (' + IntToStr(ImCardStyleCount) + '):');
     for I := 0 to ImCardStyleCount - 1 do
         Sb.AppendLine('    ' + Format('%.2d', [I]) + '  ' + ImCardStyleName(I));
+    Sb.AppendLine('');
+    Sb.AppendLine('  Scene templates (' + IntToStr(ImTemplateCount) + '): template=NAME sets style, default size and theme.');
+    for I := 0 to ImTemplateCount - 1 do
+        Sb.AppendLine('    ' + Format('%.2d', [I]) + '  ' + ImTemplateName(I) + '  (' + ImTemplateScene(I) + ', ' +
+          IntToStr(ImTemplateWidth(I)) + 'x' + IntToStr(ImTemplateHeight(I)) + ', style=' + ImTemplateStyle(I) +
+          ', theme=' + ImTemplateTheme(I) + ')');
+    Sb.AppendLine('  CLI: --list-templates prints templates; MCP: imlang_list_templates / imlang_render_card template=');
     Sb.AppendLine('');
     Sb.AppendLine('CARD PACKS');
     Sb.AppendLine('  pack [dir=cards] [theme=] [author=] [prefix=] [tag=] [w=] [h=] [font=]');
@@ -261,7 +273,7 @@ begin
     Sb.AppendLine('      Each item becomes <dir>/<prefix><NN>_<slug>.png.  Items inherit theme,');
     Sb.AppendLine('      author, tag and size from the pack.');
     Sb.AppendLine('');
-    Sb.AppendLine('  style NAME        Print the canonical style name and exit.');
+    Sb.AppendLine('  style NAME        Print the canonical style or template name and exit.');
     Sb.AppendLine('');
     N := ImSplit(ImPaletteNames, ',');
     Sb.AppendLine('PALETTES (' + IntToStr(Length(N)) + ')');
