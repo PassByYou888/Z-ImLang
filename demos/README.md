@@ -117,8 +117,9 @@ zfontbuilder-cli.exe --font="Courier New" --size=30 --out=demos\fonts --aa=1 --s
 
 ## 截图
 
-根目录 README 末尾直接嵌入了 27 张 Demo 图片；完整文件均位于 `screenshots/`：
+根目录 README 末尾直接嵌入了 28 张 Demo 图片；完整文件均位于 `screenshots/`：
 
+- Studio 1.6.1：`studio_v161_cjk.png`（中文系统字体名「微软雅黑」一键构建 .zFont 并应用）
 - Studio 1.6：`studio_v16_styles.png`
 - v1.6 字体与 MCP 复合场景：`demo_v16_fonts.png`、`demo_v16_composite_scene.png`
 - Studio 1.5：`studio_v15_styles.png`、`studio_v15_styleform.png`、`studio_v15_styleform_insert.png`、`studio_v15_effects.png`、`studio_v15_font.png`、`studio_v15_stacked.png`、`studio_v15_focus.png`

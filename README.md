@@ -367,3 +367,9 @@ GPL-3.0-or-later。第三方组件（AggPasMod / Anti-Grain Geometry 2.4、pasca
 **MCP 复合制图：多面板、旁注文字、连接箭头、callout 与 HUD**
 
 ![v1.6 MCP 复合场景输出](demos/screenshots/demo_v16_composite_scene.png)
+
+### v1.6.1 修复验证（Studio 中文系统字体名构建）
+
+**Studio 1.6.1：选择系统字体「微软雅黑」，一键构建 40 pt CORE `.zFont` 并应用到实时预览**
+
+![Studio 1.6.1 中文系统字体名构建成功](demos/screenshots/studio_v161_cjk.png)

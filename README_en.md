@@ -363,3 +363,9 @@ GPL-3.0-or-later. Third-party components (AggPasMod / Anti-Grain Geometry 2.4, p
 **MCP composite graphics: multi-panel notes, connectors, callout and HUD**
 
 ![v1.6 MCP composite scene output](demos/screenshots/demo_v16_composite_scene.png)
+
+### v1.6.1 fix verification (Studio CJK system font-name build)
+
+**Studio 1.6.1: pick the Chinese system font "Microsoft YaHei", build a 40 pt CORE `.zFont` in one click and apply it to the live preview**
+
+![Studio 1.6.1 CJK system font-name build succeeded](demos/screenshots/studio_v161_cjk.png)
