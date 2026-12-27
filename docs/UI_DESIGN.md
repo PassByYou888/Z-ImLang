@@ -256,5 +256,5 @@
 
 ## 12. v1.6.0 UI 设计增量
 - 色板区由单页 15 项改为 2 行 × 5 共 10 项/页，头部显示 `色板 PALETTE · 46  n/5` 与 `‹` / `›` 翻页按钮，支持完整 46 套主题。
-- 字体弹窗从内置 `_345_ImLangFontBuilder` 切换为调用外部独立项目 Z-FontBuilder 的 `zfontbuilder-cli.exe`（安装版 `tools\zfontbuilder-cli.exe`、开发版通过 `Z_FONTBUILDER_CLI` 环境变量或 `..\Z-FontBuilder\release\stage\Z-FontBuilder-1.1.0\` 相对目录定位）；构建后自动写入/替换 `font file="..." as="studio"` 指令并重渲染预览。
+- 字体弹窗从内置 `_345_ImLangFontBuilder` 切换为调用外部独立项目 Z-FontBuilder 的 `zfontbuilder-cli.exe`（安装版 `tools\zfontbuilder-cli.exe`、开发版通过 `Z_FONTBUILDER_CLI` 环境变量或 `..\Z-FontBuilder\demos\lazarus\Binary\zfontbuilder-cli.exe` / `..\Z-FontBuilder\release\stage\Z-FontBuilder-1.1.2\` 相对目录定位）；构建时 .zFont 文件名主 stem 采用 ASCII 安全编码（与 Z-FontBuilder 1.1.2 对齐），构建后自动写入/替换 `font file="..." as="studio"` 指令并重渲染预览。
 - 示例与教程更新：内嵌 21 个示例（新增 `21_复合场景_MCP.ims`）与 10 篇教程（新增 `10_复合场景与HUD.txt`）。

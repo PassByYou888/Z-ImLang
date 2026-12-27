@@ -44,8 +44,8 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 
 > 注意：示例中的 `mcp-demo-token` 只是占位符，请替换为你自己的随机 token，并不要把真实 token 提交到仓库。
 
-## stdio 方式与 v1.6.0 安装版
+## stdio 方式与 v1.6.1 安装版
 
-从 v1.4.0 起（当前 v1.6.0），安装包自带 Z-AgentHub 运行时（`agenthub\`）、便携 Python（`tools\python\`）与工作区规则，安装时自动生成 `agenthub\z_agenthub.json`，默认用 stdio 拉起 `imlang-mcp.exe --stdio --workspace <安装目录>\agenthub\workspace`，无需手工复制本目录配置。完整流程、工作区规则、智能体调用规则与排障见 [`docs/Z_AGENTHUB_INTEGRATION.md`](../../docs/Z_AGENTHUB_INTEGRATION.md)；安装版端到端验收跑 `scripts/test-installed-flow.py`（21 项，包含“提示词 → 智能体写 Z.ImLang 代码 → MCP 出图”闭环）。
+从 v1.4.0 起（当前 v1.6.1），安装包自带 Z-AgentHub 运行时（`agenthub\`）、便携 Python（`tools\python\`）与工作区规则，安装时自动生成 `agenthub\z_agenthub.json`，默认用 stdio 拉起 `imlang-mcp.exe --stdio --workspace <安装目录>\agenthub\workspace`，无需手工复制本目录配置。完整流程、工作区规则、智能体调用规则与排障见 [`docs/Z_AGENTHUB_INTEGRATION.md`](../../docs/Z_AGENTHUB_INTEGRATION.md)；安装版端到端验收跑 `scripts/test-installed-flow.py`（24 项，含随包 Z-FontBuilder 1.1.2 中文系统字体名构建，以及“提示词 → 智能体写 Z.ImLang 代码 → MCP 出图”闭环）。
 
 若继续使用本目录的 HTTP 示例，也可以把 `imlang` 服务换成工作台内置 MCP：直接打开 `Z.ImLang.Workbench.exe`（自动监听 `127.0.0.1:19892/mcp`，无需额外 `imlang-mcp.exe` 进程），或使用 `Z.ImLang.Workbench.exe --mcp-http 127.0.0.1:19892 --token mcp-demo-token` 的无界面模式。

@@ -1,10 +1,10 @@
-# Z.ImLang API 参考（v1.6.0）
+# Z.ImLang API 参考（v1.6.1）
 
 八个基础库单元位于 `src/`（含原生 MCP 服务单元），门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
 
 ## 1. 门面函数（Z.ImLang.pas）
 
-- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.6.0`。
+- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.6.1`。
 - `function ImRunText(const Src: string; const OutputDir: string = ''): TImRunResult;` 执行一段脚本文本；`OutputDir` 为空时使用当前目录。返回 `TImRunResult`，含 `Ok`、`Outputs`、`Diags`、`StmtCount`。
 - `function ImRunScriptFile(const FileName: string; const OutputDir: string = ''): TImRunResult;` 读取并执行脚本文件。
 - `function ImLanguageReference: string;` 返回多行语言参考文本（由结构化的单元信息生成）。
@@ -72,7 +72,7 @@ end;
 
 - `TImMCPCore`：构造 `Create(const AServerName, AWorkspace: string)`；`HandleJson(const AReqText: string; out ARespText: string): Boolean` 处理一行 JSON-RPC 2.0（无回复的通知返回 False 且 `ARespText` 为空）；属性 `Workspace`。内部实现 MCP `initialize`、`notifications/*`、`tools/list`、`tools/call`，内置 10 个工具、7 个可运行示例与语言参考。
 - `TImMCPHttpServer`：构造 `Create(ACore: TImMCPCore; const ABindAddr: string; const APath: string = '/mcp'; const AToken: string = '')`（`ABindAddr` 形如 `127.0.0.1:19892`）；`Start: Boolean` / `Stop`；属性 `BindHost`、`Port`、`Path`、`LastError`、`RequestCount`。提供 `POST <Path>`（JSON-RPC）、`GET /health`（健康状态，无需鉴权）、`OPTIONS` 204 与 Bearer / `X-MCP-Token` 鉴权。
-- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.6.0'`、`C_IMLANG_MCP_TOOL_COUNT=10`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
+- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.6.1'`、`C_IMLANG_MCP_TOOL_COUNT=10`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
 - 工具调用的返回信封与各工具参数见 [`MCP_API.md`](MCP_API.md)。
 
 ## 3. 典型集成方式

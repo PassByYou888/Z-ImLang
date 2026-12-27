@@ -1,6 +1,6 @@
-# Z.ImLang MCP API 参考（v1.6.0）
+# Z.ImLang MCP API 参考（v1.6.1）
 
-> 服务名：`imlang-mcp` · MCP 协议版本：`2025-06-18` · 语言版本：`1.6.0`
+> 服务名：`imlang-mcp` · MCP 协议版本：`2025-06-18` · 语言版本：`1.6.1`
 > 基础库单元：`src/Z.ImLang.MCP.pas`（`TImMCPCore`、`TImMCPHttpServer`）  
 > 可执行文件：`Z.ImLang.Workbench.exe`（GUI 自带同款 MCP）与 `imlang-mcp.exe`（独立命令行服务，Windows x64 / Linux x86_64）
 
@@ -22,9 +22,9 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 - `--http-listen HOST:PORT` 等价于 `--http`。
 - `--token TOKEN` 启用 Bearer 鉴权：请求头 `Authorization: Bearer <TOKEN>`（也接受 `X-MCP-Token: <TOKEN>`）；未带或错误返回 HTTP 401。`GET /health` 不需要鉴权。
 - `OPTIONS` 返回 204；请求体上限 8 MiB；`--run-ms` > 0 时到时优雅停止（测试用），0 表示常驻。
-- `--version` 打印 `Z.ImLang MCP 1.6.0 language 1.6.0`；`--help` 打印用法。
+- `--version` 打印 `Z.ImLang MCP 1.6.1 language 1.6.1`；`--help` 打印用法。
 
-### 1.1 工作台 GUI 自带 MCP（v1.4.0 起，当前 v1.6.0）
+### 1.1 工作台 GUI 自带 MCP（v1.4.0 起，当前 v1.6.1）
 
 `Z.ImLang.Workbench.exe` 与 `imlang-mcp.exe` 链接同一套 `Z.ImLang.MCP` 单元，因此 GUI 程序本体就是 MCP 服务：
 
@@ -39,7 +39,7 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 
 ## 2. JSON-RPC 方法
 
-- `initialize`：返回 `protocolVersion=2025-06-18`、`capabilities.tools`、`serverInfo={name:"imlang-mcp",version:"1.6.0"}`、`instructions`
+- `initialize`：返回 `protocolVersion=2025-06-18`、`capabilities.tools`、`serverInfo={name:"imlang-mcp",version:"1.6.1"}`、`instructions`
 - `notifications/initialized`：无 `id` 通知；HTTP 返回 202 空体，stdio 不回包
 - `tools/list`：返回 10 个工具及其 JSON Schema（`additionalProperties=false`）
 - `tools/call`：参数 `{name, arguments}`；结果 `content:[{type:"text",text:"<ResultEnvelope JSON>"}]`，失败时 `isError=true`
@@ -188,14 +188,18 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 
 - Windows x64（Lazarus 4.8 / FPC 3.2.2）：编译、stdio、HTTP、Z-AgentHub 联调通过。
 - Linux x86_64（FPC 3.2.2，内核 6.x）：编译、stdio、HTTP 渲染通过；未测试 macOS / ARM64（L3）。
-- 版本：MCP 服务与语言均为 `1.6.0`；C API 常量 `C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.6.0'`、`C_IMLANG_MCP_TOOL_COUNT=10`。
-## 9. v1.6.0 增量
+- 版本：MCP 服务与语言均为 `1.6.1`；C API 常量 `C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.6.1'`、`C_IMLANG_MCP_TOOL_COUNT=10`。
+## 9. v1.6.1 修复
+
+- Studio 字体弹窗调用外部 Z-FontBuilder 1.1.2：中文系统字体名（如「微软雅黑」）以 ASCII 安全文件名落盘（`U5FAE_U8F6F_U96C5_U9ED1_40(CORE).zFont`），原始族名保留在 `FontInfo`，不再因 FPC Windows `fmCreate` 非 ASCII 路径而失败；MCP stdio 原始 UTF-8 读写，服务版本与语言版本升至 1.6.1。
+
+## 10. v1.6.0 增量
 - `imlang_render` / `imlang_render_card` 继续使用同一套 `.ims` 语法，现支持 `font file=` 字库参数、`image`/`image2` 滤镜与 `blend` 混合、`text/para` 描边/光晕/阴影/字距效果。
 - `imlang_list_styles` 返回 69 套样式，并附带 `category`（text / photo / layer）、`description`、`fields` 字段，便于智能体按分类选样式并自动填表。
 - MCP 服务内嵌字库解析：相对路径先按当前脚本目录解析，再按工作目录/可执行目录查找；`.zFont` 随工程分发时请使用相对路径。
 - 推荐智能体流程：`imlang_list_styles` 选样式 → 按 fields 填文案/图片 → 输出 `.ims` 脚本 → `imlang_render` 生成图片。Studio 顶栏「MCP 开关」与安装包内置 Z-AgentHub + 便携 Python 的联调流程保持不变。
 
-## 10. v1.6.0 增量：候选字体、46 主题与 MCP 复合制图场景
+## 11. v1.6.0 增量：候选字体、46 主题与 MCP 复合制图场景
 - 字体：`imlang_render` 新增 `font_dir`、`font_file`；`imlang_render_card` / `imlang_render_pack` 新增 `font`、`font_dir`、`font_file`。脚本内推荐流程：
   ```text
   font dir="fonts"

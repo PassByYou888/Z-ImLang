@@ -32,8 +32,9 @@ Z-ImLang is the procedural image language branch of the Z graphics stack. It tar
 
 ---
 
-## What's new in Z.ImLang 1.6.0
+## What's new in Z.ImLang 1.6.1 (includes 1.6.0)
 
+- **1.6.1 font-dialog fix**: Studio's font dialog now drives Z-FontBuilder 1.1.2; localized Chinese system font names (e.g. 微软雅黑) are persisted with an ASCII-safe `.zFont` stem (`U5FAE_U8F6F_U96C5_U9ED1_40(CORE).zFont`) while the original family name stays in `FontInfo`; Windows CLI UTF-8 params and MCP stdio UTF-8 are fixed too. The bundled `tools\zfontbuilder-cli.exe` is now 1.1.2.
 - **Font building moved to the independent Z-FontBuilder project**: the bundled `_345_ImLangFontBuilder` source and binary are removed from this repository. Z-ImLang only reads `.zFont` files and rasterizes them; fonts are built by `zfontbuilder-cli.exe` from the independent [Z-FontBuilder](https://github.com/PassByYou888/Z-FontBuilder) project. Scripts register candidate directories with `font dir="fonts"` and select fonts by family/alias with `font name="Tahoma" as="title"`, or load directly with `font file="x.zFont" as="body"`; `text`/`para`/`pill`/`card`/`pack` accept `font=` for multi-font layouts. The installer ships `tools\zfontbuilder-cli.exe` and Studio calls it from the font dialog.
 - **Palettes 15 → 46**: 31 new themes including aurora, synthwave, ember, glacier, volcano, midnightblue, nebula, coffee, steel, toxic, hologram, solar, blueprint, arcade, dusk, dawn, ivory, obsidian and neonlime; usable via `canvas theme=`, cards and packs.
 - **Composite-scene primitives for MCP agents**: new `arrow|connector` (straight/curved/dashed/double arrow/label pill), `callout|bubble` (annotation card with leader arrow) and `hud|overlay` (corner brackets, panel, scanlines, grid, reticle, title/subtitle/text) for linking multiple images, annotations, connector lines, HUDs and fonts in one scene. `imlang_capabilities` adds `scene_primitives`, `palette_count` and `font_system`; `imlang_render` adds `font_dir` / `font_file`; `imlang_render_card` and `imlang_render_pack` add `font`.
@@ -96,7 +97,7 @@ imlang-mcp.exe --http 127.0.0.1:19892 --http-path /mcp --token mcp-demo-token --
 - Product design, review and test evidence: [`docs/MCP_PRODUCT_DESIGN.md`](docs/MCP_PRODUCT_DESIGN.md)
 - Z-AgentHub sample config: [`integrations/z-agenthub/`](integrations/z-agenthub/)
 - End-to-end test script: [`scripts/test-mcp.ps1`](scripts/test-mcp.ps1) (real HTTP/stdio + Z-AgentHub processes; 42 checks pass on Windows)
-- Installed-package test: [`scripts/test-installed-flow.py`](scripts/test-installed-flow.py) (uses the bundled Python; 21 checks cover workbench `--mcp` stdio, built-in HTTP, installed Z-AgentHub + stdio MCP render, and the prompt → agent writes Z.ImLang code → image flow)
+- Installed-package test: [`scripts/test-installed-flow.py`](scripts/test-installed-flow.py) (uses the bundled Python; 24 checks cover workbench `--mcp` stdio, built-in HTTP, bundled Z-FontBuilder 1.1.2 Chinese-name font build, installed Z-AgentHub + stdio MCP render, and the prompt → agent writes Z.ImLang code → image flow)
 
 ### Embedding the workbench GUI itself as an MCP server
 
@@ -114,7 +115,7 @@ Z.ImLang.Workbench.exe
 Z.ImLang.Workbench.exe --no-mcp --mcp-port=19893 --mcp-token=demo
 ```
 
-The status-bar `MCP · 已开启` pill shows the server state and toggles the listener on click. All eight FPC executables embed `assets/imlang.res` (custom icon + 1.6.0 version info via `assets/imlang.rc` compiled by `tools/build-resource.ps1`), so GUI, CLI and MCP binaries all display the Z.ImLang icon in Explorer.
+The status-bar `MCP · 已开启` pill shows the server state and toggles the listener on click. All eight FPC executables embed `assets/imlang.res` (custom icon + 1.6.1 version info via `assets/imlang.rc` compiled by `tools/build-resource.ps1`), so GUI, CLI and MCP binaries all display the Z.ImLang icon in Explorer.
 
 ---
 
@@ -178,7 +179,7 @@ On Unix the console programs pull in `cthreads` via `{$IFDEF UNIX}cthreads,{$END
 
 Every `.lpi` uses relative unit search paths (`..\..\..\src`, `..\..\..\dep`, `..\Common`), so the repository stays relocatable. Binaries go to `demos/lazarus/Binary/` and intermediates to `demos/lazarus/Temp/`, both ignored by git.
 
-Windows PE icon/version resources: `assets/imlang.rc` references `assets/imlang.ico` and declares 1.6.0 metadata; `tools/build-resource.ps1` runs `windres.exe` to produce `assets/imlang.res`, and all eight `.lpr` files include it with `{$R '..\..\..\assets\imlang.res'}` so every GUI and console executable carries its own icon.
+Windows PE icon/version resources: `assets/imlang.rc` references `assets/imlang.ico` and declares 1.6.1 metadata; `tools/build-resource.ps1` runs `windres.exe` to produce `assets/imlang.res`, and all eight `.lpr` files include it with `{$R '..\..\..\assets\imlang.res'}` so every GUI and console executable carries its own icon.
 
 ---
 
@@ -196,24 +197,24 @@ Windows PE icon/version resources: `assets/imlang.rc` references `assets/imlang.
 - Headless hooks: `--shot`, `--soft`, `--ui-state=...` and `--script "down x,y; up x,y; ..."` for screenshots and real interaction regression.
 - Built-in MCP server: normal launch listens on `127.0.0.1:19892/mcp` and `/health` (falls over to the next free port if taken), with a clickable `MCP · 已开启` pill in the status bar; use `--no-mcp`, `--mcp-port=19892` or `--mcp-token=TOKEN` to change startup behaviour. `--mcp-help` prints the headless modes.
 
-The icon is drawn programmatically by `tools/make-icon.ps1` and packed into a multi-size `assets/imlang.ico` (16/24/32/48/64/128/256); `assets/imlang.rc` + `tools/build-resource.ps1` compile `assets/imlang.res` embedded into every FPC executable. The installer is an Inno Setup 6 script (`installer/imlang.iss`) built through `installer/build-installer.ps1`, producing `Z.ImLang-Workbench-Setup-<version>.exe`. Version 1.6.0 bundles the workbench (with embedded MCP), CLI, standalone MCP server, external font builder `tools\zfontbuilder-cli.exe` (from the independent Z-FontBuilder project), 69 style thumbnails, font and photo samples, icon, docs and examples **plus the Z-AgentHub runtime (`agenthub\`) and portable Python (`tools\python\`)**; the installer generates `agenthub\z_agenthub.json` wiring `imlang-mcp.exe --stdio --workspace <install>\agenthub\workspace` into Z-AgentHub.
+The icon is drawn programmatically by `tools/make-icon.ps1` and packed into a multi-size `assets/imlang.ico` (16/24/32/48/64/128/256); `assets/imlang.rc` + `tools/build-resource.ps1` compile `assets/imlang.res` embedded into every FPC executable. The installer is an Inno Setup 6 script (`installer/imlang.iss`) built through `installer/build-installer.ps1`, producing `Z.ImLang-Workbench-Setup-<version>.exe`. Version 1.6.1 bundles the workbench (with embedded MCP), CLI, standalone MCP server, external font builder `tools\zfontbuilder-cli.exe` (Z-FontBuilder 1.1.2), 69 style thumbnails, font and photo samples, icon, docs and examples **plus the Z-AgentHub runtime (`agenthub\`) and portable Python (`tools\python\`)**; the installer generates `agenthub\z_agenthub.json` wiring `imlang-mcp.exe --stdio --workspace <install>\agenthub\workspace` into Z-AgentHub.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -IsccPath <ISCC.exe> `
   -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -McpExe <imlang-mcp.exe> -FontBuilderExe <zfontbuilder-cli.exe> `
-  -Version 1.6.0 -AgentHubDir <Z-AgentHub checkout> -PythonDir <portable python dir> -OutputDir <out>
+  -Version 1.6.1 -AgentHubDir <Z-AgentHub checkout> -PythonDir <portable python dir> -OutputDir <out>
 ```
 
 ### Installed flow: ask the agent for a promo card
 
-1. Install `Z.ImLang-Workbench-Setup-1.6.0.exe`.
+1. Install `Z.ImLang-Workbench-Setup-1.6.1.exe`.
 2. Configure a model backend in Z-AgentHub settings (default local OpenAI-compatible endpoint `http://127.0.0.1:1234/v1`, e.g. LM Studio).
 3. Launch **Z-AgentHub 图片助手** from the Start Menu (or open Studio, whose embedded MCP is already running).
 4. Ask: “Make an ocean-themed launch card titled 'Z.ImLang 1.6 Release' and export PNG.”
 5. Following `agenthub\workspace\Z-AGENTHUB.md`, the agent writes Z.ImLang code and calls `mcp__imlang__imlang_render_card` / `imlang_render`; files land in `agenthub\workspace\outputs\` and the path is returned to the user.
 
 From a source checkout, verify an installed directory with the bundled Python:
-`tools\python\python.exe scripts\test-installed-flow.py --install-dir <install dir>` (21 checks, including the prompt → model writes Z.ImLang code → MCP image flow).
+`tools\python\python.exe scripts\test-installed-flow.py --install-dir <install dir>` (24 checks, including the bundled Z-FontBuilder 1.1.2 CJK font-name build, the prompt → model writes Z.ImLang code → MCP image flow).
 
 ---
 
