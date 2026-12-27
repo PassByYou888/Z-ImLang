@@ -42,6 +42,8 @@ type
     Matte: TImRGBA;        { matte color for formats without alpha }
     FontFile: string;      { optional .zFont (or candidate name) used for all text in the run }
     FontDir: string;       { optional candidate font folder(s), separated by ';' }
+    BaseDir: string;       { optional project/script folder for resolving relative paths;
+                             '' = working folder / script folder }
   end;
 
   TImRunResult = record
@@ -157,11 +159,12 @@ begin
   Result.Matte := ImRGBA(255, 255, 255, 255);
   Result.FontFile := '';
   Result.FontDir := '';
+  Result.BaseDir := '';
 end;
 
 function ImLangVersion: string;
 begin
-  Result := '1.6.1';
+  Result := '1.7.0';
 end;
 
 { --------------------------------------------------------------------------- }
@@ -414,7 +417,7 @@ var
 begin
   Stem := ChangeFileExt(ExtractFileName(FileName), '');
   Cut := Length(Stem) + 1;
-  { Z-FontBuilder naming: Family_Size[(FLAGS)].zFont; strip flags then _NN }
+  { Z-FontStudio naming: Family_Size[(FLAGS)].zFont; strip flags then _NN }
   for I := 1 to Length(Stem) do
       if Stem[I] = '(' then
         begin
@@ -2591,7 +2594,7 @@ function ImRunScript(const Src: string; const Opt: TImRunOptions): TImRunResult;
 var
   T: TInterp;
 begin
-  T := TInterp.Create(Opt, '');
+  T := TInterp.Create(Opt, Opt.BaseDir);
   try
     Result := T.Run(Src);
   finally

@@ -58,7 +58,7 @@ uses
 const
   C_IMLANG_MCP_PROTOCOL_DEFAULT = '2025-06-18';
   C_IMLANG_MCP_SERVER_DEFAULT = 'imlang-mcp';
-  C_IMLANG_MCP_VERSION = '1.6.1';
+  C_IMLANG_MCP_VERSION = '1.7.0';
   C_IMLANG_MCP_HTTP_PATH = '/mcp';
   C_IMLANG_MCP_MAX_BODY = 8 * 1024 * 1024;
   C_IMLANG_MCP_TOOL_COUNT = 10;
@@ -1142,7 +1142,7 @@ const
     '{"type":"object","properties":{' +
     '"script":{"type":"string","description":"Full Z.ImLang script source (inline)."},' +
     '"script_file":{"type":"string","description":"Path to a .ims script file; relative paths resolve against workspace."},' +
-    '"font_dir":{"type":"string","description":"Candidate font folder containing .zFont files built by Z-FontBuilder. Scripts select fonts by family or alias via font name=/file= and text font=."},' +
+    '"font_dir":{"type":"string","description":"Candidate font folder containing .zFont files built by Z-FontStudio. Scripts select fonts by family or alias via font name=/file= and text font=."},' +
     '"font_file":{"type":"string","description":"Default .zFont file loaded for the whole render."},' +
     '"output_file":{"type":"string","description":"Auto-save path for a canvas script that has no out/save statement."},' +
     '"output_dir":{"type":"string","description":"Working folder for relative outputs; defaults to the MCP workspace."},' +
@@ -1271,7 +1271,7 @@ begin
     for I := 0 to High(ScenePrimitives) do
         Arr.AddArrayItem(jkString).StrVal := ScenePrimitives[I];
     Root.AddObjectItem('palette_count', jkNumber).NumVal := Length(ImSplit(ImPaletteNames, ','));
-    Root.AddObjectItem('font_system', jkString).StrVal := 'Z-FontBuilder .zFont candidates; use font_dir, font_file, font name=family, text font=';
+    Root.AddObjectItem('font_system', jkString).StrVal := 'Z-FontStudio .zFont candidates; use font_dir, font_file, font name=family, text font=';
     Root.AddObjectItem('tool_count', jkNumber).NumVal := C_IMLANG_MCP_TOOL_COUNT;
     Root.AddObjectItem('max_http_body', jkNumber).NumVal := C_IMLANG_MCP_MAX_BODY;
     AText := Root.AsJson;

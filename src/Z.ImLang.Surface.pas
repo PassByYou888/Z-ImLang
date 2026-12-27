@@ -127,7 +127,7 @@ type
       Circle: Boolean; Opacity: Single; Blend: TImBlendMode; Gray: Single; const Tint: TImRGBA;
       HasTint: Boolean; FocusX, FocusY: Single; const Fx: TImImageFx): Boolean;
 
-    { Candidate font registry.  Load a .zFont made by the external Z-FontBuilder
+    { Candidate font registry.  Load a .zFont made by the external Z-FontStudio
       (or compatible tool) and optionally activate it.  Logical names let a
       script address fonts such as "heading" / "body" while the files live in
       a candidate directory. }

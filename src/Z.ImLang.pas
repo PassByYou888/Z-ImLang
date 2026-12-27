@@ -128,7 +128,7 @@ begin
     '# 16 blend modes on image: normal multiply screen overlay softlight hardlight' + #10 +
     '#   plus add darken lighten difference exclusion colorburn colordodge' + #10 +
     '#   hue saturation color luminosity' + #10 +
-    'font dir="fonts"   # candidate directory of .zFont files built by Z-FontBuilder' + #10 +
+    'font dir="fonts"   # candidate directory of .zFont files built by Z-FontStudio' + #10 +
     'font name="Microsoft YaHei" as="body"   # select candidate by family / alias' + #10 +
     'text "STROKE" 600 260 size=96 align=center stroke=4 strokecolor=#0ea5e9 glow=10 glowcolor=#38bdf8 shadow=true font="body"' + #10 +
     '# text fx: stroke strokecolor glow glowcolor shadow shadowdx shadowdy spacing uppercase' + #10 +
@@ -190,16 +190,16 @@ begin
     Sb.AppendLine('      FX: [brightness=] [contrast=] [saturation=] [hue=] [invert=true] [sepia=]');
     Sb.AppendLine('          [duotone=true] [duodark=] [duolight=] [vignette=] [grain=]');
     Sb.AppendLine('          [blur=] [sharpen=] [pixelate=] [flip=h|v|both]');
-    Sb.AppendLine('  font dir="fonts"   Register candidate folder(s) containing Z-FontBuilder .zFont files.');
+    Sb.AppendLine('  font dir="fonts"   Register candidate folder(s) containing Z-FontStudio .zFont files.');
     Sb.AppendLine('      Multiple folders may be joined with ";" or "|"; relative paths resolve against');
     Sb.AppendLine('      output dir, script dir, exe dir and output_dir/fonts.');
     Sb.AppendLine('  font name="Tahoma" [as="body"]   Find candidate family/filename/alias, load and activate.');
-    Sb.AppendLine('      Z-FontBuilder naming Family_Size[(FLAGS)].zFont is matched by family key');
+    Sb.AppendLine('      Z-FontStudio naming Family_Size[(FLAGS)].zFont is matched by family key');
     Sb.AppendLine('      (e.g. Tahoma, Courier_New, Microsoft_YaHei).  The alias can be reused by');
     Sb.AppendLine('      text/para/pill/arrow/callout/hud/card with font="body".');
     Sb.AppendLine('  font file="fonts/Tahoma_32(ASCII).zFont" [as="body"]   Load one .zFont directly.');
     Sb.AppendLine('  font list          Print the resolved candidate folders.');
-    Sb.AppendLine('      Fonts are produced by the independent Z-FontBuilder (zfontbuilder-cli.exe --font=...');
+    Sb.AppendLine('      Fonts are produced by the independent Z-FontStudio (zfontstudio-cli.exe build <family> --preset=<id> --out=<dir>);');
     Sb.AppendLine('      --size=... --out=fonts [--aa=1 --sample --core=1]); Z.ImLang only loads .zFont at run time.');
     Sb.AppendLine('      Per-statement font="name|alias" switches fonts without changing the active font;');
     Sb.AppendLine('      card/fuse/canvas also accept font= and fall back to the active font.');
