@@ -5,14 +5,15 @@ param(
   [Parameter(Mandatory=$true)][string]$CliExe,
   [Parameter(Mandatory=$true)][string]$McpExe,
   [string]$OutputDir = '',
-  [string]$Version = '1.6.1',
+  [string]$Version = '1.7.0',
   [string]$AppIcon = '',
   [string]$AgentHubDir = '',
   [string]$PythonDir = '',
-  [string]$FontBuilderExe = ''
+  [string]$FontStudioExe = ''
 )
 # Stages the app + CLI + MCP server + icon + docs + examples + bundled
-# Z-AgentHub runtime and Python runtime, then builds the Inno Setup installer.
+# Z-FontStudio CLI (font library builder), Z-AgentHub runtime and Python runtime,
+# then builds the Inno Setup installer.
 # No machine-specific drive paths are stored in the repository files: every
 # path is supplied as a parameter or derived from the repository layout.
 $ErrorActionPreference = 'Stop'
@@ -81,21 +82,20 @@ try {
   Copy-Item -LiteralPath $WorkbenchExe -Destination (Join-Path $stage 'Z.ImLang.Workbench.exe') -Force
   Copy-Item -LiteralPath $CliExe -Destination (Join-Path $stage 'imlang-cli.exe') -Force
   Copy-Item -LiteralPath $McpExe -Destination (Join-Path $stage 'imlang-mcp.exe') -Force
-  if ([string]::IsNullOrWhiteSpace($FontBuilderExe)) {
-    $fbCandidates = New-Object System.Collections.Generic.List[string]
-    if (-not [string]::IsNullOrWhiteSpace($env:Z_FONTBUILDER_CLI)) { $fbCandidates.Add($env:Z_FONTBUILDER_CLI) }
-    $fbCandidates.Add((Join-Path (Split-Path -Parent $RepoRoot) 'Z-FontBuilder\demos\lazarus\Binary\zfontbuilder-cli.exe'))
-    $fbCandidates.Add((Join-Path (Split-Path -Parent $RepoRoot) 'Z-FontBuilder\release\stage\Z-FontBuilder-1.1.2\zfontbuilder-cli.exe'))
-    $fbCandidates.Add((Join-Path (Split-Path -Parent $RepoRoot) 'Z-FontBuilder\release\stage\Z-FontBuilder-1.1.0\zfontbuilder-cli.exe'))
-    foreach ($c in $fbCandidates) {
-      if (-not [string]::IsNullOrWhiteSpace($c) -and (Test-Path -LiteralPath $c)) { $FontBuilderExe = $c; break }
+  if ([string]::IsNullOrWhiteSpace($FontStudioExe)) {
+    $fsCandidates = New-Object System.Collections.Generic.List[string]
+    if (-not [string]::IsNullOrWhiteSpace($env:Z_FONTSTUDIO_CLI)) { $fsCandidates.Add($env:Z_FONTSTUDIO_CLI) }
+    $fsCandidates.Add((Join-Path (Split-Path -Parent $RepoRoot) 'Z-FontStudio\demos\lazarus\Binary\zfontstudio-cli.exe'))
+    $fsCandidates.Add((Join-Path (Split-Path -Parent $RepoRoot) 'Z-FontStudio\release\stage\Z-FontStudio-1.0.0\zfontstudio-cli.exe'))
+    foreach ($c in $fsCandidates) {
+      if (-not [string]::IsNullOrWhiteSpace($c) -and (Test-Path -LiteralPath $c)) { $FontStudioExe = $c; break }
     }
   }
-  if ([string]::IsNullOrWhiteSpace($FontBuilderExe) -or -not (Test-Path -LiteralPath $FontBuilderExe)) {
-    throw "External Z-FontBuilder CLI (zfontbuilder-cli.exe) not found. Pass -FontBuilderExe <path> or set Z_FONTBUILDER_CLI."
+  if ([string]::IsNullOrWhiteSpace($FontStudioExe) -or -not (Test-Path -LiteralPath $FontStudioExe)) {
+    throw "External Z-FontStudio CLI (zfontstudio-cli.exe) not found. Pass -FontStudioExe <path> or set Z_FONTSTUDIO_CLI."
   }
   New-Item -ItemType Directory -Force -Path (Join-Path $stage 'tools') | Out-Null
-  Copy-Item -LiteralPath $FontBuilderExe -Destination (Join-Path $stage 'tools\zfontbuilder-cli.exe') -Force
+  Copy-Item -LiteralPath $FontStudioExe -Destination (Join-Path $stage 'tools\zfontstudio-cli.exe') -Force
   $ico = if ($AppIcon -ne '') { $AppIcon } else { Join-Path $RepoRoot 'assets\imlang.ico' }
   if (-not (Test-Path -LiteralPath $ico)) { throw "Icon not found: $ico" }
   Copy-Item -LiteralPath $ico -Destination (Join-Path $stage 'imlang.ico') -Force

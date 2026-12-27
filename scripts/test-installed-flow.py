@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Installed-package end-to-end verification for Z.ImLang Workbench 1.4+.
+"""Installed-package end-to-end verification for Z.ImLang Workbench 1.7+.
 
 Runs against a directory produced by the installer (or a manual stage):
   1. required files, generated agenthub/z_agenthub.json, bundled Python
   2. installed CLI render
-  3. installed GUI binary in --mcp (stdio) mode
-  4. installed GUI binary in normal mode with its built-in MCP HTTP server
-  5. installed Z-AgentHub + bundled Python + stdio imlang MCP server:
+  3. bundled Z-FontStudio CLI (font enumeration, .zFont build, CLI render with alpha)
+  4. installed GUI binary in --mcp (stdio) mode
+  5. installed GUI binary in normal mode with its built-in MCP HTTP server
+  6. installed Z-AgentHub + bundled Python + stdio imlang MCP server:
      /api/health, /api/tools, /mcp initialize, tools/list and real renders
 
 Usage (run with the bundled Python from the install directory):
@@ -493,28 +494,66 @@ def run_installed_agent_flow(inst: Path, work: Path) -> None:
         srv.server_close()
 
 
-def run_installed_font_builder(inst: Path, work: Path) -> None:
-    fb = inst / "tools" / "zfontbuilder-cli.exe"
-    out = work / "fontbuilder_cjk"
-    out.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run([str(fb), "--version"], capture_output=True, timeout=30)
+def run_installed_font_studio(inst: Path, work: Path) -> None:
+    fs = inst / "tools" / "zfontstudio-cli.exe"
+    out_dir = work / "fontstudio_lib"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run([str(fs), "--version"], capture_output=True, timeout=30)
     ver = (r.stdout or b"") + (r.stderr or b"")
-    check("bundled Z-FontBuilder CLI is 1.1.2",
-          r.returncode == 0 and b"1.1.2" in ver,
-          "rc=%s out=%r" % (r.returncode, ver[:120]))
+    check("bundled Z-FontStudio CLI is 1.0.0",
+          r.returncode == 0 and b"1.0.0" in ver,
+          "rc=%s out=%r" % (r.returncode, ver[:160]))
+
+    r = subprocess.run([str(fs), "fonts", "--json", "--limit=5"],
+                       capture_output=True, timeout=30)
+    fonts_ok = False
+    fonts_detail = ""
+    try:
+        fj = json.loads((r.stdout or b"").decode("utf-8", "replace"))
+        fonts_ok = bool(fj.get("ok")) and isinstance(fj.get("fonts"), list) and len(fj["fonts"]) >= 1
+        fonts_detail = "count=%s sample=%s" % (fj.get("count"), fj.get("fonts", [])[:2])
+    except Exception as e:  # noqa: BLE001
+        fonts_detail = repr(e)
+    check("bundled Z-FontStudio enumerates system fonts as JSON",
+          r.returncode == 0 and fonts_ok, fonts_detail)
+
     r = subprocess.run(
-        [str(fb), "--font=微软雅黑", "--size=20", "--core=0", "--ascii=1",
-         "--out=%s" % out, "--overwrite"],
-        capture_output=True, timeout=120)
-    expected = out / "U5FAE_U8F6F_U96C5_U9ED1_20(ASCII).zFont"
-    check("bundled Z-FontBuilder builds Chinese font name to ASCII-safe .zFont",
-          r.returncode == 0 and expected.exists() and expected.stat().st_size > 5000,
-          "rc=%s exists=%s stderr=%r" % (r.returncode, expected.exists(), (r.stderr or b"")[:120]))
-    r2 = subprocess.run([str(fb), "--inspect=%s" % expected], capture_output=True, timeout=30)
-    ins = (r2.stdout or b"") + (r2.stderr or b"")
-    check("bundled Z-FontBuilder inspect reads back Chinese family name",
-          r2.returncode == 0 and expected.name.encode("ascii") in ins and b"glyphs=95" in ins,
-          "rc=%s out=%r" % (r2.returncode, ins[:200]))
+        [str(fs), "build", "Tahoma", "--preset=sample-ascii-28",
+         "--out=%s" % out_dir, "--overwrite", "--json"],
+        capture_output=True, timeout=180)
+    built = None
+    build_detail = ""
+    try:
+        bj = json.loads((r.stdout or b"").decode("utf-8", "replace"))
+        built = Path(bj.get("file", ""))
+        build_detail = "ok=%s file=%s bytes=%s" % (bj.get("ok"), built.name, bj.get("bytes"))
+    except Exception as e:  # noqa: BLE001
+        build_detail = "rc=%s err=%r parse=%r" % (r.returncode, (r.stderr or b"")[:120], e)
+    check("bundled Z-FontStudio builds a .zFont into the library directory",
+          r.returncode == 0 and built is not None and built.exists()
+          and built.stat().st_size > 5000,
+          build_detail)
+
+    if built is not None and built.exists():
+        script = work / "fontstudio_alpha.ims"
+        fpath = built.resolve().as_posix()
+        script.write_text(
+            'font file="%s" as="title"\n'
+            'canvas 560x180 bg=transparent\n'
+            'roundrect 12 12 536 156 r=22 fill=#111827\n'
+            'text "FontStudio 1.0" 280 72 size=38 color=#ffffff align=center font="title"\n'
+            'text "AA Sharp .zFont to transparent PNG" 280 122 size=22 color=#93c5fd align=center\n'
+            'out "fontstudio_alpha.png"\n' % fpath,
+            encoding="utf-8",
+        )
+        out_png = work / "fontstudio_alpha.png"
+        r = subprocess.run(
+            [str(inst / "imlang-cli.exe"), "-f", str(script), "-d", str(work)],
+            capture_output=True, text=True, timeout=60)
+        check("installed CLI renders a Z-FontStudio .zFont to transparent PNG",
+              r.returncode == 0 and is_png(out_png, alpha=True),
+              "rc=%s exists=%s out=%s" % (r.returncode, out_png.exists(),
+                                         (r.stdout or r.stderr or "")[:160]))
 
 
 def main() -> int:
@@ -530,12 +569,12 @@ def main() -> int:
         "agenthub/src/hub_mcp_server.py", "agenthub/z_agenthub.json",
         "agenthub/z_agenthub.template.json", "agenthub/workspace/Z-AGENTHUB.md",
         "tools/python/python.exe", "tools/python/Lib/os.py",
-        "tools/zfontbuilder-cli.exe", "fonts", "examples/21_复合场景_MCP.ims", "samples",
+        "tools/zfontstudio-cli.exe", "fonts", "examples/21_复合场景_MCP.ims", "samples",
         "integrations/z-agenthub/README.md", "docs/MCP_API.md", "examples",
     ]
     missing = [f for f in files if not (inst / f).exists()]
-    check("installed package contains workbench/CLI/MCP/icon/agenthub/Python", not missing,
-          "missing=" + ",".join(missing))
+    check("installed package contains workbench/CLI/MCP/icon/FontStudio/agenthub/Python",
+          not missing, "missing=" + ",".join(missing))
 
     py = inst / "tools" / "python" / "python.exe"
     r = subprocess.run([str(py), "--version"], capture_output=True, text=True, timeout=20)
@@ -545,7 +584,7 @@ def main() -> int:
     work = Path(tempfile.mkdtemp(prefix="imlang_installed_test_"))
     try:
         run_cli(inst / "imlang-cli.exe", work)
-        run_installed_font_builder(inst, work)
+        run_installed_font_studio(inst, work)
         run_gui_embedded_stdio(inst / "Z.ImLang.Workbench.exe", work)
         run_gui_http_auto(inst / "Z.ImLang.Workbench.exe")
         run_installed_hub(inst, work)
