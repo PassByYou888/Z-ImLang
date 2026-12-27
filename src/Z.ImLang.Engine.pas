@@ -40,7 +40,8 @@ type
     OutputFormat: string; { optional auto-save format ('' = infer from extension) }
     Quality: Integer;      { quality 1..100 for lossy formats }
     Matte: TImRGBA;        { matte color for formats without alpha }
-    FontFile: string;      { optional .zFont used for all text in the run }
+    FontFile: string;      { optional .zFont (or candidate name) used for all text in the run }
+    FontDir: string;       { optional candidate font folder(s), separated by ';' }
   end;
 
   TImRunResult = record
@@ -89,10 +90,27 @@ type
     FPackH: Integer;
     FPackSeq: Integer;
     FQuiet: Boolean;
-    FActiveFont: string;
+    FActiveFontName: string;
+    FActiveFontPath: string;
+    FFontDirs: TImStringArray;
+    FAliasNames: TImStringArray;
+    FAliasPaths: TImStringArray;
 
     procedure AddOut(const Path: string);
     procedure DoFont(const St: TImStmt);
+    procedure AddFontDir(const Dir: string);
+    procedure AddFontDirs(const Dirs: string);
+    function ResolveFontDir(const Dir: string): string;
+    function FindFontCandidate(const Query: string): string;
+    function EnsureSurfaceFont(const Query, Alias: string; out UseName, UsePath: string): Boolean;
+    procedure PushFont(const Query: string; out PrevName, PrevPath: string);
+    procedure PopFont(const PrevName, PrevPath: string);
+    function FontArgOf(const A: TImArgs): string;
+    procedure DrawArrowCore(X1, Y1, X2, Y2, LW, HeadSize, Curve, Opacity: Single;
+      const C: TImRGBA; const Style: string; DoubleEnded, RoundCap: Boolean);
+    procedure DoArrow(const St: TImStmt);
+    procedure DoCallout(const St: TImStmt);
+    procedure DoHud(const St: TImStmt);
     procedure AddDiag(const St: TImStmt; const Msg: string; Fatal: Boolean = False);
     function VarGet(const Name: string; out Val: string): Boolean;
     procedure VarSet(const Name, Val: string);
@@ -138,11 +156,12 @@ begin
   Result.Quality := 92;
   Result.Matte := ImRGBA(255, 255, 255, 255);
   Result.FontFile := '';
+  Result.FontDir := '';
 end;
 
 function ImLangVersion: string;
 begin
-  Result := '1.5.0';
+  Result := '1.6.0';
 end;
 
 { --------------------------------------------------------------------------- }
@@ -336,10 +355,33 @@ begin
   FDepth := 0;
   FPack := False;
   FDefaultOut := Opt.OutputFile;
-  FActiveFont := ImTrim(Opt.FontFile);
+  SetLength(FFontDirs, 0);
+  SetLength(FAliasNames, 0);
+  SetLength(FAliasPaths, 0);
+  FActiveFontName := '';
+  FActiveFontPath := '';
   ImBaseDir := FBaseDir;
-  if FActiveFont <> '' then
-      ImResolveFontFile(FActiveFont);
+
+  { Candidate font folders: explicit option first, then per-run defaults. }
+  if ImTrim(Opt.FontDir) <> '' then
+      AddFontDirs(Opt.FontDir);
+  AddFontDir(FOutDir + 'fonts');
+  AddFontDir(FBaseDir + PathDelim + 'fonts');
+  AddFontDir(FBaseDir + PathDelim + 'data' + PathDelim + 'fonts');
+  AddFontDir(IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'fonts');
+  AddFontDir(IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'data' + PathDelim + 'fonts');
+  if ImTrim(Opt.FontFile) <> '' then
+    begin
+      FActiveFontPath := FindFontCandidate(ImTrim(Opt.FontFile));
+      if FActiveFontPath <> '' then
+        begin
+          FActiveFontName := ChangeFileExt(ExtractFileName(FActiveFontPath), '');
+          SetLength(FAliasNames, 1);
+          SetLength(FAliasPaths, 1);
+          FAliasNames[0] := FActiveFontName;
+          FAliasPaths[0] := FActiveFontPath;
+        end;
+    end;
 end;
 
 destructor TInterp.Destroy;
@@ -349,6 +391,295 @@ begin
   inherited Destroy;
 end;
 
+function NormalizeFontKey(const S: string): string;
+var
+  I: Integer;
+  C: Char;
+begin
+  Result := '';
+  for I := 1 to Length(S) do
+    begin
+      C := S[I];
+      if (C >= 'A') and (C <= 'Z') then
+          Result := Result + Chr(Ord(C) + 32)
+      else if ((C >= 'a') and (C <= 'z')) or ((C >= '0') and (C <= '9')) then
+          Result := Result + C;
+    end;
+end;
+
+function FontFamilyKeyOfFile(const FileName: string): string;
+var
+  Stem: string;
+  I, Cut: Integer;
+begin
+  Stem := ChangeFileExt(ExtractFileName(FileName), '');
+  Cut := Length(Stem) + 1;
+  { Z-FontBuilder naming: Family_Size[(FLAGS)].zFont; strip flags then _NN }
+  for I := 1 to Length(Stem) do
+      if Stem[I] = '(' then
+        begin
+          Cut := I;
+          Break;
+        end;
+  Stem := Copy(Stem, 1, Cut - 1);
+  for I := 2 to Length(Stem) - 1 do
+      if (Stem[I] = '_') and (Stem[I + 1] >= '0') and (Stem[I + 1] <= '9') then
+        begin
+          Stem := Copy(Stem, 1, I - 1);
+          Break;
+        end;
+  while (Stem <> '') and (Stem[Length(Stem)] = '_') do
+      Delete(Stem, Length(Stem), 1);
+  Result := NormalizeFontKey(Stem);
+end;
+
+procedure TInterp.AddFontDir(const Dir: string);
+var
+  P, I: Integer;
+  D: string;
+begin
+  D := ResolveFontDir(Dir);
+  if D = '' then
+      Exit;
+  for I := 0 to High(FFontDirs) do
+      if LowerCase(FFontDirs[I]) = LowerCase(D) then
+          Exit;
+  P := Length(FFontDirs);
+  SetLength(FFontDirs, P + 1);
+  FFontDirs[P] := D;
+end;
+
+procedure TInterp.AddFontDirs(const Dirs: string);
+var
+  Parts: TImStringArray;
+  I: Integer;
+begin
+  Parts := ImSplitAny(Dirs, ';|');
+  for I := 0 to High(Parts) do
+      if ImTrim(Parts[I]) <> '' then
+          AddFontDir(ImTrim(Parts[I]));
+end;
+
+function TInterp.ResolveFontDir(const Dir: string): string;
+var
+  D, ExeDir: string;
+
+  function TryDir(const P: string): string;
+  begin
+    if (P <> '') and DirectoryExists(P) then
+        Result := ExcludeTrailingPathDelimiter(ExpandFileName(P))
+    else
+        Result := '';
+  end;
+
+begin
+  D := ImTrim(Dir);
+  if D = '' then
+      Exit('');
+  if IsAbsPath(D) then
+      Exit(TryDir(D));
+  Result := TryDir(FOutDir + D);
+  if Result <> '' then Exit;
+  Result := TryDir(FBaseDir + PathDelim + D);
+  if Result <> '' then Exit;
+  ExeDir := ExtractFilePath(ParamStr(0));
+  Result := TryDir(ExeDir + D);
+  if Result <> '' then Exit;
+  if ImFontDir <> '' then
+    begin
+      Result := TryDir(ImFontDir + D);
+      if Result <> '' then Exit;
+    end;
+  Result := TryDir(D);
+end;
+
+function TInterp.FindFontCandidate(const Query: string): string;
+var
+  Q, QNorm, QFile, D, Mask, Fn, BestPath, Stem, FamNorm, FileNorm: string;
+  SR: TSearchRec;
+  BestScore, Score: Integer;
+
+  procedure Consider(const FilePath: string);
+  var
+    FN, StemKey, FamilyKey: string;
+  begin
+    FN := ExtractFileName(FilePath);
+    StemKey := ChangeFileExt(FN, '');
+    FamilyKey := FontFamilyKeyOfFile(FN);
+    FileNorm := NormalizeFontKey(StemKey);
+    Score := -1;
+    if (LowerCase(FN) = LowerCase(QFile)) or (LowerCase(StemKey) = LowerCase(Q)) or
+       (QNorm <> '') and (FileNorm = QNorm) then
+        Score := 0
+    else if (FamilyKey <> '') and (FamilyKey = QNorm) then
+        Score := 2
+    else if (QNorm <> '') and (FamilyKey <> '') and (Pos(QNorm, FamilyKey) > 0) then
+        Score := 3;
+    if (Score >= 0) and ((BestScore < 0) or (Score < BestScore) or
+       ((Score = BestScore) and (LowerCase(FilePath) < LowerCase(BestPath)))) then
+      begin
+        BestScore := Score;
+        BestPath := FilePath;
+      end;
+  end;
+
+  procedure ScanDir(const Dir: string);
+  var
+    R: TSearchRec;
+    Base: string;
+    Sub: string;
+  begin
+    Base := IncludeTrailingPathDelimiter(Dir);
+    if FindFirst(Base + '*.zFont', faAnyFile, R) = 0 then
+      begin
+        repeat
+          if (R.Name <> '.') and (R.Name <> '..') and ((R.Attr and faDirectory) = 0) then
+              Consider(Base + R.Name);
+        until FindNext(R) <> 0;
+        FindClose(R);
+      end;
+    if FindFirst(Base + '*', faDirectory, R) = 0 then
+      begin
+        repeat
+          if (R.Name <> '.') and (R.Name <> '..') and ((R.Attr and faDirectory) <> 0) then
+            begin
+              Sub := Base + R.Name + PathDelim;
+              if FindFirst(Sub + '*.zFont', faAnyFile, SR) = 0 then
+                begin
+                  repeat
+                    if ((SR.Attr and faDirectory) = 0) then
+                        Consider(Sub + SR.Name);
+                  until FindNext(SR) <> 0;
+                  FindClose(SR);
+                end;
+            end;
+        until FindNext(R) <> 0;
+        FindClose(R);
+      end;
+  end;
+
+var
+  I: Integer;
+begin
+  Result := '';
+  Q := ImTrim(Query);
+  if Q = '' then
+      Exit;
+  { 1) direct / existing path }
+  if FileExists(Q) then
+      Exit(ExpandFileName(Q));
+  Result := ImResolveFontFile(Q);
+  if (Result <> '') and FileExists(Result) then
+      Exit(Result);
+  Result := '';
+  QFile := ExtractFileName(Q);
+  QNorm := NormalizeFontKey(ChangeFileExt(QFile, ''));
+  if QNorm = '' then
+      QNorm := NormalizeFontKey(Q);
+  BestPath := '';
+  BestScore := -1;
+  for I := 0 to High(FFontDirs) do
+      ScanDir(FFontDirs[I]);
+  Result := BestPath;
+end;
+
+function TInterp.EnsureSurfaceFont(const Query, Alias: string; out UseName, UsePath: string): Boolean;
+var
+  Q, N, P: string;
+  I: Integer;
+begin
+  Q := ImTrim(Query);
+  UseName := '';
+  UsePath := '';
+  if Q = '' then
+      Exit(True);
+  if FSurface = nil then
+      EnsureCanvas(0, 0);
+  if FSurface = nil then
+      Exit(False);
+  { already registered alias? }
+  if FSurface.HasFont(Q) then
+    begin
+      UseName := Q;
+      for I := 0 to High(FAliasNames) do
+          if LowerCase(FAliasNames[I]) = LowerCase(Q) then
+            begin
+              UsePath := FAliasPaths[I];
+              Break;
+            end;
+      if UsePath = '' then
+          UsePath := Q;
+      Exit(True);
+    end;
+  P := FindFontCandidate(Q);
+  if P = '' then
+      Exit(False);
+  N := ImTrim(Alias);
+  if N = '' then
+      N := Q;
+  if not FSurface.UseFontAs(N, P) then
+      Exit(False);
+  UseName := N;
+  UsePath := P;
+  { remember alias }
+  for I := 0 to High(FAliasNames) do
+      if LowerCase(FAliasNames[I]) = LowerCase(N) then
+        begin
+          FAliasPaths[I] := P;
+          Exit(True);
+        end;
+  I := Length(FAliasNames);
+  SetLength(FAliasNames, I + 1);
+  SetLength(FAliasPaths, I + 1);
+  FAliasNames[I] := N;
+  FAliasPaths[I] := P;
+  Result := True;
+end;
+
+procedure TInterp.PushFont(const Query: string; out PrevName, PrevPath: string);
+var
+  N, P: string;
+begin
+  PrevName := FActiveFontName;
+  PrevPath := FActiveFontPath;
+  if ImTrim(Query) = '' then
+      Exit;
+  if EnsureSurfaceFont(ImTrim(Query), '', N, P) then
+    begin
+      FActiveFontName := N;
+      FActiveFontPath := P;
+    end;
+end;
+
+procedure TInterp.PopFont(const PrevName, PrevPath: string);
+begin
+  if (FSurface = nil) then
+    begin
+      FActiveFontName := PrevName;
+      FActiveFontPath := PrevPath;
+      Exit;
+    end;
+  if PrevName <> '' then
+    begin
+      if (not FSurface.HasFont(PrevName)) and (PrevPath <> '') then
+          FSurface.RegisterFont(PrevName, PrevPath, False);
+      if FSurface.HasFont(PrevName) then
+          FSurface.SelectFont(PrevName)
+      else
+          FSurface.ResetFont;
+    end
+  else
+      FSurface.ResetFont;
+  FActiveFontName := PrevName;
+  FActiveFontPath := PrevPath;
+end;
+
+function TInterp.FontArgOf(const A: TImArgs): string;
+begin
+  Result := ImArg(A, 'font', ImArg(A, 'fontname', ImArg(A, 'family', '')));
+  if (Result <> '') and (ImArg(A, 'fontdir', '') <> '') then
+      AddFontDirs(ImArg(A, 'fontdir', ''));
+end;
 procedure TInterp.AddOut(const Path: string);
 var
   N: Integer;
@@ -512,8 +843,8 @@ begin
           FSurface.Free;
       FSurface := TImSurface.Create(W, H);
       FSurface.Clear(ImRGBA(15, 23, 42, 255));
-      if FActiveFont <> '' then
-          FSurface.UseFont(FActiveFont);
+      if FActiveFontPath <> '' then
+          FSurface.UseFontAs(FActiveFontName, FActiveFontPath);
     end;
   HasCanvas := True;
   Result := True;
@@ -522,25 +853,91 @@ end;
 procedure TInterp.DoFont(const St: TImStmt);
 var
   A: TImArgs;
-  P: string;
+  DirS, FileS, Query, Alias, P, N, UseN, UseP: string;
+  I: Integer;
 begin
   A := St.Args;
-  P := PosS(A, 0, 'file', ImArg(A, 'src', ImArg(A, 'name', '')));
-  if P = '' then
+  DirS := ImArg(A, 'dir', ImArg(A, 'folder', ''));
+  if DirS <> '' then
+      AddFontDirs(DirS);
+  { `font list` lists candidate folders (quiet mode keeps stdout clean). }
+  if (A.PosCount > 0) and (not ImArgHas(A, 'file')) and
+     (LowerCase(ImTrim(A.PosList[0])) = 'list') then
     begin
-      AddDiag(St, 'font: missing file="name.zFont"', False);
+      if not FQuiet then
+        for I := 0 to High(FFontDirs) do
+            WriteLn('fonts dir: ', FFontDirs[I]);
       Exit;
     end;
-  if FSurface = nil then
-      EnsureCanvas(0, 0);
-  if (FSurface = nil) or (not FSurface.UseFont(P)) then
+  FileS := PosS(A, 0, 'file', ImArg(A, 'src', ''));
+  Query := ImArg(A, 'name', ImArg(A, 'family', ''));
+  { `font dir="fonts"` only: just register the candidate folder. }
+  if (DirS <> '') and (FileS = '') and (Query = '') then
     begin
-      AddDiag(St, 'font not found or invalid: ' + P, False);
+      if not FQuiet then
+        begin
+          Write('fonts dir: ');
+          for I := 0 to High(FFontDirs) do
+            begin
+              if I > 0 then Write('; ');
+              Write(FFontDirs[I]);
+            end;
+          WriteLn;
+        end;
       Exit;
     end;
-  FActiveFont := P;
+  Alias := ImArg(A, 'as', ImArg(A, 'alias', ''));
+  if FileS <> '' then
+    begin
+      P := FindFontCandidate(FileS);
+      if P = '' then
+        begin
+          AddDiag(St, 'font not found or invalid: ' + FileS, False);
+          Exit;
+        end;
+      if Alias = '' then
+          Alias := Query;
+      if Alias = '' then
+          Alias := ChangeFileExt(ExtractFileName(P), '');
+      if EnsureCanvas(0, 0) and (FSurface <> nil) then
+        begin
+          if FSurface.RegisterFont(Alias, P, True) then
+            begin
+              FActiveFontName := Alias;
+              FActiveFontPath := P;
+              if not FQuiet then
+                  WriteLn('font: ', Alias, ' -> ', P);
+            end
+          else
+              AddDiag(St, 'font not found or invalid: ' + FileS, False);
+        end;
+      Exit;
+    end;
+  if Query = '' then
+    begin
+      AddDiag(St, 'font: use dir="fonts", name="candidate" or file="x.zFont"', False);
+      Exit;
+    end;
+  N := Alias;
+  if N = '' then
+      N := Query;
+  if not EnsureCanvas(0, 0) then
+      Exit;
+  if EnsureSurfaceFont(Query, N, UseN, UseP) then
+    begin
+      if FSurface.SelectFont(UseN) then
+        begin
+          FActiveFontName := UseN;
+          FActiveFontPath := UseP;
+          if not FQuiet then
+              WriteLn('font: ', UseN, ' -> ', UseP);
+        end
+      else
+          AddDiag(St, 'font not found or invalid: ' + Query, False);
+    end
+  else
+      AddDiag(St, 'font candidate not found: ' + Query + ' (font dirs: ' + IntToStr(Length(FFontDirs)) + ')', False);
 end;
-
 procedure TInterp.SaveCanvas(const Path: string);
 begin
   SaveCanvasEx(Path, '', 92, ImRGBA(255, 255, 255, 255));
@@ -577,10 +974,11 @@ end;
 procedure TInterp.DoCanvas(const St: TImStmt);
 var
   A: TImArgs;
-  Dim, BG, V: string;
+  Dim, BG, V, ThemeArg: string;
   W, H: Integer;
   C, C2: TImRGBA;
-  HasGrad, R: Boolean;
+  P: TImPalette;
+  HasGrad, R, HasBG: Boolean;
   Ang: Single;
 begin
   A := St.Args;
@@ -597,11 +995,25 @@ begin
   if H <= 0 then
       H := ImArgInt(A, 'h', FOpt.Height);
   EnsureCanvas(W, H);
+  ThemeArg := ImArg(A, 'theme', '');
+  if ThemeArg <> '' then
+      FTheme := ThemeArg;
   BG := ImArg(A, 'bg', ImArg(A, 'background', ''));
-  if BG = '' then
-      BG := '#0f172a';
+  HasBG := (BG <> '') or ImArgHas(A, 'grad');
   if FSurface <> nil then
     begin
+      if (not HasBG) and (ThemeArg <> '') then
+        begin
+          P := ImPaletteOf(ThemeArg);
+          C := P.Bg1;
+          C2 := P.Bg2;
+          HasGrad := True;
+          FSurface.RoundRect(0, 0, W, H, 0, C, C2, True, ImArgFloat(A, 'angle', 135), 1, 0);
+        end
+      else
+        begin
+      if BG = '' then
+          BG := '#0f172a';
       HasGrad := ResolveColors(A, ParseColor(BG, ImRGBA(15, 23, 42, 255)), C, C2);
       if HasGrad then
         begin
@@ -610,6 +1022,7 @@ begin
         end
       else
           FSurface.Clear(ParseColor(BG, ImRGBA(15, 23, 42, 255)));
+        end;
       V := ImArg(A, 'vignette', '');
       if V <> '' then
           FSurface.Vignette(ImStrToFloatDef(V, 0.4), ImRGBA(0, 0, 0, 255));
@@ -780,6 +1193,396 @@ begin
   FSurface.Star(CX, CY, R1, R2, N, Rot, C, Op);
 end;
 
+{ ---- connectors, callouts and HUD overlays --------------------------------- }
+
+procedure TInterp.DrawArrowCore(X1, Y1, X2, Y2, LW, HeadSize, Curve, Opacity: Single;
+  const C: TImRGBA; const Style: string; DoubleEnded, RoundCap: Boolean);
+var
+  Pts: TImPts;
+  I, N: Integer;
+  P0, P2, Pc: TVec2;
+  T, Len, Cum, DashLen, GapLen, Phase: Single;
+  OnDash: Boolean;
+
+  function Bez(Tt: Single): TVec2;
+  begin
+    Result[0] := (1 - Tt) * (1 - Tt) * P0[0] + 2 * (1 - Tt) * Tt * Pc[0] + Tt * Tt * P2[0];
+    Result[1] := (1 - Tt) * (1 - Tt) * P0[1] + 2 * (1 - Tt) * Tt * Pc[1] + Tt * Tt * P2[1];
+  end;
+
+  procedure DrawHead(const Tip, FromPt: TVec2; H: Single);
+  var
+    DX, DY, HL, NX, NY: Single;
+    Tri: TImPts;
+  begin
+    if H <= 0.5 then
+        Exit;
+    DX := Tip[0] - FromPt[0];
+    DY := Tip[1] - FromPt[1];
+    HL := Sqrt(DX * DX + DY * DY);
+    if HL < 0.01 then
+        Exit;
+    DX := DX / HL;
+    DY := DY / HL;
+    NX := -DY;
+    NY := DX;
+    SetLength(Tri, 3);
+    Tri[0][0] := Tip[0];
+    Tri[0][1] := Tip[1];
+    Tri[1][0] := Tip[0] - DX * H + NX * H * 0.46;
+    Tri[1][1] := Tip[1] - DY * H + NY * H * 0.46;
+    Tri[2][0] := Tip[0] - DX * H - NX * H * 0.46;
+    Tri[2][1] := Tip[1] - DY * H - NY * H * 0.46;
+    FSurface.Polygon(Tri, C, C, Opacity, False, 0);
+  end;
+
+var
+  DX, DY, PL, NX, NY, H: Single;
+  St: string;
+begin
+  if FSurface = nil then
+      Exit;
+  P0[0] := X1; P0[1] := Y1;
+  P2[0] := X2; P2[1] := Y2;
+  DX := X2 - X1;
+  DY := Y2 - Y1;
+  PL := Sqrt(DX * DX + DY * DY);
+  St := LowerCase(ImTrim(Style));
+  if St = '' then
+      St := 'solid';
+  H := HeadSize;
+  if H <= 0 then
+      H := Max(10, LW * 5);
+  { Quadratic Bezier whose midpoint is displaced by Curve pixels. }
+  if PL > 0.01 then
+    begin
+      NX := -DY / PL;
+      NY := DX / PL;
+    end
+  else
+    begin
+      NX := 0;
+      NY := 0;
+    end;
+  Pc[0] := (X1 + X2) * 0.5 + NX * Curve * 2;
+  Pc[1] := (Y1 + Y2) * 0.5 + NY * Curve * 2;
+
+  if Abs(Curve) < 0.01 then
+      N := 48
+  else
+      N := 64;
+  SetLength(Pts, N + 1);
+  for I := 0 to N do
+    begin
+      T := I / N;
+      Pts[I] := Bez(T);
+    end;
+
+  if (St = 'solid') or (St = 'line') then
+    begin
+      if Abs(Curve) < 0.01 then
+          FSurface.Line(Pts[0][0], Pts[0][1], Pts[N][0], Pts[N][1], C, LW, Opacity, RoundCap)
+      else
+          FSurface.Polyline(Pts, C, LW, Opacity);
+    end
+  else
+    begin
+      if St = 'dotted' then
+        begin
+          DashLen := Max(0.8, LW * 0.35);
+          GapLen := Max(5, LW * 2.4);
+        end
+      else
+        begin
+          DashLen := Max(10, LW * 4.2);
+          GapLen := Max(6, LW * 2.8);
+        end;
+      Cum := 0;
+      for I := 0 to N - 1 do
+        begin
+          DX := Pts[I + 1][0] - Pts[I][0];
+          DY := Pts[I + 1][1] - Pts[I][1];
+          Len := Sqrt(DX * DX + DY * DY);
+          Phase := Cum - Floor(Cum / (DashLen + GapLen)) * (DashLen + GapLen);
+          OnDash := Phase < DashLen;
+          if OnDash and (Len > 0.001) then
+              FSurface.Line(Pts[I][0], Pts[I][1], Pts[I + 1][0], Pts[I + 1][1], C, LW, Opacity, RoundCap);
+          Cum := Cum + Len;
+        end;
+    end;
+
+  { Trim the line slightly so the arrow head sits on the tip cleanly. }
+  DrawHead(P2, Pts[N - 1], H);
+  if DoubleEnded then
+      DrawHead(P0, Pts[1], H);
+end;
+
+procedure TInterp.DoArrow(const St: TImStmt);
+var
+  A: TImArgs;
+  P1, P2, Mid: TVec2;
+  X1, Y1, X2, Y2, LW, Op, Curve, Head, Sz, TW, PW, PH: Single;
+  C, BgC, TxtC: TImRGBA;
+  Style, LabelS, PrevN, PrevP, FontQ: string;
+  DoubleEnded: Boolean;
+begin
+  A := St.Args;
+  EnsureCanvas(0, 0);
+  if FSurface = nil then
+      Exit;
+  X1 := PosF(A, 0, 'x1', PosF(A, 0, 'fromx', 0));
+  Y1 := PosF(A, 1, 'y1', PosF(A, 1, 'fromy', 0));
+  X2 := PosF(A, 2, 'x2', PosF(A, 2, 'tox', X1 + 100));
+  Y2 := PosF(A, 3, 'y2', PosF(A, 3, 'toy', Y1));
+  P1 := ImArgPoint(A, 'from', Vec2(X1, Y1));
+  P2 := ImArgPoint(A, 'to', Vec2(X2, Y2));
+  LW := ImArgFloat(A, 'lw', ImArgFloat(A, 'width', 3));
+  Op := ImArgFloat(A, 'opacity', 1);
+  C := ImArgColor(A, 'color', ImArgColor(A, 'fill', ImArgColor(A, 'stroke', ImRGBA(56, 189, 248, 255))));
+  Style := ImArg(A, 'style', ImArg(A, 'dash', 'solid'));
+  Curve := ImArgFloat(A, 'curve', ImArgFloat(A, 'bend', 0));
+  Head := ImArgFloat(A, 'head', ImArgFloat(A, 'arrowhead', 0));
+  DoubleEnded := ImArgBool(A, 'double', ImArgBool(A, 'both', False));
+  DrawArrowCore(P1[0], P1[1], P2[0], P2[1], LW, Head, Curve, Op, C, Style, DoubleEnded, True);
+  LabelS := ImArg(A, 'label', ImArg(A, 'text', ''));
+  if LabelS <> '' then
+    begin
+      FontQ := FontArgOf(A);
+      PushFont(FontQ, PrevN, PrevP);
+      Sz := ImArgFloat(A, 'size', 20);
+      TW := FSurface.TextW(LabelS, Sz);
+      PW := TW + Sz * 1.2;
+      PH := Sz * 1.9;
+      Mid[0] := (P1[0] + P2[0]) * 0.5;
+      Mid[1] := (P1[1] + P2[1]) * 0.5;
+      if Abs(Curve) > 0.01 then
+        begin
+          X1 := P2[0] - P1[0];
+          Y1 := P2[1] - P1[1];
+          LW := Sqrt(X1 * X1 + Y1 * Y1);
+          if LW > 0.01 then
+            begin
+              Mid[0] := Mid[0] + (-Y1 / LW) * Curve;
+              Mid[1] := Mid[1] + (X1 / LW) * Curve;
+            end;
+        end;
+      BgC := ImArgColor(A, 'labelbg', ImArgColor(A, 'labelcolor', ImRGBA(15, 23, 42, 255)));
+      TxtC := ImArgColor(A, 'textcolor', ImArgColor(A, 'labeltext', ImRGBA(248, 250, 252, 255)));
+      FSurface.RoundRect(Mid[0] - PW * 0.5, Mid[1] - PH * 0.5, PW, PH, PH * 0.5, BgC, BgC, False, 0, Op, 0);
+      FSurface.Text(LabelS, Mid[0], Mid[1] - (PH - Sz * 0.98) * 0.5, Sz, TxtC, Op, 1, False);
+      PopFont(PrevN, PrevP);
+    end;
+end;
+
+procedure TInterp.DoCallout(const St: TImStmt);
+var
+  A: TImArgs;
+  Txt, FontQ, PrevN, PrevP: string;
+  X, Y, W, H, Sz, Pad, R, Op, SW, Shadow, DX, DY, CX, CY: Single;
+  Target, Edge: TVec2;
+  HasTarget: Boolean;
+  FillC, BorderC, AccentC, TxtC, ShadowC: TImRGBA;
+  Lines: TImStringArray;
+  Tfx: TImTextFx;
+begin
+  A := St.Args;
+  EnsureCanvas(0, 0);
+  if FSurface = nil then
+      Exit;
+  Txt := PosS(A, 0, 'text', ImArg(A, 'value', ''));
+  if Txt = '' then
+      Exit;
+  FontQ := FontArgOf(A);
+  PushFont(FontQ, PrevN, PrevP);
+  X := PosF(A, 1, 'x', 0);
+  Y := PosF(A, 2, 'y', 0);
+  Sz := ImArgFloat(A, 'size', 22);
+  Pad := ImArgFloat(A, 'pad', ImArgFloat(A, 'padding', 16));
+  Op := ImArgFloat(A, 'opacity', 1);
+  R := ImArgFloat(A, 'radius', ImArgFloat(A, 'r', 14));
+  W := ImArgFloat(A, 'w', 0);
+  if W <= 0 then
+      W := Max(150, FSurface.TextW(Txt, Sz) + Pad * 2 + 10);
+  Lines := FSurface.WrapLines(Txt, Sz, Max(40, W - Pad * 2));
+  H := ImArgFloat(A, 'h', 0);
+  if H <= 0 then
+    begin
+      if Length(Lines) < 1 then
+          H := Sz * 1.4 + Pad * 2
+      else
+          H := Length(Lines) * Sz * 1.35 + Pad * 2;
+    end;
+  FillC := ImArgColor(A, 'fill', ImArgColor(A, 'bg', ImRGBA(15, 23, 42, 255)));
+  AccentC := ImArgColor(A, 'accent', ImArgColor(A, 'border', ImRGBA(56, 189, 248, 255)));
+  BorderC := ImArgColor(A, 'border', AccentC);
+  TxtC := ImArgColor(A, 'textcolor', ImArgColor(A, 'color', ImRGBA(248, 250, 252, 255)));
+  SW := ImArgFloat(A, 'strokew', ImArgFloat(A, 'borderw', 2));
+  Shadow := ImArgFloat(A, 'shadow', 14);
+  ShadowC := ImArgColor(A, 'shadowcolor', ImRGBA(0, 0, 0, 255));
+  HasTarget := ImArgHas(A, 'target') or ImArgHas(A, 'to') or ImArgHas(A, 'anchor');
+  Target := ImArgPoint(A, 'target', ImArgPoint(A, 'to', Vec2(0, 0)));
+  if ImArgHas(A, 'anchor') then
+      Target := ImArgPoint(A, 'anchor', Target);
+  if HasTarget then
+    begin
+      CX := X + W * 0.5;
+      CY := Y + H * 0.5;
+      DX := Target[0] - CX;
+      DY := Target[1] - CY;
+      { clip the box-centre ray to the callout rectangle edge }
+      if Abs(DX) < 0.001 then
+        begin
+          Edge[0] := CX;
+          if DY < 0 then Edge[1] := Y else Edge[1] := Y + H;
+        end
+      else if Abs(DY) < 0.001 then
+        begin
+          Edge[1] := CY;
+          if DX < 0 then Edge[0] := X else Edge[0] := X + W;
+        end
+      else
+        begin
+          if (Abs(DX) / Max(1, W * 0.5)) > (Abs(DY) / Max(1, H * 0.5)) then
+            begin
+              if DX > 0 then Edge[0] := X + W else Edge[0] := X;
+              Edge[1] := CY + DY * ((Edge[0] - CX) / DX);
+            end
+          else
+            begin
+              if DY > 0 then Edge[1] := Y + H else Edge[1] := Y;
+              Edge[0] := CX + DX * ((Edge[1] - CY) / DY);
+            end;
+        end;
+      DrawArrowCore(Edge[0], Edge[1], Target[0], Target[1], ImArgFloat(A, 'leaderw', 2.5),
+        ImArgFloat(A, 'leaderhead', 10), 0, Op, AccentC,
+        ImArg(A, 'leaderstyle', 'solid'), False, True);
+    end;
+  if Shadow > 0.05 then
+      FSurface.ShadowRoundRect(X, Y, W, H, R, Shadow, ShadowC, 0, 8);
+  FSurface.RoundRectEx(X, Y, W, H, R, FillC, FillC, False, 0, BorderC, SW, 0, ShadowC, 0, 0, Op, 0);
+  if ImArgHas(A, 'bar') or (ImArgFloat(A, 'bar', 4) > 0.05) then
+    begin
+      DX := ImArgFloat(A, 'bar', 4);
+      FSurface.RoundRect(X + 4, Y + Pad * 0.55, DX, Max(8, H - Pad * 1.1), DX * 0.5,
+        AccentC, AccentC, False, 0, Op, 0);
+    end;
+  Tfx := ImTextFxInit;
+  Tfx.Uppercase := ImArgBool(A, 'uppercase', False);
+  FSurface.DrawTextBlockEx(Txt, X + Pad, Y + Pad, W - Pad * 2, Sz, Sz * 1.35, TxtC, 0, Op, Tfx);
+  PopFont(PrevN, PrevP);
+end;
+
+procedure TInterp.DoHud(const St: TImStmt);
+var
+  A: TImArgs;
+  X, Y, W, H, Op, Thick, Corner, Sz, TitleSz, SubSz, Pad, R, DX, DY: Single;
+  C, FillC, AccentC, TitleC, SubC, TxtC, ShadowC: TImRGBA;
+  Style, TitleS, SubS, TextS, FontQ, PrevN, PrevP: string;
+  I, N: Integer;
+  Tfx: TImTextFx;
+  Bx, By, Bw, Bh: Single;
+begin
+  A := St.Args;
+  EnsureCanvas(0, 0);
+  if FSurface = nil then
+      Exit;
+  FontQ := FontArgOf(A);
+  PushFont(FontQ, PrevN, PrevP);
+  X := PosF(A, 0, 'x', 0);
+  Y := PosF(A, 1, 'y', 0);
+  W := PosF(A, 2, 'w', 300);
+  H := PosF(A, 3, 'h', 180);
+  Style := LowerCase(ImArg(A, 'style', 'frame'));
+  Op := ImArgFloat(A, 'opacity', 1);
+  C := ImArgColor(A, 'color', ImArgColor(A, 'accent', ImRGBA(125, 211, 252, 255)));
+  AccentC := ImArgColor(A, 'accent', C);
+  FillC := ImArgColor(A, 'fill', ImArgColor(A, 'bg', ImRGBA(7, 17, 31, 255)));
+  TitleC := ImArgColor(A, 'titlecolor', ImArgColor(A, 'textcolor', ImRGBA(240, 249, 255, 255)));
+  SubC := ImArgColor(A, 'subcolor', ImArgColor(A, 'muted', ImRGBA(148, 163, 184, 255)));
+  TxtC := ImArgColor(A, 'textcolor', TitleC);
+  Thick := ImArgFloat(A, 'thick', ImArgFloat(A, 'lw', 4));
+  Corner := ImArgFloat(A, 'corner', 26);
+  R := ImArgFloat(A, 'radius', ImArgFloat(A, 'r', 10));
+  Pad := ImArgFloat(A, 'pad', 16);
+  Sz := ImArgFloat(A, 'size', 20);
+  TitleS := ImArg(A, 'title', '');
+  SubS := ImArg(A, 'subtitle', ImArg(A, 'sub', ''));
+  TextS := ImArg(A, 'text', ImArg(A, 'body', ''));
+  ShadowC := ImArgColor(A, 'shadowcolor', ImRGBA(0, 0, 0, 255));
+
+  if Style = 'panel' then
+      FSurface.RoundRectEx(X, Y, W, H, R, FillC, FillC, False, 0, AccentC, 1.5,
+        ImArgFloat(A, 'shadow', 12), ShadowC, 0, 8, Op, 0)
+  else if Style <> 'reticle' then
+      FSurface.RoundRect(X, Y, W, H, R, FillC, FillC, False, 0, Op * 0.58, 0);
+
+  if ImArgBool(A, 'scan', Style = 'scan') or ImArgBool(A, 'scanlines', False) then
+    begin
+      DY := Y + 5;
+      while DY < Y + H - 3 do
+        begin
+          FSurface.Line(X + 4, DY, X + W - 4, DY, AccentC, 1, Op * 0.13, False);
+          DY := DY + 5;
+        end;
+    end;
+  if ImArgBool(A, 'grid', False) then
+      FSurface.Grid(X + 2, Y + 2, W - 4, H - 4, ImArgFloat(A, 'gridstep', 32), AccentC, 1, Op * 0.12);
+
+  { corner brackets on all four corners }
+  if Style <> 'reticle' then
+    begin
+      Bx := X; By := Y; Bw := W; Bh := H;
+      FSurface.Line(Bx, By, Bx + Corner, By, AccentC, Thick, Op, False);
+      FSurface.Line(Bx, By, Bx, By + Corner, AccentC, Thick, Op, False);
+      FSurface.Line(Bx + Bw, By, Bx + Bw - Corner, By, AccentC, Thick, Op, False);
+      FSurface.Line(Bx + Bw, By, Bx + Bw, By + Corner, AccentC, Thick, Op, False);
+      FSurface.Line(Bx, By + Bh, Bx + Corner, By + Bh, AccentC, Thick, Op, False);
+      FSurface.Line(Bx, By + Bh, Bx, By + Bh - Corner, AccentC, Thick, Op, False);
+      FSurface.Line(Bx + Bw, By + Bh, Bx + Bw - Corner, By + Bh, AccentC, Thick, Op, False);
+      FSurface.Line(Bx + Bw, By + Bh, Bx + Bw, By + Bh - Corner, AccentC, Thick, Op, False);
+    end;
+
+  if ImArgBool(A, 'crosshair', False) or (Style = 'reticle') or (Style = 'crosshair') then
+    begin
+      DX := X + W * 0.5;
+      DY := Y + H * 0.5;
+      N := Round(ImArgFloat(A, 'targetr', Min(W, H) * 0.18));
+      if N < 8 then N := 8;
+      FSurface.StrokeEllipse(DX, DY, N, N, AccentC, 2, Op * 0.9);
+      FSurface.StrokeEllipse(DX, DY, N * 0.45, N * 0.45, AccentC, 1.5, Op * 0.75);
+      FSurface.Line(DX - N * 1.4, DY, DX - N * 0.25, DY, AccentC, 2, Op, False);
+      FSurface.Line(DX + N * 0.25, DY, DX + N * 1.4, DY, AccentC, 2, Op, False);
+      FSurface.Line(DX, DY - N * 1.4, DX, DY - N * 0.25, AccentC, 2, Op, False);
+      FSurface.Line(DX, DY + N * 0.25, DX, DY + N * 1.4, AccentC, 2, Op, False);
+      FSurface.FillRect(DX - 2.5, DY - 2.5, 5, 5, AccentC, Op);
+    end;
+
+  if (TitleS <> '') or (SubS <> '') or (TextS <> '') then
+    begin
+      TitleSz := ImArgFloat(A, 'titlesize', Sz);
+      SubSz := ImArgFloat(A, 'subsize', Max(11, Sz * 0.72));
+      DY := Y + Pad - 2;
+      Tfx := ImTextFxInit;
+      if TitleS <> '' then
+        begin
+          FSurface.TextEx(TitleS, X + Pad + 2, DY, TitleSz, TitleC, Op, 0, Tfx);
+          DY := DY + TitleSz * 1.18;
+        end;
+      if SubS <> '' then
+        begin
+          FSurface.TextEx(SubS, X + Pad + 2, DY, SubSz, SubC, Op, 0, Tfx);
+          DY := DY + SubSz * 1.4;
+        end;
+      if TextS <> '' then
+        begin
+          DY := DY + 2;
+          Tfx := ImTextFxInit;
+          FSurface.DrawTextBlockEx(TextS, X + Pad + 2, DY, Max(20, W - Pad * 2 - 4),
+            Min(Sz, SubSz + 1), Min(Sz, SubSz + 1) * 1.35, TxtC, 0, Op, Tfx);
+        end;
+    end;
+  PopFont(PrevN, PrevP);
+end;
 procedure TInterp.DoImage(const St: TImStmt);
 var
   A: TImArgs;
@@ -861,12 +1664,13 @@ var
   Al: Integer;
   Sh: Boolean;
   Tfx: TImTextFx;
-  V: string;
+  V, PrevN, PrevP: string;
 begin
   A := St.Args;
   EnsureCanvas(0, 0);
   if FSurface = nil then
       Exit;
+  PushFont(FontArgOf(A), PrevN, PrevP);
   Txt := PosS(A, 0, 'text', ImArg(A, 'value', ''));
   X := PosF(A, 1, 'x', 0);
   Y := PosF(A, 2, 'y', 0);
@@ -912,6 +1716,7 @@ begin
   Tfx.Spacing := ImArgFloat(A, 'spacing', 0);
   Tfx.Uppercase := ImArgBool(A, 'uppercase', False);
   FSurface.TextEx(Txt, X, Y, Sz, C, Op, Al, Tfx);
+  PopFont(PrevN, PrevP);
 end;
 
 procedure TInterp.DoPara(const St: TImStmt);
@@ -923,12 +1728,13 @@ var
   Al: Integer;
   Sh: Boolean;
   Tfx: TImTextFx;
-  V: string;
+  V, PrevN, PrevP: string;
 begin
   A := St.Args;
   EnsureCanvas(0, 0);
   if FSurface = nil then
       Exit;
+  PushFont(FontArgOf(A), PrevN, PrevP);
   Txt := PosS(A, 0, 'text', ImArg(A, 'value', ''));
   X := PosF(A, 1, 'x', 0);
   Y := PosF(A, 2, 'y', 0);
@@ -973,6 +1779,7 @@ begin
   Tfx.GlowColor := ImArgColor(A, 'glowcolor', ImRGBA(255, 255, 255, 255));
   Tfx.Spacing := ImArgFloat(A, 'spacing', 0);
   FSurface.DrawTextBlockEx(Txt, X, Y, W, Sz, Sz * LH, C, Al, Op, Tfx);
+  PopFont(PrevN, PrevP);
 end;
 
 procedure TInterp.DoPill(const St: TImStmt);
@@ -980,8 +1787,10 @@ var
   A: TImArgs;
   Txt: string;
   X, Y, Sz, TW, PW, PH, Op: Single;
-  FillC, TxtC: TImRGBA;
+  FillC, TxtC, StrokeC: TImRGBA;
   Al: Integer;
+  PrevN, PrevP, StrokeS: string;
+  SW, PadX, PadY, R: Single;
 begin
   A := St.Args;
   EnsureCanvas(0, 0);
@@ -990,6 +1799,7 @@ begin
   Txt := PosS(A, 0, 'text', ImArg(A, 'value', ''));
   if Txt = '' then
       Exit;
+  PushFont(FontArgOf(A), PrevN, PrevP);
   X := PosF(A, 1, 'x', 0);
   Y := PosF(A, 2, 'y', 0);
   Sz := ImArgFloat(A, 'size', 22);
@@ -997,15 +1807,27 @@ begin
   TxtC := ImArgColor(A, 'textcolor', ImArgColor(A, 'fg', ImRGBA(255, 255, 255, 255)));
   Al := AlignOf(ImArg(A, 'align', 'left'), 0);
   Op := ImArgFloat(A, 'opacity', 1);
+  PadX := ImArgFloat(A, 'padx', ImArgFloat(A, 'pad', Sz * 0.75));
+  PadY := ImArgFloat(A, 'pady', ImArgFloat(A, 'pad', Sz * 0.45));
   TW := FSurface.TextW(Txt, Sz);
-  PW := TW + Sz * 1.5;
-  PH := Sz * 1.9;
+  PW := TW + PadX * 2;
+  PH := Sz * 1.08 + PadY * 2;
+  R := ImArgFloat(A, 'radius', ImArgFloat(A, 'r', PH * 0.5));
+  if ImArgHas(A, 'w') then PW := ImArgFloat(A, 'w', PW);
+  if ImArgHas(A, 'h') then PH := ImArgFloat(A, 'h', PH);
   if Al = 1 then
       X := X - PW * 0.5
   else if Al = 2 then
       X := X - PW;
-  FSurface.RoundRect(X, Y, PW, PH, PH * 0.5, FillC, FillC, False, 0, Op, 0);
+  StrokeS := ImArg(A, 'stroke', '');
+  SW := ImArgFloat(A, 'strokew', 1.5);
+  if StrokeS <> '' then
+      StrokeC := ParseColor(StrokeS, ImRGBA(255, 255, 255, 255))
+  else
+      StrokeC := ImRGBA(0, 0, 0, 0);
+  FSurface.RoundRectEx(X, Y, PW, PH, R, FillC, FillC, False, 0, StrokeC, SW, 0, ImRGBA(0, 0, 0, 255), 0, 0, Op, 0);
   FSurface.Text(Txt, X + PW * 0.5, Y + (PH - Sz * 0.98) * 0.5, Sz, TxtC, Op, 1, False);
+  PopFont(PrevN, PrevP);
 end;
 
 procedure TInterp.DoGenerative(const St: TImStmt);
@@ -1112,6 +1934,7 @@ var
   ExpRes: TImExportResult;
   Surf: TImSurface;
   P: TImPalette;
+  FontQ, FontP: string;
 begin
   Result := '';
   OK := False;
@@ -1173,6 +1996,18 @@ begin
     ImArg(A, 'accent', ImArg(A, 'primary', ImArg(A, 'fill', ''))), ImArg(A, 'accent2', ''));
   Surf := TImSurface.Create(W, H);
   try
+    FontQ := FontArgOf(A);
+    if FontQ = '' then
+        FontQ := FActiveFontName;
+    if FontQ <> '' then
+      begin
+        if (FActiveFontName = FontQ) and (FActiveFontPath <> '') then
+            FontP := FActiveFontPath
+        else
+            FontP := FindFontCandidate(FontQ);
+        if FontP <> '' then
+            Surf.RegisterFont(FontQ, FontP, True);
+      end;
     if not ImDrawCardWithPalette(Surf, Style, F, P) then
       begin
         AddDiag(St, 'card style failed: ' + Style, False);
@@ -1489,7 +2324,7 @@ var
   LSt: TImStmt;
   A: TImArgs;
   I, J, Q: Integer;
-  K, V, OutS, StyleS, FmtS: string;
+  K, V, OutS, StyleS, FmtS, PrevFN, PrevFP: string;
   Matte: TImRGBA;
   ExpFiles: TImStringArray;
   ExpRes: TImExportResult;
@@ -1634,6 +2469,12 @@ begin
       DoPoly(LSt, True)
   else if K = 'star' then
       DoStar(LSt)
+  else if (K = 'arrow') or (K = 'connector') then
+      DoArrow(LSt)
+  else if (K = 'callout') or (K = 'bubble') then
+      DoCallout(LSt)
+  else if (K = 'hud') or (K = 'overlay') then
+      DoHud(LSt)
   else if (K = 'image') or (K = 'img') or (K = 'photo') then
       DoImage(LSt)
   else if K = 'text' then
@@ -1657,6 +2498,9 @@ begin
       FPackAuthor := ImArg(A, 'author', '');
       FPackPrefix := ImArg(A, 'prefix', '');
       FPackTag := ImArg(A, 'tag', '');
+      V := ImArg(A, 'font', '');
+      if V <> '' then
+          PushFont(V, PrevFN, PrevFP);
       TmpPackDims(LSt);
     end
   else if (K = 'item') or (K = 'carditem') then

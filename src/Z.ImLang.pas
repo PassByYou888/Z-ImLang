@@ -128,9 +128,13 @@ begin
     '# 16 blend modes on image: normal multiply screen overlay softlight hardlight' + #10 +
     '#   plus add darken lighten difference exclusion colorburn colordodge' + #10 +
     '#   hue saturation color luminosity' + #10 +
-    'font file="my.zFont"   # load a .zFont extracted from a system font' + #10 +
-    'text "STROKE" 600 260 size=96 align=center stroke=4 strokecolor=#0ea5e9 glow=10 glowcolor=#38bdf8 shadow=true' + #10 +
+    'font dir="fonts"   # candidate directory of .zFont files built by Z-FontBuilder' + #10 +
+    'font name="Microsoft YaHei" as="body"   # select candidate by family / alias' + #10 +
+    'text "STROKE" 600 260 size=96 align=center stroke=4 strokecolor=#0ea5e9 glow=10 glowcolor=#38bdf8 shadow=true font="body"' + #10 +
     '# text fx: stroke strokecolor glow glowcolor shadow shadowdx shadowdy spacing uppercase' + #10 +
+    'arrow from="140,470" to="360,300" style=dashed curve=-40 color=#38bdf8 label="link A"' + #10 +
+    'callout "说明文字" 120 520 w=420 target="360,300" accent=#38bdf8 bar=5 font="body"' + #10 +
+    'hud 700 420 480 260 style=frame title="SYSTEM" subtitle="overlay" scan=true grid=true crosshair=true' + #10 +
     'vignette 0.4   noise 6   stripes 0 520 1200 100 gap=28 thick=8 angle=-30' + #10 +
     'dots 0 0 400 200 gap=28 radius=3  rings 600 300 60 40 4  grid 0 0 800 600 step=40' + #10 +
     'blur 8   fade 0 500 1200 130 color=#000 opacity=0.6' + #10 +
@@ -159,8 +163,9 @@ begin
     Sb.AppendLine('  Colors accept #rgb #rrggbb #rrggbbaa and names (white, black, slate, ocean ...).');
     Sb.AppendLine('');
     Sb.AppendLine('DOCUMENT AND OUTPUT');
-    Sb.AppendLine('  canvas WxH [bg=color] [grad=c1,c2] [angle=deg] [vignette=f] [noise=n] [grid=g]');
+    Sb.AppendLine('  canvas WxH [bg=color] [grad=c1,c2] [angle=deg] [theme=name] [vignette=f] [noise=n] [grid=g]');
     Sb.AppendLine('      Create (or reset) the drawing surface.  Commands below draw on it in order.');
+    Sb.AppendLine('      With theme= and no bg/grad the canvas starts with that palette gradient.');
     Sb.AppendLine('  out FILE          |  save [FILE]     Write the canvas to a PNG file.');
     Sb.AppendLine('  theme NAME        Set the default palette for card/item/fuse.');
     Sb.AppendLine('  echo TEXT         Print a message.');
@@ -185,9 +190,19 @@ begin
     Sb.AppendLine('      FX: [brightness=] [contrast=] [saturation=] [hue=] [invert=true] [sepia=]');
     Sb.AppendLine('          [duotone=true] [duodark=] [duolight=] [vignette=] [grain=]');
     Sb.AppendLine('          [blur=] [sharpen=] [pixelate=] [flip=h|v|both]');
-    Sb.AppendLine('  font file="name.zFont"   Load a Z font raster (.zFont) built from a system font.');
-    Sb.AppendLine('      Build with _345_ImLangFontBuilder --family "Microsoft YaHei" --charset cjk --out x.zFont');
-    Sb.AppendLine('      (also in Studio: top bar 字体 → pick system font → extract & apply).');
+    Sb.AppendLine('  font dir="fonts"   Register candidate folder(s) containing Z-FontBuilder .zFont files.');
+    Sb.AppendLine('      Multiple folders may be joined with ";" or "|"; relative paths resolve against');
+    Sb.AppendLine('      output dir, script dir, exe dir and output_dir/fonts.');
+    Sb.AppendLine('  font name="Tahoma" [as="body"]   Find candidate family/filename/alias, load and activate.');
+    Sb.AppendLine('      Z-FontBuilder naming Family_Size[(FLAGS)].zFont is matched by family key');
+    Sb.AppendLine('      (e.g. Tahoma, Courier_New, Microsoft_YaHei).  The alias can be reused by');
+    Sb.AppendLine('      text/para/pill/arrow/callout/hud/card with font="body".');
+    Sb.AppendLine('  font file="fonts/Tahoma_32(ASCII).zFont" [as="body"]   Load one .zFont directly.');
+    Sb.AppendLine('  font list          Print the resolved candidate folders.');
+    Sb.AppendLine('      Fonts are produced by the independent Z-FontBuilder (zfontbuilder-cli.exe --font=...');
+    Sb.AppendLine('      --size=... --out=fonts [--aa=1 --sample --core=1]); Z.ImLang only loads .zFont at run time.');
+    Sb.AppendLine('      Per-statement font="name|alias" switches fonts without changing the active font;');
+    Sb.AppendLine('      card/fuse/canvas also accept font= and fall back to the active font.');
     Sb.AppendLine('  fuse|collage|combine images="a,b,c" [out=] [w=1200] [h=630]');
     Sb.AppendLine('      [layout=grid|row|column|hero|mosaic|overlay] [cols=] [gap=] [pad=] [radius=]');
     Sb.AppendLine('      [fit=cover] [bg=] [theme=] [opacity=] [mix=0.5] [blend=overlay]');
@@ -196,12 +211,13 @@ begin
     Sb.AppendLine('      a single picture makes a rounded photo frame.');
     Sb.AppendLine('');
     Sb.AppendLine('TEXT AND DECORATION');
-    Sb.AppendLine('  text "..." X Y [size=48] [color=] [align=0|1|2] [opacity=] [shadow=true]');
+    Sb.AppendLine('  text "..." X Y [size=48] [color=] [align=0|1|2] [opacity=] [shadow=true] [font=]');
     Sb.AppendLine('      [shadowopacity=] [shadowdx=] [shadowdy=] [maxw=] [minsize=]');
     Sb.AppendLine('      [stroke=] [strokecolor=] [glow=] [glowcolor=] [spacing=] [uppercase=true]');
-    Sb.AppendLine('  para|paragraph|block "..." X Y [w=] [size=] [lh=1.5] [color=] [align=] [opacity=] [shadow=] [maxh=]');
+    Sb.AppendLine('  para|paragraph|block "..." X Y [w=] [size=] [lh=1.5] [color=] [align=] [opacity=] [shadow=] [maxh=] [font=]');
     Sb.AppendLine('      supports the same stroke/glow/spacing/uppercase text FX as text.');
     Sb.AppendLine('  pill|badge|chip "..." X Y [size=] [fill=] [textcolor=] [align=0|1|2]');
+    Sb.AppendLine('      [pad=|padx=|pady=] [radius=] [w=] [h=] [stroke=] [strokew=] [font=]');
     Sb.AppendLine('  vignette [strength]     noise [amount] [seed=]     blur [sigma]');
     Sb.AppendLine('  stripes X Y W H [gap=] [thick=] [angle=] [color=] [opacity=]');
     Sb.AppendLine('  grid X Y W H [step=] [color=] [lw=] [opacity=]');
@@ -209,9 +225,24 @@ begin
     Sb.AppendLine('  rings CX CY [r0=] [rstep=] [count=] [color=] [lw=] [opacity=]');
     Sb.AppendLine('  fade X Y W H [color=] [opacity=]');
     Sb.AppendLine('');
+    Sb.AppendLine('CONNECTORS, CALLOUTS AND HUD (composite scene primitives)');
+    Sb.AppendLine('  arrow|connector from="x1,y1" to="x2,y2" [style=solid|dashed|dotted]');
+    Sb.AppendLine('      [lw=3] [color=] [opacity=] [curve=0] [head=] [double=true]');
+    Sb.AppendLine('      [label="text"] [labelbg=] [labeltext=] [size=20] [font=]');
+    Sb.AppendLine('      Also accepts x1= y1= x2= y2=; curve is a quadratic bend in pixels.');
+    Sb.AppendLine('  callout|bubble "text" X Y [w=] [h=] [target="tx,ty"] [fill=] [accent=] [border=]');
+    Sb.AppendLine('      [textcolor=] [size=22] [pad=16] [radius=14] [shadow=14] [bar=4]');
+    Sb.AppendLine('      [leaderw=2.5] [leaderstyle=solid|dashed] [font=]');
+    Sb.AppendLine('      Draws a near-opaque/matte-free text card with an automatic leader arrow to target.');
+    Sb.AppendLine('  hud|overlay X Y W H [style=frame|panel|scan|reticle|crosshair] [color=] [accent=]');
+    Sb.AppendLine('      [fill=] [opacity=] [thick=4] [corner=26] [radius=10] [scan=true] [grid=true]');
+    Sb.AppendLine('      [gridstep=32] [crosshair=true] [targetr=] [title=] [subtitle=] [text=]');
+    Sb.AppendLine('      [titlesize=] [subsize=] [titlecolor=] [subcolor=] [pad=16] [font=]');
+    Sb.AppendLine('      HUD overlays brackets, reticle, scanlines, grid and labels over images.');
+    Sb.AppendLine('');
     Sb.AppendLine('STYLED CARDS  (also `poster`)');
     Sb.AppendLine('  card style=hero [title=] [subtitle=] [body=] [tag=] [author=] [date=] [footer=]');
-    Sb.AppendLine('       [number=] [quote=] [image=] [image2=] [avatar=] [theme=] [w=1200] [h=630] [out=]');
+    Sb.AppendLine('       [number=] [quote=] [image=] [image2=] [avatar=] [theme=] [w=1200] [h=630] [out=] [font=]');
     Sb.AppendLine('       [bg=] [accent=] [accent2=]');
     Sb.AppendLine('       Categories: text (pure typography), photo (image + copy), layer (image over image).');
     Sb.AppendLine('       body lines starting with "- " or a bullet are drawn as a bullet list.');
@@ -222,7 +253,7 @@ begin
         Sb.AppendLine('    ' + Format('%.2d', [I]) + '  ' + ImCardStyleName(I));
     Sb.AppendLine('');
     Sb.AppendLine('CARD PACKS');
-    Sb.AppendLine('  pack [dir=cards] [theme=] [author=] [prefix=] [tag=] [w=] [h=]');
+    Sb.AppendLine('  pack [dir=cards] [theme=] [author=] [prefix=] [tag=] [w=] [h=] [font=]');
     Sb.AppendLine('    item style=hero title="..." [subtitle=] [body=] [tag=] [author=] [date=]');
     Sb.AppendLine('         [footer=] [number=] [quote=] [image=] [avatar=] [theme=] [out=]');
     Sb.AppendLine('    item style=blog title="..."');

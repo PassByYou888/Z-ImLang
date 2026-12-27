@@ -67,10 +67,19 @@ type
     Uppercase: Boolean;
   end;
 
+  TImFontSlot = record
+    Name: string;
+    FilePath: string;
+    Raster: TFontRaster;
+  end;
+
   TImSurface = class
   private
-    FFontRaster: TFontRaster;
+    FFontRaster: TFontRaster;   { active master font owned by FFonts }
     FFontPath: string;
+    FFontName: string;
+    FFonts: array of TImFontSlot;
+    function FindFontSlot(const Name: string): Integer;
   public
     Ras: TMRaster;
     W, H: Integer;
@@ -118,11 +127,20 @@ type
       Circle: Boolean; Opacity: Single; Blend: TImBlendMode; Gray: Single; const Tint: TImRGBA;
       HasTint: Boolean; FocusX, FocusY: Single; const Fx: TImImageFx): Boolean;
 
-    { Load a .zFont made by ImLangFontBuilder / FontBuild and use it for all
-      text drawn by this surface.  Returns False when the file cannot load. }
+    { Candidate font registry.  Load a .zFont made by the external Z-FontBuilder
+      (or compatible tool) and optionally activate it.  Logical names let a
+      script address fonts such as "heading" / "body" while the files live in
+      a candidate directory. }
+    function RegisterFont(const Name, Path: string; Activate: Boolean = True): Boolean;
+    function UseFontAs(const Name, Path: string): Boolean;
+    { Legacy helper: register a .zFont by file name and activate it. }
     function UseFont(const Path: string): Boolean;
+    function SelectFont(const Name: string): Boolean;
+    function HasFont(const Name: string): Boolean;
     function HasCustomFont: Boolean;
+    procedure ResetFont;
     property FontPath: string read FFontPath;
+    property FontName: string read FFontName;
 
     { ---- text ---- }
     function TextW(const S: string; Size: Single): Single;
@@ -490,21 +508,52 @@ begin
   H := AH;
   FFontRaster := nil;
   FFontPath := '';
+  FFontName := '';
+  SetLength(FFonts, 0);
   Ras := TMRaster.Create;
   Ras.SetSize(W, H, RColor(0, 0, 0, 0));
 end;
 
 destructor TImSurface.Destroy;
+var
+  I: Integer;
 begin
   if Ras <> nil then
-      Ras.Free;
-  Ras := nil;
-  if FFontRaster <> nil then
     begin
-      DisposeObject(FFontRaster);
-      FFontRaster := nil;
+      Ras.CloseFont;
+      Ras.Free;
     end;
+  Ras := nil;
+  FFontRaster := nil;
+  for I := 0 to High(FFonts) do
+    begin
+      if FFonts[I].Raster <> nil then
+          DisposeObject(FFonts[I].Raster);
+      FFonts[I].Raster := nil;
+    end;
+  SetLength(FFonts, 0);
   inherited Destroy;
+end;
+
+function TImSurface.FindFontSlot(const Name: string): Integer;
+var
+  I: Integer;
+  N: string;
+begin
+  N := LowerCase(ImTrim(Name));
+  for I := 0 to High(FFonts) do
+      if LowerCase(FFonts[I].Name) = N then
+          Exit(I);
+  { also allow addressing a registered font by its file base name }
+  for I := 0 to High(FFonts) do
+      if LowerCase(ChangeFileExt(ExtractFileName(FFonts[I].FilePath), '')) = N then
+          Exit(I);
+  Result := -1;
+end;
+
+function TImSurface.HasFont(const Name: string): Boolean;
+begin
+  Result := FindFontSlot(Name) >= 0;
 end;
 
 function TImSurface.HasCustomFont: Boolean;
@@ -512,15 +561,43 @@ begin
   Result := FFontRaster <> nil;
 end;
 
-function TImSurface.UseFont(const Path: string): Boolean;
+procedure TImSurface.ResetFont;
+begin
+  Ras.CloseFont;
+  FFontRaster := nil;
+  FFontPath := '';
+  FFontName := '';
+end;
+
+function TImSurface.SelectFont(const Name: string): Boolean;
 var
-  P: string;
+  I: Integer;
+begin
+  Result := False;
+  I := FindFontSlot(Name);
+  if (I < 0) or (FFonts[I].Raster = nil) then
+      Exit;
+  Ras.CloseFont;
+  Ras.Font := FFonts[I].Raster;
+  FFontRaster := FFonts[I].Raster;
+  FFontPath := FFonts[I].FilePath;
+  FFontName := FFonts[I].Name;
+  Result := True;
+end;
+
+function TImSurface.RegisterFont(const Name, Path: string; Activate: Boolean): Boolean;
+var
+  P, N: string;
   FR: TFontRaster;
+  I: Integer;
 begin
   Result := False;
   P := ImResolveFontFile(Path);
   if (P = '') or (not FileExists(P)) then
       Exit;
+  N := ImTrim(Name);
+  if N = '' then
+      N := ChangeFileExt(ExtractFileName(P), '');
   FR := TFontRaster.Create;
   try
     FR.LoadFromFile(P);
@@ -529,24 +606,56 @@ begin
         DisposeObject(FR);
         Exit;
       end;
-    if FR.ValidChar('A') or FR.ValidChar('a') or FR.ValidChar('0') then
+    if not (FR.ValidChar('A') or FR.ValidChar('a') or FR.ValidChar('0')) then
       begin
-        Ras.CloseFont;
-        Ras.Font := FR;
-        if FFontRaster <> nil then
-            DisposeObject(FFontRaster);
-        FFontRaster := FR;
-        FFontPath := P;
-        Result := True;
+        DisposeObject(FR);
+        Exit;
+      end;
+    I := FindFontSlot(N);
+    if I >= 0 then
+      begin
+        if FFonts[I].Raster = FFontRaster then
+          begin
+            Ras.CloseFont;
+            FFontRaster := nil;
+            FFontPath := '';
+            FFontName := '';
+          end;
+        if FFonts[I].Raster <> nil then
+            DisposeObject(FFonts[I].Raster);
+        FFonts[I].Name := N;
+        FFonts[I].FilePath := P;
+        FFonts[I].Raster := FR;
       end
     else
-        DisposeObject(FR);
+      begin
+        I := Length(FFonts);
+        SetLength(FFonts, I + 1);
+        FFonts[I].Name := N;
+        FFonts[I].FilePath := P;
+        FFonts[I].Raster := FR;
+      end;
+    FR := nil;
+    if Activate then
+        Result := SelectFont(N)
+    else
+        Result := True;
   except
-    DisposeObject(FR);
+    if FR <> nil then
+        DisposeObject(FR);
     Result := False;
   end;
 end;
 
+function TImSurface.UseFontAs(const Name, Path: string): Boolean;
+begin
+  Result := RegisterFont(Name, Path, True);
+end;
+
+function TImSurface.UseFont(const Path: string): Boolean;
+begin
+  Result := RegisterFont('', Path, True);
+end;
 procedure TImSurface.Clear(const C: TImRGBA; Opacity: Single);
 var
   X, Y: Integer;

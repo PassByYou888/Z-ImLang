@@ -58,10 +58,16 @@ uses
 const
   C_IMLANG_MCP_PROTOCOL_DEFAULT = '2025-06-18';
   C_IMLANG_MCP_SERVER_DEFAULT = 'imlang-mcp';
-  C_IMLANG_MCP_VERSION = '1.5.0';
+  C_IMLANG_MCP_VERSION = '1.6.0';
   C_IMLANG_MCP_HTTP_PATH = '/mcp';
   C_IMLANG_MCP_MAX_BODY = 8 * 1024 * 1024;
   C_IMLANG_MCP_TOOL_COUNT = 10;
+
+  ScenePrimitives: array [0 .. 29] of string = (
+    'canvas', 'font', 'image', 'text', 'para', 'pill', 'roundrect', 'rect',
+    'ellipse', 'circle', 'line', 'polyline', 'polygon', 'star', 'arrow',
+    'callout', 'hud', 'fade', 'vignette', 'noise', 'blur', 'stripes',
+    'grid', 'dots', 'rings', 'card', 'pack', 'fuse', 'export', 'exportall');
 
 type
   TShellJsonKind = (jkNull, jkBool, jkNumber, jkString, jkArray, jkObject);
@@ -1061,6 +1067,9 @@ begin
   S := Trim(Args.GetString('font_file', ''));
   if S <> '' then
       Result.FontFile := ResolvePath(S);
+  S := Trim(Args.GetString('font_dir', ''));
+  if S <> '' then
+      Result.FontDir := ResolvePath(S);
   W := Integer(Args.GetInt('width', 0));
   H := Integer(Args.GetInt('height', 0));
   if (W > 0) and (H > 0) then
@@ -1133,12 +1142,14 @@ const
     '{"type":"object","properties":{' +
     '"script":{"type":"string","description":"Full Z.ImLang script source (inline)."},' +
     '"script_file":{"type":"string","description":"Path to a .ims script file; relative paths resolve against workspace."},' +
+    '"font_dir":{"type":"string","description":"Candidate font folder containing .zFont files built by Z-FontBuilder. Scripts select fonts by family or alias via font name=/file= and text font=."},' +
+    '"font_file":{"type":"string","description":"Default .zFont file loaded for the whole render."},' +
     '"output_file":{"type":"string","description":"Auto-save path for a canvas script that has no out/save statement."},' +
     '"output_dir":{"type":"string","description":"Working folder for relative outputs; defaults to the MCP workspace."},' +
     '"format":{"type":"string","description":"Output format: png, png24, webp, webplossy, jpg, bmp, bmp24, gif, tga."},' +
     '"quality":{"type":"integer","description":"Quality 1-100 for lossy jpg/webplossy.","minimum":1,"maximum":100},' +
     '"matte":{"type":"string","description":"Matte color for formats without alpha, e.g. #ffffff."},' +
-    '"theme":{"type":"string","description":"Default palette name."},' +
+    '"theme":{"type":"string","description":"Default palette name (46 themes; see imlang_list_palettes)."},' +
     '"width":{"type":"integer","description":"Default canvas width."},' +
     '"height":{"type":"integer","description":"Default canvas height."}' +
     '},"additionalProperties":false}';
@@ -1152,6 +1163,9 @@ const
     '"footer":{"type":"string"},"number":{"type":"string"},"quote":{"type":"string"},' +
     '"image":{"type":"string","description":"Cover image path."},"avatar":{"type":"string","description":"Avatar image path."},' +
     '"theme":{"type":"string","description":"Palette name. See imlang_list_palettes."},' +
+    '"font":{"type":"string","description":"Font candidate family or alias from font_dir for card text."},' +
+    '"font_dir":{"type":"string","description":"Candidate folder with .zFont files."},' +
+    '"font_file":{"type":"string","description":"Direct .zFont file for card text."},' +
     '"width":{"type":"integer"},"height":{"type":"integer"},' +
     '"output_file":{"type":"string","description":"Output path; extension selects default format."},' +
     '"format":{"type":"string","description":"Explicit export format."},' +
@@ -1166,6 +1180,9 @@ const
     '"dir":{"type":"string","description":"Pack subfolder relative to output_dir; default imlang_pack."},' +
     '"prefix":{"type":"string","description":"Filename prefix, default card_."},' +
     '"theme":{"type":"string"},"author":{"type":"string"},"tag":{"type":"string"},' +
+    '"font":{"type":"string","description":"Font candidate family or alias for all cards in the pack."},' +
+    '"font_dir":{"type":"string","description":"Candidate folder with .zFont files."},' +
+    '"font_file":{"type":"string","description":"Direct .zFont file for all cards."},' +
     '"width":{"type":"integer"},"height":{"type":"integer"}' +
     '},"required":["items"],"additionalProperties":false}';
   S_FUSE =
@@ -1192,9 +1209,9 @@ begin
     ToolToJson('imlang_capabilities',
       'Report Z.ImLang MCP version, supported export formats, card styles, palettes, fusion layouts and workspace.', S_NOARGS) + ',' +
     ToolToJson('imlang_render',
-      'Run a full Z.ImLang script (inline script or script_file). Supports canvas, shapes, text, card, pack, fuse, export, exportall and Alpha transparency.', S_RENDER) + ',' +
+      'Run a full Z.ImLang script (inline script or script_file). Supports canvas, shapes, text, card, pack, fuse, export, exportall, Alpha, candidate fonts (font_dir/file/name), arrows/connectors, callouts, HUD, image layers and blend modes.', S_RENDER) + ',' +
     ToolToJson('imlang_render_card',
-      'Render one styled promotional card from structured text fields (style, title, subtitle, body, tag, theme, output format). No DSL syntax needed.', S_CARD) + ',' +
+      'Render one styled promotional card from structured text fields (style, title, subtitle, body, tag, theme, font, output format). No DSL syntax needed.', S_CARD) + ',' +
     ToolToJson('imlang_render_pack',
       'Render a card pack: one item object per card, numbered outputs written into a folder.', S_PACK) + ',' +
     ToolToJson('imlang_fuse_images',
@@ -1250,6 +1267,11 @@ begin
     Arr.AddArrayItem(jkString).StrVal := 'bmp';
     Arr.AddArrayItem(jkString).StrVal := 'gif';
     Arr.AddArrayItem(jkString).StrVal := 'tga';
+    Arr := Root.AddObjectItem('scene_primitives', jkArray);
+    for I := 0 to High(ScenePrimitives) do
+        Arr.AddArrayItem(jkString).StrVal := ScenePrimitives[I];
+    Root.AddObjectItem('palette_count', jkNumber).NumVal := Length(ImSplit(ImPaletteNames, ','));
+    Root.AddObjectItem('font_system', jkString).StrVal := 'Z-FontBuilder .zFont candidates; use font_dir, font_file, font name=family, text font=';
     Root.AddObjectItem('tool_count', jkNumber).NumVal := C_IMLANG_MCP_TOOL_COUNT;
     Root.AddObjectItem('max_http_body', jkNumber).NumVal := C_IMLANG_MCP_MAX_BODY;
     AText := Root.AsJson;
@@ -1393,6 +1415,7 @@ begin
   if V <> '' then
       ImMCPAddCardField(S, 'avatar', ResolvePath(V));
   ImMCPAddCardField(S, 'theme', Args.GetString('theme', ''));
+  ImMCPAddCardField(S, 'font', Args.GetString('font', ''));
   W := Integer(Args.GetInt('width', 0));
   H := Integer(Args.GetInt('height', 0));
   if W > 0 then
@@ -1433,6 +1456,9 @@ begin
   if Prefix = '' then
       Prefix := 'card_';
   S := 'pack dir=' + ImMCPArg(Dir) + ' prefix=' + ImMCPArg(Prefix);
+  V := Trim(Args.GetString('font', ''));
+  if V <> '' then
+      S := 'font name=' + ImMCPArg(V) + #10 + S;
   ImMCPAddCardField(S, 'theme', Args.GetString('theme', ''));
   ImMCPAddCardField(S, 'author', Args.GetString('author', ''));
   ImMCPAddCardField(S, 'tag', Args.GetString('tag', ''));
