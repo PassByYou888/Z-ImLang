@@ -476,16 +476,20 @@ begin
 
   DBox(D, ST_RAIL_W + 12, ST_TOP_H + 186, ST_LIB_W - 24, 1, CBorder);
 
-  { category filter chips: 全部 / 文字 / 图文 / 叠图 }
-  for I := 0 to 3 do
+  { category filter chips: 全部 / 文字 / 图文 / 叠图 / 数据 / 高清 / 竖屏 / 皮肤 }
+  for I := 0 to 7 do
     begin
       R := FStyleCatRects[I];
       case I of
         0: S := 'all';
         1: S := 'text';
         2: S := 'photo';
+        3: S := 'layer';
+        4: S := 'data';
+        5: S := 'hd';
+        6: S := 'story';
       else
-        S := 'layer';
+        S := 'skin';
       end;
       Sel := (FStyleCatFilter = S);
       Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
@@ -500,7 +504,7 @@ begin
 
   RefreshStyleFilter;
   VisN := Length(FStyleVisible);
-  ListTop := Round(ST_TOP_H + 226);
+  ListTop := Round(ST_TOP_H + 256);
   ListBottom := Round(RH - ST_STATUS_H - 8);
   ListH := ListBottom - ListTop;
   if ListH < 60 then ListH := 60;
@@ -612,14 +616,16 @@ begin
   Para('用一行行文字生成卡片、海报、透明游戏素材与多图融合成品。');
   Head('核心能力');
   Row('语言版本', 'Z.ImLang v' + ZImLangVersion);
-  Row('卡片样式', IntToStr(ImCardStyleCount) + ' 套，可按 文字/图文/叠图 筛选');
+  Row('样式与模板', IntToStr(ImCardStyleCount) + ' 套样式 + ' + IntToStr(ImTemplateCount) + ' 个场景模板');
+  Row('分类筛选', '全部/文字/图文/叠图/数据/高清/竖屏/皮肤');
+  Row('色板', IntToStr(Length(ImSplit(ImPaletteNames, ','))) + ' 套主题配色（5x2 分页选择）');
   Row('图片与文字特效', '16 种混合 · 13 种滤镜 · 描边/发光/阴影/字距');
   Row('自定义字库', '系统字体 → .zFont → 引擎光栅化');
   Row('导出格式', 'PNG/WebP/JPG/BMP/GIF/TGA 共 9 种');
   Row('透明通道', 'PNG · WebP · BMP32 · GIF · TGA');
   Row('布局', '4 种布局切换 · 可拖拽分栏 · 独立预览窗口');
   Head('快速上手');
-  Para('1. 在「风格」中选择分类，点击任意样式并填写参数生成脚本');
+  Para('1. 在「风格」中选择分类（数据/高清/竖屏/皮肤），点击样式填写参数生成脚本');
   Para('2. 在「效果」中一键插入文字描边、发光与图片滤镜示例');
   Para('3. 顶栏「字体」把系统字体提取为 .zFont 并用于脚本');
   Para('4. 顶栏切换布局 / 独立预览 / 渲染，右侧选择格式后导出');

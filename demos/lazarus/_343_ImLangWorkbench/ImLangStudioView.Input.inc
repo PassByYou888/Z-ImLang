@@ -417,15 +417,19 @@ begin
       spStyles:
       begin
         { category filter chips }
-        for I := 0 to 3 do
+        for I := 0 to 7 do
           if UIContains(FStyleCatRects[I], P.X, P.Y) then
           begin
             case I of
               0: FStyleCatFilter := 'all';
               1: FStyleCatFilter := 'text';
               2: FStyleCatFilter := 'photo';
+              3: FStyleCatFilter := 'layer';
+              4: FStyleCatFilter := 'data';
+              5: FStyleCatFilter := 'hd';
+              6: FStyleCatFilter := 'story';
             else
-              FStyleCatFilter := 'layer';
+              FStyleCatFilter := 'skin';
             end;
             FStyleScroll := 0;
             RefreshStyleFilter;
@@ -466,7 +470,7 @@ begin
             end;
           end;
         end;
-        ListTop := ST_TOP_H + 226;
+        ListTop := ST_TOP_H + 256;
         CellW := (ST_LIB_W - 24 - 8) / 2;
         Stride := CellW * 9 / 16 + 24 + 8;
         if P.Y >= ListTop then

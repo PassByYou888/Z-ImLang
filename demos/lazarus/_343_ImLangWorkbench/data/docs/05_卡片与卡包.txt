@@ -7,8 +7,8 @@ card style=样式 title="标题" subtitle="副标题" body="正文列表" tag="�
      image="cover.png" avatar="me.png" theme=色板 w=1200 h=630 out="card.png"
      [bg=背景色] [accent=主色] [accent2=次色] [price="199"]
 
-- 69 套样式（分文字 / 图文 / 叠图三类）：可用 `--list-styles` 或 Studio 样式库查看全部；经典 29 套为 hero、blog、minimal、quote、stat、magazine、product、event、social、profile、terminal、code、newsletter、changelog、checklist、podcast、promo、pricing、steps、note、tweet、art、split、emblem、video、launch、glass、banner、end。
-- 46 套色板：dark、ocean、sunset、forest、candy、mono、gold、cyber、pastel、crimson、mint、ink、sand、lavender、plum，以及 aurora、synthwave、nebula、hologram、blueprint、obsidian 等；完整列表见 `--list-palettes`。
+- 109 套样式（分文字 / 图文 / 叠图 / 数据 / 高清 / 竖屏 / 皮肤；v1.8 新增 data-* 10 套、hd-* 8 套、wide-* 8 套、story-* 8 套、skin-* 6 套）：可用 `--list-styles` 或 Studio 样式库查看全部；经典 29 套为 hero、blog、minimal、quote、stat、magazine、product、event、social、profile、terminal、code、newsletter、changelog、checklist、podcast、promo、pricing、steps、note、tweet、art、split、emblem、video、launch、glass、banner、end。
+- 64 套色板：dark、ocean、sunset、forest、candy、mono、gold、cyber、pastel、crimson、mint、ink、sand、lavender、plum，以及 aurora、synthwave、nebula、hologram、blueprint、obsidian 等；完整列表见 `--list-palettes`。
 - body 中以 "- " 开头的行会画成项目符号列表；行之间用 \n 分隔。
 - bg=transparent 生成透明背景卡片（适合叠加到其他画面）。
 - 输出扩展名决定格式：out="card.webp" 直接导出 WebP，out="card.jpg" 导出 JPG。
@@ -25,7 +25,9 @@ pack dir="cards" theme=candy author="Z.Studio" tag="PACK" w=1000 h=560
   item style=hero title="欢迎" subtitle="系列卡片第一张"
   item style=stat number="29" title="内置版式" subtitle="..."
 endpack
-三、v1.6–1.7 更新
-- 色板扩展到 46 套（aurora、synthwave、nebula、hologram、blueprint、obsidian 等），见 --list-palettes。
+三、v1.8 模板库与 v1.6–1.7 更新
+- v1.8：色板扩展到 64 套（新增 matcha、terracotta、cobalt、burgundy、seafoam、mustard、lilac、mocha、emerald、tangerine、pearl、graphite、electric、festival、vapor、paperink、nordic、blush），见 --list-palettes。
+- v1.8：新增 61 个场景模板（1920x1080 / 1280x720 / 1080x1920 / 1080x1080 / 1200x630 / 640x360 低清）。脚本写 card template=kpi-dashboard-fhd title="..." out="kpi.png" 即可自动选择基样式、默认宽高与推荐主题；--list-templates 列出全部模板，--list-styles 列出全部 109 套样式（带分类与默认尺寸）。
+- 色板扩展到 46 套（v1.7，aurora、synthwave、nebula、hologram、blueprint、obsidian 等），见 --list-palettes。
 - card/pack 支持 font=别名；pack 可在语句级指定 font="title"。
 - 字体来自候选目录中的 .zFont 文件，由独立开源项目 Z-FontStudio 生成（v1.7.0 起安装包随带 tools\zfontstudio-cli.exe）；保存工程时引用字体会随工程复制到 <工程名>.fonts/ 并改为相对路径。

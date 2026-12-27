@@ -7,6 +7,7 @@
   _337_ImLangCLI -e "canvas 400x300 bg=transparent; export \"a.webp\"" -o a.png
   _337_ImLangCLI --list-styles
   _337_ImLangCLI --list-palettes
+  _337_ImLangCLI --list-templates
   _337_ImLangCLI --cheatsheet
   _337_ImLangCLI --ref
   _337_ImLangCLI --version
@@ -15,6 +16,7 @@
   -e 直接执行脚本文本     -f 执行脚本文件
   -o 默认输出文件         -d 输出目录
   --theme 默认卡片色板    -q 静默输出
+  --list-styles 输出序号/类别/默认尺寸/样式名；--list-templates 输出序号/模板名/宽高/主题/基样式/场景
 
 二、Lazarus / FPC API
 uses Z.ImLang, Z.ImLang.Engine, Z.ImLang.Export;

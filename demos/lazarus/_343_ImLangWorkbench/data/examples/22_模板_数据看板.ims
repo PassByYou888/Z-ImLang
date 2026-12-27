@@ -1,0 +1,2 @@
+# v1.8 模板：1080P KPI 数据看板（template= 自动套用样式、默认尺寸与推荐主题）
+card template=kpi-dashboard-fhd title="季度经营数据看板" subtitle="核心指标与趋势一览" tag="DATA REPORT" number="1,280" body="- 月活用户 128.4K (+18.2%)\n- 付费转化 6.8% (+1.4%)\n- ARPU 86 (+9.5%)\n- 留存率 72% (+5.1%)" author="Data Team" footer="Z.ImLang zpascal.net" out="template_kpi_dashboard.png"

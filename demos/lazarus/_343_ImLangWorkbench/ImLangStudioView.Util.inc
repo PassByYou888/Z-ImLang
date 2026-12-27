@@ -4,7 +4,7 @@
 }
 
 const
-  ST_VERSION = '2.0.0';
+  ST_VERSION = '2.1.0';
   ST_KEY_BACK = 8;
   ST_KEY_TAB = 9;
   ST_KEY_RETURN = 13;
@@ -54,11 +54,11 @@ const
   FmtKeepsAlpha: array[0..8] of Boolean =
     (True, False, True, True, False, True, False, True, True);
 
-  ExampleCats: array[0..20] of string =
+  ExampleCats: array[0..24] of string =
     ('透明', '透明', '卡片', '卡片', '卡片', '卡片', '卡片', '卡片', '卡片',
      '批量', '融合', '导出', '进阶', '进阶', '进阶', '进阶', '融合', '卡片',
-     '卡片', '进阶', '进阶');
-  ExampleBlurbs: array[0..20] of string =
+     '卡片', '进阶', '进阶', '模板', '模板', '模板', '模板');
+  ExampleBlurbs: array[0..24] of string =
     ('透明画布 · 渐变圆角按钮 · 游戏素材',
      '圆环 + 五角星 + 胶囊标签',
      '标题 / 副标题 / 作者页脚',
@@ -79,7 +79,11 @@ const
      '纯文字 Editorial 版式',
      '图文 Photo Hero 叠图',
      '候选字体目录 · .zFont 多字体',
-     '多面板 · 箭头 · callout · HUD');
+     '多面板 · 箭头 · callout · HUD',
+     '模板 kpi-dashboard-fhd · 1080P 数据看板',
+     '模板 keynote-1080 · 1080P 发布会封面',
+     '模板 story-cover · 1080x1920 竖屏封面',
+     '模板 neon-poster-fhd · 霓虹皮肤海报');
   ExampleDocMap: array[0..9] of Integer =
     (0, 13, 13, 4, 9, 10, 12, 11, 12, 0);
 

@@ -1,0 +1,2 @@
+# v1.8 模板：1920x1080 主题演讲封面
+card template=keynote-1080 title="年度产品发布会" subtitle="Design Build Launch" tag="KEYNOTE 2026" author="Z-Studio" number="01" footer="zpascal.net" body="- 全新渲染管线速度提升 3 倍\n- 统一设计语言跨平台一致体验\n- 插件化架构按需扩展\n- 持续更新与社区支持" out="template_keynote_1080.png"

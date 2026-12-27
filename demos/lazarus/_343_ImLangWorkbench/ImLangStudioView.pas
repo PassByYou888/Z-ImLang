@@ -109,8 +109,8 @@ type
     FStyleRects, FPalRects: array of TUIRect;
     FStyleVisible: array of Integer;
     FStyleCatFilter: string;
-    FStyleCatRects: array[0..3] of TUIRect;
-    FStyleCatLabels: array[0..3] of string;
+    FStyleCatRects: array[0..7] of TUIRect;
+    FStyleCatLabels: array[0..7] of string;
 
     { ---- style form modal ---- }
     FStyleFormIdx, FStyleFocusField: Integer;

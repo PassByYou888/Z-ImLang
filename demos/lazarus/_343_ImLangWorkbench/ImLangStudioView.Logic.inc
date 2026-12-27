@@ -44,6 +44,10 @@ begin
   FStyleCatLabels[1] := '文字';
   FStyleCatLabels[2] := '图文';
   FStyleCatLabels[3] := '叠图';
+  FStyleCatLabels[4] := '数据';
+  FStyleCatLabels[5] := '高清';
+  FStyleCatLabels[6] := '竖屏';
+  FStyleCatLabels[7] := '皮肤';
   FStyleFormIdx := -1;
   FStyleFocusField := -1;
   FFontNames := TStringList.Create;
@@ -194,7 +198,11 @@ begin
       if (FStyleCatFilter = '') or (FStyleCatFilter = 'all') or
          ((FStyleCatFilter = 'text') and (S = 'text')) or
          ((FStyleCatFilter = 'photo') and (S = 'photo')) or
-         ((FStyleCatFilter = 'layer') and (S = 'layer')) then
+         ((FStyleCatFilter = 'layer') and (S = 'layer')) or
+         ((FStyleCatFilter = 'data') and (S = 'data')) or
+         ((FStyleCatFilter = 'hd') and ((S = 'hd') or (S = 'wide'))) or
+         ((FStyleCatFilter = 'story') and (S = 'story')) or
+         ((FStyleCatFilter = 'skin') and (S = 'skin')) then
         begin
           SetLength(FStyleVisible, N + 1);
           FStyleVisible[N] := I;
@@ -1266,6 +1274,17 @@ begin
     RefreshStyleFilter;
     SyncThumbs;
   end
+  else if (T = 'catdata') or (T = 'cathd') or (T = 'catstory') or (T = 'catskin') then
+  begin
+    FPanel := spStyles;
+    FPanelOpen := True;
+    if T = 'catdata' then FStyleCatFilter := 'data'
+    else if T = 'cathd' then FStyleCatFilter := 'hd'
+    else if T = 'catstory' then FStyleCatFilter := 'story'
+    else FStyleCatFilter := 'skin';
+    RefreshStyleFilter;
+    SyncThumbs;
+  end
   else if T = 'nogrid' then
   begin
     FShowGrid := False;
@@ -1871,10 +1890,11 @@ begin
   RDiagsModal := UIRectWH((W - 680) / 2, (H - 440) / 2, 680, 440);
   RDiagsClose := UIRectWH(RX1(RDiagsModal) - 44, RY0(RDiagsModal) + 12, 30, 30);
 
-  { style category chips inside library panel }
+  { style category chips inside library panel: 8 chips in two rows of 4 }
   CW := (RWid(RLib) - 24 - 18) / 4;
-  for I := 0 to 3 do
-    FStyleCatRects[I] := UIRectWH(RX0(RLib) + 12 + I * (CW + 6), ST_TOP_H + 194, CW, 24);
+  for I := 0 to 7 do
+    FStyleCatRects[I] := UIRectWH(RX0(RLib) + 12 + (I mod 4) * (CW + 6),
+      ST_TOP_H + 194 + (I div 4) * 30, CW, 24);
 
   { style form modal }
   ModalW := 640;
@@ -2073,27 +2093,13 @@ begin
 end;
 
 function StudioDefaultField(const Field, Style, DataDir: string): string;
-var
-  F, D: string;
 begin
-  F := LowerCase(Trim(Field));
-  D := StringReplace(DataDir, '\', '/', [rfReplaceAll]);
-  if (D <> '') and (D[Length(D)] <> '/') then D := D + '/';
-  if F = 'title' then Result := '在这里写标题'
-  else if F = 'subtitle' then Result := '副标题 · 一句话说明'
-  else if F = 'body' then Result := '第一行要点：文字与图形自由组合\n第二行要点：支持列表与自动换行'
-  else if F = 'tag' then Result := 'Z.ImLang'
-  else if F = 'author' then Result := 'Z-Studio'
-  else if F = 'date' then Result := '2026-12-27'
-  else if F = 'footer' then Result := 'zpascal.net'
-  else if F = 'number' then Result := '69'
-  else if F = 'quote' then Result := '用文字生成图片，让设计像写代码一样自由。'
-  else if F = 'image' then Result := D + 'samples/photo1.jpg'
-  else if F = 'image2' then Result := D + 'samples/photo2.jpg'
-  else if F = 'avatar' then Result := D + 'samples/photo3.jpg'
-  else if F = 'theme' then Result := 'ocean'
-  else if F = 'out' then Result := Style + '_card.png'
-  else Result := '';
+  Result := ImStyleSampleField(Style, Field, DataDir);
+  if Result = '' then
+    begin
+      if LowerCase(Trim(Field)) = 'theme' then Result := 'ocean'
+      else if LowerCase(Trim(Field)) = 'out' then Result := Style + '_card.png';
+    end;
 end;
 
 procedure TImLangStudioView.AppendScriptSnippet(const Src, Msg: string);
@@ -2214,7 +2220,8 @@ begin
       Src := Src + ' theme=' + ThemeName;
     end;
   if not HasWH then
-      Src := Src + ' w=1200 h=630';
+      Src := Src + ' w=' + IntToStr(ImCardStyleDefaultW(FStyleFormIdx)) +
+        ' h=' + IntToStr(ImCardStyleDefaultH(FStyleFormIdx));
   if not HasOut then
     begin
       OutName := SName + '_card.png';

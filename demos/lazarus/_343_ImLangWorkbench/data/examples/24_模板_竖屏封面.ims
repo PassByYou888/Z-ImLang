@@ -1,0 +1,2 @@
+# v1.8 模板：1080x1920 竖屏社媒封面
+card template=story-cover title="新品上线预告" subtitle="12 月 28 日 敬请期待" tag="NEW DROP" author="Z-Studio" image="../samples/photo1.jpg" footer="向上滑动了解更多" out="template_story_cover.png"
