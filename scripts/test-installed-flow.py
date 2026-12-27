@@ -506,6 +506,7 @@ def main() -> int:
         "agenthub/src/hub_mcp_server.py", "agenthub/z_agenthub.json",
         "agenthub/z_agenthub.template.json", "agenthub/workspace/Z-AGENTHUB.md",
         "tools/python/python.exe", "tools/python/Lib/os.py",
+        "tools/zfontbuilder-cli.exe", "fonts", "examples/21_复合场景_MCP.ims", "samples",
         "integrations/z-agenthub/README.md", "docs/MCP_API.md", "examples",
     ]
     missing = [f for f in files if not (inst / f).exists()]

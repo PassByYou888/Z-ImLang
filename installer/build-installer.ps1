@@ -5,7 +5,7 @@ param(
   [Parameter(Mandatory=$true)][string]$CliExe,
   [Parameter(Mandatory=$true)][string]$McpExe,
   [string]$OutputDir = '',
-  [string]$Version = '1.4.0',
+  [string]$Version = '1.6.0',
   [string]$AppIcon = '',
   [string]$AgentHubDir = '',
   [string]$PythonDir = '',
@@ -82,11 +82,18 @@ try {
   Copy-Item -LiteralPath $CliExe -Destination (Join-Path $stage 'imlang-cli.exe') -Force
   Copy-Item -LiteralPath $McpExe -Destination (Join-Path $stage 'imlang-mcp.exe') -Force
   if ([string]::IsNullOrWhiteSpace($FontBuilderExe)) {
-    $FontBuilderExe = Join-Path (Split-Path -Parent $WorkbenchExe) '_345_ImLangFontBuilder.exe'
+    $fbCandidates = New-Object System.Collections.Generic.List[string]
+    if (-not [string]::IsNullOrWhiteSpace($env:Z_FONTBUILDER_CLI)) { $fbCandidates.Add($env:Z_FONTBUILDER_CLI) }
+    $fbCandidates.Add((Join-Path (Split-Path -Parent $RepoRoot) 'Z-FontBuilder\release\stage\Z-FontBuilder-1.1.0\zfontbuilder-cli.exe'))
+    foreach ($c in $fbCandidates) {
+      if (-not [string]::IsNullOrWhiteSpace($c) -and (Test-Path -LiteralPath $c)) { $FontBuilderExe = $c; break }
+    }
   }
-  if (-not (Test-Path -LiteralPath $FontBuilderExe)) { throw "FontBuilder exe not found: $FontBuilderExe" }
+  if ([string]::IsNullOrWhiteSpace($FontBuilderExe) -or -not (Test-Path -LiteralPath $FontBuilderExe)) {
+    throw "External Z-FontBuilder CLI (zfontbuilder-cli.exe) not found. Pass -FontBuilderExe <path> or set Z_FONTBUILDER_CLI."
+  }
   New-Item -ItemType Directory -Force -Path (Join-Path $stage 'tools') | Out-Null
-  Copy-Item -LiteralPath $FontBuilderExe -Destination (Join-Path $stage 'tools\_345_ImLangFontBuilder.exe') -Force
+  Copy-Item -LiteralPath $FontBuilderExe -Destination (Join-Path $stage 'tools\zfontbuilder-cli.exe') -Force
   $ico = if ($AppIcon -ne '') { $AppIcon } else { Join-Path $RepoRoot 'assets\imlang.ico' }
   if (-not (Test-Path -LiteralPath $ico)) { throw "Icon not found: $ico" }
   Copy-Item -LiteralPath $ico -Destination (Join-Path $stage 'imlang.ico') -Force

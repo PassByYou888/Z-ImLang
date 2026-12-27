@@ -291,7 +291,7 @@ try {
     Write-Host ('agenthub : ' + $AgentHubDir)
 
     $verOut = & $Exe --version 2>&1
-    Check 'cli: --version reports imlang-mcp 1.5.0' ((($verOut -join ' ') -match 'Z\.ImLang MCP 1\.5\.0'))
+    Check 'cli: --version reports imlang-mcp 1.6.0' ((($verOut -join ' ') -match 'Z\.ImLang MCP 1\.6\.0'))
 
     # 1) MCP HTTP server ---------------------------------------------------
     $mcpProc = Start-Process -FilePath $Exe -PassThru -WindowStyle Hidden `
@@ -300,7 +300,7 @@ try {
     Check 'mcp http: server ready' (Wait-FileMatch $mcpErr '\[ready\] Z\.ImLang MCP http=' 20) 'mcp.err'
 
     $r = Invoke-HttpJson -Method 'GET' -Url $healthUrl
-    Check 'mcp http: GET /health ok (tools=10, auth=true)' ($r.Status -eq 200 -and $r.Json.ok -eq $true -and $r.Json.tools -eq 10 -and $r.Json.auth -eq $true -and $r.Json.version -eq '1.5.0') ('status=' + $r.Status)
+    Check 'mcp http: GET /health ok (tools=10, auth=true)' ($r.Status -eq 200 -and $r.Json.ok -eq $true -and $r.Json.tools -eq 10 -and $r.Json.auth -eq $true -and $r.Json.version -eq '1.6.0') ('status=' + $r.Status)
 
     $initPayload = @{ jsonrpc = '2.0'; id = 1; method = 'initialize'; params = @{ protocolVersion = '2025-06-18'; capabilities = @{}; clientInfo = @{ name = 'imlang-test'; version = '1.0' } } }
     $r = Mcp-Post -Url $mcpUrl -Token '' -Payload $initPayload
@@ -309,7 +309,7 @@ try {
     Check 'mcp auth: wrong token -> 401' ($r.Status -eq 401) ('status=' + $r.Status)
 
     $r = Mcp-Post -Url $mcpUrl -Token $McpToken -Payload $initPayload
-    Check 'mcp initialize: protocol 2025-06-18 + serverInfo imlang-mcp 1.5.0' ($r.Status -eq 200 -and $r.Json.result.protocolVersion -eq '2025-06-18' -and $r.Json.result.serverInfo.name -eq 'imlang-mcp' -and $r.Json.result.serverInfo.version -eq '1.5.0' -and $null -ne $r.Json.result.capabilities.tools) ('status=' + $r.Status)
+    Check 'mcp initialize: protocol 2025-06-18 + serverInfo imlang-mcp 1.6.0' ($r.Status -eq 200 -and $r.Json.result.protocolVersion -eq '2025-06-18' -and $r.Json.result.serverInfo.name -eq 'imlang-mcp' -and $r.Json.result.serverInfo.version -eq '1.6.0' -and $null -ne $r.Json.result.capabilities.tools) ('status=' + $r.Status)
 
     $r = Mcp-Post -Url $mcpUrl -Token $McpToken -Payload @{ jsonrpc = '2.0'; method = 'notifications/initialized'; params = @{} }
     Check 'mcp notifications/initialized -> 202 empty' ($r.Status -eq 202 -and $r.Body -eq '') ('status=' + $r.Status)
@@ -336,7 +336,7 @@ try {
     $fmt = @($cap.formats)
     $expectFormats = @('png', 'png24', 'webp', 'webplossy', 'jpg', 'bmp', 'bmp24', 'gif', 'tga')
     $missFmt = @($expectFormats | Where-Object { $fmt -notcontains $_ })
-    Check 'capabilities: ok, 9 formats, 69 styles, 15 palettes, 10 tools' ($r.Status -eq 200 -and $cap.ok -eq $true -and $missFmt.Count -eq 0 -and @($cap.styles).Count -eq 69 -and @($cap.palettes).Count -eq 15 -and $cap.version -eq '1.5.0') ('formats=' + ($fmt -join ','))
+    Check 'capabilities: ok, 9 formats, 69 styles, 46 palettes, 10 tools' ($r.Status -eq 200 -and $cap.ok -eq $true -and $missFmt.Count -eq 0 -and @($cap.styles).Count -eq 69 -and @($cap.palettes).Count -eq 46 -and $cap.palette_count -eq 46 -and @($cap.scene_primitives).Count -ge 20 -and $cap.font_system -match 'candidate' -and $cap.version -eq '1.6.0') ('formats=' + ($fmt -join ','))
 
     $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_list_styles' -Arguments @{} -Id 11
     $j = Get-DirectToolJson $r
@@ -344,7 +344,7 @@ try {
 
     $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_list_palettes' -Arguments @{} -Id 12
     $j = Get-DirectToolJson $r
-    Check 'list_palettes: 15 palettes incl dark/ocean/candy' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.count -eq 15 -and (@($j.palettes) -contains 'ocean')) ('count=' + $j.count)
+    Check 'list_palettes: 46 palettes incl dark/ocean/aurora' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.count -eq 46 -and (@($j.palettes) -contains 'ocean') -and (@($j.palettes) -contains 'aurora')) ('count=' + $j.count)
 
     $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_list_examples' -Arguments @{} -Id 13
     $j = Get-DirectToolJson $r
@@ -417,6 +417,21 @@ try {
     $f = Join-Path $Ws 'render_alpha\alpha\button.png'
     Check 'render: transparent canvas PNG keeps alpha channel (color type 4/6)' ($r.Status -eq 200 -and $j.ok -eq $true -and (Test-Path -LiteralPath $f) -and (Test-PngHasAlpha $f)) ('exists=' + (Test-Path -LiteralPath $f))
 
+    $sceneScript = @"
+canvas 900x420 theme=cyber
+font dir="fonts"
+font name="Tahoma" as="title"
+text "Composite MCP scene" 40 30 size=40 color=#ffffff font="title"
+arrow from="100,180" to="320,180" curve=-20 double=true label="flow"
+callout "Agent output note" 360 120 w=300 h=90 target="320,180" accent=#facc15
+hud 560 60 300 240 style=frame title="HUD" subtitle="scan + grid" text="v1.6" font="title"
+save out="scene/composite.png"
+"@
+    $FontDir = Join-Path $RepoRoot 'demos\fonts'
+    $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_render' -Arguments @{ script = $sceneScript; output_dir = 'render_scene'; font_dir = $FontDir } -Id 30
+    $j = Get-DirectToolJson $r
+    $sceneFile = Join-Path $Ws 'render_scene\scene\composite.png'
+    Check 'render: candidate font_dir + arrow/callout/hud composite scene PNG written' ($r.Status -eq 200 -and $j.ok -eq $true -and (Test-Path -LiteralPath $sceneFile) -and (Get-Item -LiteralPath $sceneFile).Length -gt 5000) ('exists=' + (Test-Path -LiteralPath $sceneFile))
     $expExample = Get-DirectToolJson (Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_get_example' -Arguments @{ name = 'export_all' } -Id 31)
     $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_render' -Arguments @{ script = $expExample.script; output_dir = 'render_all' } -Id 32
     $j = Get-DirectToolJson $r
