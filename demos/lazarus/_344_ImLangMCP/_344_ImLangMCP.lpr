@@ -29,7 +29,8 @@ program _344_ImLangMCP;
 
 uses
   {$IFDEF UNIX}{$IFDEF FPC}cthreads,{$ENDIF}{$ENDIF}
-  SysUtils, Classes, Z.Core, Z.ImLang, Z.ImLang.MCP;
+  SysUtils, Classes, Z.Core, Z.ImLang, Z.ImLang.MCP
+  {$IFDEF MSWINDOWS}, Windows{$ENDIF};
 
 procedure Usage;
 begin
@@ -51,6 +52,8 @@ var
   Core: TImMCPCore;
   HttpServer: TImMCPHttpServer;
   Line, Resp: string;
+  Buf: RawByteString;
+  H: THandle;
   I: Integer;
   StartTick: TTimeTick;
 
@@ -121,8 +124,17 @@ begin
             Core.HandleJson(Line, Resp);
             if Resp <> '' then
               begin
-                WriteLn(Output, Resp);
-                Flush(Output);
+                { Write raw UTF-8 bytes: WriteLn would re-encode through the
+                  console code page and corrupt non-ASCII JSON (e.g. Chinese). }
+                Buf := Resp;
+                SetLength(Buf, Length(Buf) + 1);
+                Buf[Length(Buf)] := #10;
+                {$IFDEF MSWINDOWS}
+                H := GetStdHandle(STD_OUTPUT_HANDLE);
+                {$ELSE}
+                H := 1;
+                {$ENDIF}
+                FileWrite(H, Buf[1], Length(Buf));
               end;
           end;
       end

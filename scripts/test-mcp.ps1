@@ -10,15 +10,15 @@
     3. Z-AgentHub hub_server.py configured with sources.mcp_servers=[{id:"imlang"}]
 
   Verifies:
-    * /health, Bearer token rejection, initialize, notifications/initialized, tools/list (10 tools)
-    * catalog tools: capabilities, list_styles, list_palettes, list_examples,
+    * /health, Bearer token rejection, initialize, notifications/initialized, tools/list (11 tools)
+    * catalog tools: capabilities, list_styles, list_palettes, list_templates, list_examples,
       get_example (all 7), language_reference (cheatsheet + full)
     * render tools: imlang_render_card (png/webp/jpg), imlang_render_pack,
       imlang_fuse_images (grid + overlay), imlang_render (all 7 bundled examples,
       9-format exportall, Alpha PNG)
     * protocol errors: malformed JSON, unknown method, unknown tool, bad arguments
     * stdio transport end-to-end (pure JSON stdout, render_card writes a file)
-    * Z-AgentHub exposes 10 mcp__imlang__* tools and proxies calls + file output
+    * Z-AgentHub exposes 11 mcp__imlang__* tools and proxies calls + file output
 
 .PARAMETER Exe
   Path to imlang-mcp.exe. Default: <repo>\demos\lazarus\Binary\imlang-mcp.exe
@@ -291,7 +291,7 @@ try {
     Write-Host ('agenthub : ' + $AgentHubDir)
 
     $verOut = & $Exe --version 2>&1
-    Check 'cli: --version reports imlang-mcp 1.7.0' ((($verOut -join ' ') -match 'Z\.ImLang MCP 1\.7\.0'))
+    Check 'cli: --version reports imlang-mcp 1.8.0' ((($verOut -join ' ') -match 'Z\.ImLang MCP 1\.8\.0'))
 
     # 1) MCP HTTP server ---------------------------------------------------
     $mcpProc = Start-Process -FilePath $Exe -PassThru -WindowStyle Hidden `
@@ -300,7 +300,7 @@ try {
     Check 'mcp http: server ready' (Wait-FileMatch $mcpErr '\[ready\] Z\.ImLang MCP http=' 20) 'mcp.err'
 
     $r = Invoke-HttpJson -Method 'GET' -Url $healthUrl
-    Check 'mcp http: GET /health ok (tools=10, auth=true)' ($r.Status -eq 200 -and $r.Json.ok -eq $true -and $r.Json.tools -eq 10 -and $r.Json.auth -eq $true -and $r.Json.version -eq '1.7.0') ('status=' + $r.Status)
+    Check 'mcp http: GET /health ok (tools=11, auth=true)' ($r.Status -eq 200 -and $r.Json.ok -eq $true -and $r.Json.tools -eq 11 -and $r.Json.auth -eq $true -and $r.Json.version -eq '1.8.0') ('status=' + $r.Status)
 
     $initPayload = @{ jsonrpc = '2.0'; id = 1; method = 'initialize'; params = @{ protocolVersion = '2025-06-18'; capabilities = @{}; clientInfo = @{ name = 'imlang-test'; version = '1.0' } } }
     $r = Mcp-Post -Url $mcpUrl -Token '' -Payload $initPayload
@@ -309,7 +309,7 @@ try {
     Check 'mcp auth: wrong token -> 401' ($r.Status -eq 401) ('status=' + $r.Status)
 
     $r = Mcp-Post -Url $mcpUrl -Token $McpToken -Payload $initPayload
-    Check 'mcp initialize: protocol 2025-06-18 + serverInfo imlang-mcp 1.7.0' ($r.Status -eq 200 -and $r.Json.result.protocolVersion -eq '2025-06-18' -and $r.Json.result.serverInfo.name -eq 'imlang-mcp' -and $r.Json.result.serverInfo.version -eq '1.7.0' -and $null -ne $r.Json.result.capabilities.tools) ('status=' + $r.Status)
+    Check 'mcp initialize: protocol 2025-06-18 + serverInfo imlang-mcp 1.8.0' ($r.Status -eq 200 -and $r.Json.result.protocolVersion -eq '2025-06-18' -and $r.Json.result.serverInfo.name -eq 'imlang-mcp' -and $r.Json.result.serverInfo.version -eq '1.8.0' -and $null -ne $r.Json.result.capabilities.tools) ('status=' + $r.Status)
 
     $r = Mcp-Post -Url $mcpUrl -Token $McpToken -Payload @{ jsonrpc = '2.0'; method = 'notifications/initialized'; params = @{} }
     Check 'mcp notifications/initialized -> 202 empty' ($r.Status -eq 202 -and $r.Body -eq '') ('status=' + $r.Status)
@@ -317,9 +317,9 @@ try {
     $r = Mcp-Post -Url $mcpUrl -Token $McpToken -Payload @{ jsonrpc = '2.0'; id = 2; method = 'tools/list' }
     $toolNames = @()
     if ($null -ne $r.Json.result) { $toolNames = @($r.Json.result.tools | ForEach-Object { $_.name }) }
-    $expected = @('imlang_capabilities', 'imlang_render', 'imlang_render_card', 'imlang_render_pack', 'imlang_fuse_images', 'imlang_list_styles', 'imlang_list_palettes', 'imlang_list_examples', 'imlang_get_example', 'imlang_language_reference')
+    $expected = @('imlang_capabilities', 'imlang_render', 'imlang_render_card', 'imlang_render_pack', 'imlang_fuse_images', 'imlang_list_styles', 'imlang_list_palettes', 'imlang_list_templates', 'imlang_list_examples', 'imlang_get_example', 'imlang_language_reference')
     $missing = @($expected | Where-Object { $toolNames -notcontains $_ })
-    Check 'mcp tools/list: 10 expected tools exposed' ($r.Status -eq 200 -and $toolNames.Count -eq 10 -and $missing.Count -eq 0) ('count=' + $toolNames.Count + ' missing=' + ($missing -join ','))
+    Check 'mcp tools/list: 11 expected tools exposed' ($r.Status -eq 200 -and $toolNames.Count -eq 11 -and $missing.Count -eq 0) ('count=' + $toolNames.Count + ' missing=' + ($missing -join ','))
 
     $r = Mcp-Post -Url $mcpUrl -Token $McpToken -RawBody '{"jsonrpc": "2.0", "id": 3, "method": '
     Check 'mcp protocol: malformed JSON -> -32700' ($r.Status -eq 200 -and $r.Json.error.code -eq -32700) ('status=' + $r.Status + ' body=' + $r.Body.Substring(0, [Math]::Min(120, $r.Body.Length)))
@@ -336,15 +336,22 @@ try {
     $fmt = @($cap.formats)
     $expectFormats = @('png', 'png24', 'webp', 'webplossy', 'jpg', 'bmp', 'bmp24', 'gif', 'tga')
     $missFmt = @($expectFormats | Where-Object { $fmt -notcontains $_ })
-    Check 'capabilities: ok, 9 formats, 69 styles, 46 palettes, 10 tools' ($r.Status -eq 200 -and $cap.ok -eq $true -and $missFmt.Count -eq 0 -and @($cap.styles).Count -eq 69 -and @($cap.palettes).Count -eq 46 -and $cap.palette_count -eq 46 -and @($cap.scene_primitives).Count -ge 20 -and $cap.font_system -match 'candidate' -and $cap.version -eq '1.7.0') ('formats=' + ($fmt -join ','))
+    Check 'capabilities: ok, 9 formats, 109 styles, 64 palettes, 61 templates, 11 tools' ($r.Status -eq 200 -and $cap.ok -eq $true -and $missFmt.Count -eq 0 -and @($cap.styles).Count -eq 109 -and @($cap.templates).Count -eq 61 -and $cap.style_count -eq 109 -and $cap.template_count -eq 61 -and @($cap.palettes).Count -eq 64 -and $cap.palette_count -eq 64 -and @($cap.scene_primitives).Count -ge 20 -and $cap.font_system -match 'candidate' -and $cap.version -eq '1.8.0') ('formats=' + ($fmt -join ','))
 
     $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_list_styles' -Arguments @{} -Id 11
     $j = Get-DirectToolJson $r
-    Check 'list_styles: 69 styles incl hero/quote/glass' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.count -eq 69 -and (@($j.styles) -contains 'hero') -and (@($j.styles) -contains 'glass')) ('count=' + $j.count)
+    Check 'list_styles: 109 styles incl hero/data-dashboard/skin-neon' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.count -eq 109 -and (@($j.styles) -contains 'hero') -and (@($j.styles) -contains 'data-dashboard') -and (@($j.styles) -contains 'skin-neon')) ('count=' + $j.count)
 
     $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_list_palettes' -Arguments @{} -Id 12
     $j = Get-DirectToolJson $r
-    Check 'list_palettes: 46 palettes incl dark/ocean/aurora' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.count -eq 46 -and (@($j.palettes) -contains 'ocean') -and (@($j.palettes) -contains 'aurora')) ('count=' + $j.count)
+    Check 'list_palettes: 64 palettes incl ocean/aurora/cobalt' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.count -eq 64 -and (@($j.palettes) -contains 'ocean') -and (@($j.palettes) -contains 'aurora') -and (@($j.palettes) -contains 'cobalt')) ('count=' + $j.count)
+
+    $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_list_templates' -Arguments @{} -Id 12
+    $j = Get-DirectToolJson $r
+    $tplNames = @($j.templates | ForEach-Object { $_.name })
+    Check 'list_templates: 61 templates incl kpi-dashboard-fhd/story-cover/compact-og' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.count -eq 61 -and ($tplNames -contains 'kpi-dashboard-fhd') -and ($tplNames -contains 'story-cover') -and ($tplNames -contains 'compact-og')) ('count=' + $j.count)
+    $tplMeta = @($j.templates | Where-Object { $_.name -eq 'kpi-dashboard-fhd' })[0]
+    Check 'list_templates: kpi-dashboard-fhd metadata 1920x1080 cobalt style data-dashboard' ($tplMeta.width -eq 1920 -and $tplMeta.height -eq 1080 -and $tplMeta.theme -eq 'cobalt' -and $tplMeta.style -eq 'data-dashboard') ('meta=' + ($tplMeta | ConvertTo-Json -Compress))
 
     $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_list_examples' -Arguments @{} -Id 13
     $j = Get-DirectToolJson $r
@@ -387,6 +394,21 @@ try {
     $j = Get-DirectToolJson $r
     $f = Join-Path $Ws 'cards\card_stat.jpg'
     Check 'render_card: stat JPG written with matte' ($r.Status -eq 200 -and $j.ok -eq $true -and (Test-Path -LiteralPath $f) -and (Get-Item -LiteralPath $f).Length -gt 3000 -and (Get-MagicKind $f) -eq 'jpg') ('file=' + $j.outputs[0].file)
+
+    $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_render_card' -Arguments @{ template = 'story-cover'; title = 'Template Card'; subtitle = '1080x1920 preset'; tag = 'TPL'; output_file = 'cards/template_story.png' } -Id 22
+    $j = Get-DirectToolJson $r
+    $f = Join-Path $Ws 'cards\template_story.png'
+    $pngW = 0; $pngH = 0
+    if (Test-Path -LiteralPath $f) {
+        $fs = [System.IO.File]::OpenRead($f)
+        try {
+            $hb = New-Object byte[] 24
+            [void]$fs.Read($hb, 0, 24)
+            $pngW = ([int]$hb[16] -shl 24) -bor ([int]$hb[17] -shl 16) -bor ([int]$hb[18] -shl 8) -bor [int]$hb[19]
+            $pngH = ([int]$hb[20] -shl 24) -bor ([int]$hb[21] -shl 16) -bor ([int]$hb[22] -shl 8) -bor [int]$hb[23]
+        } finally { $fs.Close() }
+    }
+    Check 'render_card: template story-cover auto size 1080x1920 PNG written' ($r.Status -eq 200 -and $j.ok -eq $true -and (Test-Path -LiteralPath $f) -and (Get-Item -LiteralPath $f).Length -gt 5000 -and (Get-MagicKind $f) -eq 'png' -and $pngW -eq 1080 -and $pngH -eq 1920) ('size=' + $pngW + 'x' + $pngH)
 
     $packItems = @(
         @{ style = 'hero'; theme = 'ocean'; title = 'Pack Hero'; subtitle = 'First item'; tag = 'PACK' },
@@ -499,7 +521,7 @@ save out="scene/composite.png"
     }
     $stdioFile = Join-Path $Work 'stdio_ws\stdio_card.png'
     Check 'stdio: stdout is pure newline-delimited JSON (4 replies, no notification reply)' ($parsedAll -and $stdioLines.Count -eq 4 -and $null -ne $sInit -and $null -eq $sNotif) ('lines=' + $stdioLines.Count)
-    Check 'stdio: initialize + tools/list (10) work' ($null -ne $sInit.result.serverInfo.name -and $sInit.result.serverInfo.name -eq 'imlang-mcp' -and @($sList.result.tools).Count -eq 10) ('tools=' + @($sList.result.tools).Count)
+    Check 'stdio: initialize + tools/list (11) work' ($null -ne $sInit.result.serverInfo.name -and $sInit.result.serverInfo.name -eq 'imlang-mcp' -and @($sList.result.tools).Count -eq 11) ('tools=' + @($sList.result.tools).Count)
     Check 'stdio: imlang_render_card writes PNG' ($null -ne $sCall -and $sCall.result.isError -eq $false -and (Test-Path -LiteralPath $stdioFile) -and (Get-Item -LiteralPath $stdioFile).Length -gt 5000 -and (Get-MagicKind $stdioFile) -eq 'png') ('file=' + (Test-Path -LiteralPath $stdioFile))
     Check 'stdio: unknown tool -> isError true' ($null -ne $sBad -and $sBad.result.isError -eq $true)
 
@@ -570,7 +592,7 @@ save out="scene/composite.png"
             $n = 'mcp__imlang__' + $s
             if ($apiTools -notcontains $n) { $missingHub += $n }
         }
-        Check 'agenthub /api/tools: registers 10 mcp__imlang__* tools' ($hr.Status -eq 200 -and $missingHub.Count -eq 0) ('missing=' + ($missingHub -join ',') + ' got=' + $apiTools.Count)
+        Check 'agenthub /api/tools: registers 11 mcp__imlang__* tools' ($hr.Status -eq 200 -and $missingHub.Count -eq 0) ('missing=' + ($missingHub -join ',') + ' got=' + $apiTools.Count)
 
         $r = Mcp-Post -Url $hubMcp -Token $HubToken -Payload $initPayload
         Check 'agenthub /mcp initialize: serverInfo z-agenthub' ($r.Status -eq 200 -and $r.Json.result.serverInfo.name -eq 'z-agenthub') ('status=' + $r.Status)
@@ -583,7 +605,7 @@ save out="scene/composite.png"
             $n = 'mcp__imlang__' + $s
             if ($hubToolNames -notcontains $n) { $missingHub2 += $n }
         }
-        Check 'agenthub /mcp tools/list: exposes 10 imlang tools via Hub' ($r.Status -eq 200 -and $missingHub2.Count -eq 0) ('missing=' + ($missingHub2 -join ','))
+        Check 'agenthub /mcp tools/list: exposes 11 imlang tools via Hub' ($r.Status -eq 200 -and $missingHub2.Count -eq 0) ('missing=' + ($missingHub2 -join ','))
 
         $r = Call-McpTool -Url $hubMcp -Token $HubToken -Name 'mcp__imlang__imlang_capabilities' -Arguments @{} -Id 13
         $hc = Get-HubInnerJson $r

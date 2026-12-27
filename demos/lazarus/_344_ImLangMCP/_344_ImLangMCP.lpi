@@ -45,5 +45,8 @@
         <StripSymbols Value="True"/>
       </Debugging>
     </Linking>
+    <Other>
+      <CustomOptions>-FcUTF8</CustomOptions>
+    </Other>
   </CompilerOptions>
 </CONFIG>

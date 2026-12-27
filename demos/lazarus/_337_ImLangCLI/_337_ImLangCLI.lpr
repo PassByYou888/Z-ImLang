@@ -44,7 +44,7 @@ begin
   WriteLn('  _337_ImLangCLI -f script.ims [-d outdir] [--theme name] [--font-dir fonts] [--font file.zFont] [-q]');
   WriteLn('  _337_ImLangCLI "<script>" [-o out.png]');
   WriteLn('  _337_ImLangCLI --card "style=hero title=Hello out=hello.png"');
-  WriteLn('  _337_ImLangCLI --list-styles | --list-palettes | --cheatsheet | --ref | --version');
+  WriteLn('  _337_ImLangCLI --list-styles | --list-templates | --list-palettes | --cheatsheet | --ref | --version');
   WriteLn('');
   WriteLn('The script is the Z.ImLang text language: card, pack, fuse, canvas, text, roundrect ...');
   WriteLn('Run --cheatsheet for a one-screen summary, --ref for the full reference.');
@@ -96,11 +96,20 @@ begin
           Exit;
         end
       else if Arg = '--list-styles' then
-        begin
-          for J := 0 to ImCardStyleCount - 1 do
-              WriteLn(Format('%.2d  %-10s %s', [J, ImCardStyleCategory(J), ImCardStyleName(J)]));
-          Exit;
-        end
+  begin
+    for J := 0 to ImCardStyleCount - 1 do
+      WriteLn(Format('%.2d  %-6s %4dx%-4d %s', [J, ImCardStyleCategory(J),
+        ImCardStyleDefaultW(J), ImCardStyleDefaultH(J), ImCardStyleName(J)]));
+    Exit;
+  end
+  else if Arg = '--list-templates' then
+  begin
+    for J := 0 to ImTemplateCount - 1 do
+      WriteLn(Format('%.2d  %-24s %4dx%-4d %-10s %-14s %s', [J, ImTemplateName(J),
+        ImTemplateWidth(J), ImTemplateHeight(J), ImTemplateTheme(J),
+        ImTemplateStyle(J), ImTemplateScene(J)]));
+    Exit;
+  end
       else if Arg = '--list-palettes' then
         begin
           WriteLn(ImPaletteListText(' '));
