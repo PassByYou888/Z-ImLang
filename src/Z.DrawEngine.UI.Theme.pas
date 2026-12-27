@@ -164,7 +164,7 @@ begin
   PanelStroke := UICol(0.18, 0.26, 0.34, 0.7);
   Ink := UICol(0.93, 0.95, 0.98, 1);
   Muted := UICol(0.52, 0.58, 0.65, 1);
-  Accent := UICol(0.20, 0.80, 0.95, 1);
+  Accent := UICol(0.506, 0.549, 0.973, 1); // Flux indigo 400 (#818CF8)
   AccentInk := UICol(0.03, 0.06, 0.08, 1);
   Danger := UICol(1.00, 0.36, 0.44, 1);
   ButtonBg := UICol(0.13, 0.17, 0.22, 1);
@@ -178,7 +178,7 @@ begin
   ToggleOn := Accent;
   ToggleOff := UICol(0.16, 0.20, 0.25, 1);
   ToggleMark := UICol(0.03, 0.06, 0.08, 1);
-  FocusRing := UICol(0.35, 0.85, 1.00, 0.9);
+  FocusRing := UICol(0.647, 0.706, 0.988, 0.9); // Flux indigo 300 (#A5B4FC)
   Caret := UICol(0.95, 0.98, 1.00, 1);
   TrackBg := UICol(0.16, 0.20, 0.25, 1);
   TrackFill := Accent;
@@ -331,7 +331,7 @@ begin
   Result.PanelStroke := UICol(0.78, 0.82, 0.86, 1);
   Result.Ink := UICol(0.10, 0.13, 0.17, 1);
   Result.Muted := UICol(0.42, 0.47, 0.53, 1);
-  Result.Accent := UICol(0.05, 0.45, 0.72, 1);
+  Result.Accent := UICol(0.263, 0.220, 0.792, 1); // Flux indigo 700 (#4338CA)
   Result.AccentInk := UICol(1.0, 1.0, 1.0, 1);
   Result.Danger := UICol(0.78, 0.16, 0.26, 1);
   Result.ButtonBg := UICol(0.93, 0.95, 0.97, 1);
@@ -345,7 +345,7 @@ begin
   Result.ToggleOn := Result.Accent;
   Result.ToggleOff := UICol(0.86, 0.89, 0.92, 1);
   Result.ToggleMark := UICol(1.0, 1.0, 1.0, 1);
-  Result.FocusRing := UICol(0.05, 0.45, 0.72, 0.9);
+  Result.FocusRing := UICol(0.263, 0.220, 0.792, 0.9);
   Result.Caret := UICol(0.10, 0.13, 0.17, 1);
   Result.TrackBg := UICol(0.86, 0.89, 0.92, 1);
   Result.TrackFill := Result.Accent;
