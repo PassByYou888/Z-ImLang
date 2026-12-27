@@ -387,15 +387,31 @@ begin
             if Scene <> nil then Repaint;
             Exit;
           end;
+        { palette header paging arrows }
+        if (P.Y >= ST_TOP_H + 54) and (P.Y <= ST_TOP_H + 78) then
+        begin
+          if (P.X >= ST_RAIL_W + ST_LIB_W - 54) and (P.X <= ST_RAIL_W + ST_LIB_W - 34) then
+          begin
+            if FPalettePage > 0 then Dec(FPalettePage);
+            if Scene <> nil then Repaint;
+            Exit;
+          end;
+          if (P.X >= ST_RAIL_W + ST_LIB_W - 32) and (P.X <= ST_RAIL_W + ST_LIB_W - 12) then
+          begin
+            Inc(FPalettePage);
+            if Scene <> nil then Repaint;
+            Exit;
+          end;
+        end;
         X := P.X - (ST_RAIL_W + 12);
         Y := P.Y - (ST_TOP_H + 80);
-        if (X >= 0) and (Y >= 0) then
+        if (X >= 0) and (Y >= 0) and (Y <= 64) then
         begin
           Col := Floor(X / 50);
           Row := Floor(Y / 35);
-          if (Col >= 0) and (Col < 5) and (Row >= 0) and (Row <= 2) then
+          if (Col >= 0) and (Col < 5) and (Row >= 0) and (Row <= 1) then
           begin
-            Idx := Row * 5 + Col;
+            Idx := FPalettePage * 10 + Row * 5 + Col;
             if (Idx <= High(FPaletteNames)) and ((X - Col * 50) <= 44) and
                ((Y - Row * 35) <= 29) then
             begin

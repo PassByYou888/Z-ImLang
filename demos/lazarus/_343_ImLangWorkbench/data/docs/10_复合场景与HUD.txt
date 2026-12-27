@@ -1,0 +1,11 @@
+复合场景与 HUD
+==============
+适用场景：MCP 智能体把多张图片、面板、旁注文字、连接线、callout 与 HUD 叠到同一画布。
+
+1. 多字体：font dir="fonts" 登记目录；font name="Tahoma" as="title"；随后 text/para/pill/card/pack 用 font="title"。
+2. 连接线：arrow from="x1,y1" to="x2,y2" curve=-24 double=true label="deploy" color=#22d3ee lw=3。
+3. 旁注：callout "说明" X Y w=420 h=96 target="x,y" accent=#facc15。
+4. HUD：hud X Y W H style=frame title="..." subtitle="..." text="..."（支持 frame/panel/scan/reticle/crosshair）。
+5. 图片嵌入：fuse/overlay/image 可把外部图片放进场景；箭头与旁注可围绕图片放置。
+
+提示：先画背景与图层面板，再画连接线，最后画文字与 HUD；所有坐标都是像素。

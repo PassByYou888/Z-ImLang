@@ -433,13 +433,30 @@ var
   Name, S: string;
 begin
   SyncThumbs;
-  { palette chips (compact rows above the style category chips) }
-  TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 60, 190, 16, '色板 PALETTE · 15', 10, CText3);
+  { palette chips: 2 rows x 5 (10 per page) with header paging for 46 themes }
   SetLength(FPalRects, Length(FPaletteNames));
+  N := Length(FPaletteNames);
+  Rows := (N + 9) div 10;
+  if Rows < 1 then Rows := 1;
+  if FPalettePage < 0 then FPalettePage := 0;
+  if FPalettePage >= Rows then FPalettePage := Rows - 1;
+  TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 60, 170, 16,
+    '色板 PALETTE · ' + IntToStr(N) + '  ' + IntToStr(FPalettePage + 1) + '/' + IntToStr(Rows), 10, CText3);
+  R := UIRectWH(ST_RAIL_W + ST_LIB_W - 52, ST_TOP_H + 57, 18, 18);
+  Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
+  DrawRoundRect(D, RX0(R), RY0(R), 18, 18, 5, IfCol(Hov, CPanel3, CPanel2), CBorder, 1);
+  TxtCenter(D, RX0(R), RY0(R), 18, 18, '‹', 10, IfCol(FPalettePage > 0, CText1, CText3));
+  R := UIRectWH(ST_RAIL_W + ST_LIB_W - 30, ST_TOP_H + 57, 18, 18);
+  Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
+  DrawRoundRect(D, RX0(R), RY0(R), 18, 18, 5, IfCol(Hov, CPanel3, CPanel2), CBorder, 1);
+  TxtCenter(D, RX0(R), RY0(R), 18, 18, '›', 10, IfCol(FPalettePage < Rows - 1, CText1, CText3));
   for I := 0 to High(FPaletteNames) do
     begin
-      Col := I mod PalCols;
-      Row := I div PalCols;
+      if (I div 10) <> FPalettePage then
+          Continue;
+      J := I - FPalettePage * 10;
+      Col := J mod PalCols;
+      Row := J div PalCols;
       R := UIRectWH(ST_RAIL_W + 12 + Col * 50, ST_TOP_H + 80 + Row * 35, 44, 29);
       FPalRects[I] := R;
       Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);

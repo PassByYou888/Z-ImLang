@@ -37,6 +37,7 @@ begin
   FExampleSel := 0;
   FStyleIndex := -1;
   FPaletteIndex := 1;
+  FPalettePage := 0;
   FPaletteNames := ImSplit(ImPaletteNames, ',');
   FStyleCatFilter := 'all';
   FStyleCatLabels[0] := '全部';
@@ -1986,12 +1987,36 @@ begin
   if Scene <> nil then Repaint;
 end;
 
+function StudioSetFontLine(const Src, FontLine: string): string;
+var
+  P, Q, L: Integer;
+  LS: string;
+begin
+  Result := '';
+  P := 1;
+  L := Length(Src);
+  while P <= L do
+    begin
+      Q := P;
+      while (Q <= L) and (Src[Q] <> #10) and (Src[Q] <> #13) do
+          Inc(Q);
+      LS := Copy(Src, P, Q - P);
+      if Copy(LowerCase(Trim(LS)), 1, 9) <> 'font file' then
+          Result := Result + LS + #10;
+      while (Q <= L) and ((Src[Q] = #10) or (Src[Q] = #13)) do
+          Inc(Q);
+      P := Q;
+    end;
+  Result := FontLine + #10 + Result;
+end;
+
 procedure TImLangStudioView.BuildSelectedFont;
 var
-  Builder, OutPath, FontName, Cs, ExeDir, Line: string;
+  Builder, OutDir, OutPath, FontName, Cs, ExeDir, Line, SizeS, FileStem: string;
   Cands: array[0..5] of string;
   I, EC: Integer;
   P: TProcess;
+  OldCode, NewCode: string;
 begin
   if FFontBusy then
       Exit;
@@ -2006,44 +2031,62 @@ begin
   Cs := FFontCharset;
   if Cs = '' then Cs := 'cjk';
   ExeDir := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
-  Cands[0] := ExeDir + '_345_ImLangFontBuilder.exe';
-  Cands[1] := ExeDir + 'tools' + PathDelim + '_345_ImLangFontBuilder.exe';
-  Cands[2] := ExeDir + '..' + PathDelim + 'Binary' + PathDelim + '_345_ImLangFontBuilder.exe';
-  Cands[3] := ExeDir + '..' + PathDelim + '..' + PathDelim + 'demos' + PathDelim +
-    'lazarus' + PathDelim + 'Binary' + PathDelim + '_345_ImLangFontBuilder.exe';
-  Cands[4] := '';
+  { External Z-FontBuilder CLI (independent open-source project). }
+  Cands[0] := ExeDir + 'tools' + PathDelim + 'zfontbuilder-cli.exe';
+  Cands[1] := ExeDir + 'z-fontbuilder' + PathDelim + 'zfontbuilder-cli.exe';
+  Cands[2] := ExeDir + 'zfontbuilder-cli.exe';
+  Cands[3] := ExeDir + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim +
+    'Z-FontBuilder' + PathDelim + 'release' + PathDelim + 'stage' + PathDelim +
+    'Z-FontBuilder-1.1.0' + PathDelim + 'zfontbuilder-cli.exe';
+  Cands[4] := ExeDir + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim +
+    'Z-FontBuilder' + PathDelim + 'release' + PathDelim + 'stage' + PathDelim +
+    'Z-FontBuilder-1.1.0' + PathDelim + 'tools' + PathDelim + 'zfontbuilder-cli.exe';
+  Cands[5] := GetEnvironmentVariable('Z_FONTBUILDER_CLI');
   Builder := '';
-  for I := 0 to 3 do
-    if FileExists(Cands[I]) then
+  for I := 0 to 5 do
+    if (Cands[I] <> '') and FileExists(Cands[I]) then
       begin
         Builder := Cands[I];
         Break;
       end;
   if Builder = '' then
     begin
-      FFontStatus := '未找到 _345_ImLangFontBuilder.exe，请重新安装或放到程序目录';
+      FFontStatus := '未找到 zfontbuilder-cli.exe（Z-FontBuilder），请安装 Z-FontBuilder 或放到 tools 目录';
       FFontOk := False;
       if Scene <> nil then Repaint;
       Exit;
     end;
-  OutPath := FDataDir + 'fonts' + PathDelim + 'font_' + IntToStr(FFontSel) + '_' + Cs + '.zFont';
-  ForceDirectories(ExtractFileDir(OutPath));
+  OutDir := FDataDir + 'fonts';
+  ForceDirectories(OutDir);
+  SizeS := StudioFontSizeArg(Cs);
+  { Z-FontBuilder file name: Family_[(FLAGS)]Size[(ASCII)|(CORE)].zFont }
+  FileStem := StringReplace(FontName, ' ', '_', [rfReplaceAll]);
+  if (Cs = 'ascii') or (Cs = 'latin') then
+      OutPath := OutDir + PathDelim + FileStem + '_' + SizeS + '(ASCII).zFont'
+  else
+      OutPath := OutDir + PathDelim + FileStem + '_' + SizeS + '(CORE).zFont';
   FFontBusy := True;
-  FFontStatus := '正在提取「' + FontName + '」(' + Cs + ')，请稍候…';
+  if (Cs = 'ascii') or (Cs = 'latin') then
+      FFontStatus := '正在构建「' + FontName + '」ASCII .zFont，请稍候…'
+  else
+      FFontStatus := '正在构建「' + FontName + '」常用字库，请稍候…';
   if Scene <> nil then Repaint;
   try
     P := TProcess.Create(nil);
     try
       P.Executable := Builder;
-      P.Parameters.Add('--family');
-      P.Parameters.Add(FontName);
-      P.Parameters.Add('--out');
-      P.Parameters.Add(OutPath);
-      P.Parameters.Add('--charset');
-      P.Parameters.Add(Cs);
-      P.Parameters.Add('--size');
-      P.Parameters.Add(StudioFontSizeArg(Cs));
-      P.Parameters.Add('--quiet');
+      P.Parameters.Add('--font=' + FontName);
+      P.Parameters.Add('--size=' + SizeS);
+      P.Parameters.Add('--out=' + OutDir);
+      P.Parameters.Add('--aa=1');
+      if (Cs = 'ascii') or (Cs = 'latin') then
+          P.Parameters.Add('--sample')
+      else
+        begin
+          P.Parameters.Add('--core=1');
+          P.Parameters.Add('--beautify=1');
+        end;
+      P.Parameters.Add('--overwrite');
       P.Options := [poNoConsole, poWaitOnExit];
       P.Execute;
       EC := P.ExitStatus;
@@ -2056,34 +2099,36 @@ begin
         FFontOk := True;
         FFontBusy := False;
         FFontStatus := '已生成 ' + ExtractFileName(OutPath) + ' · 已写入 font 指令';
-        Line := 'font file=' + StudioQuote(StringReplace(OutPath, '\', '/', [rfReplaceAll]));
-        if Pos('font file=', FCode) = 0 then
+        Line := 'font file=' + StudioQuote(StringReplace(OutPath, '\', '/', [rfReplaceAll])) +
+          ' as="studio"';
+        OldCode := FCode;
+        NewCode := StudioSetFontLine(OldCode, Line);
+        if NewCode <> OldCode then
           begin
             PushUndo;
-            FCode := Line + #10 + FCode;
+            FCode := NewCode;
             FCaret := Length(FCode) + 1;
             AfterCodeChange;
           end;
         CloseModal;
         RenderNow(False);
-        AddToast('系统字库已生成', ExtractFileName(OutPath) + ' · 已应用到预览', 1);
+        AddToast('字体已构建并应用', ExtractFileName(OutPath) + ' · Z-FontBuilder', 1);
       end
     else
       begin
         FFontOk := False;
-        FFontStatus := '提取失败（退出码 ' + IntToStr(EC) + '），可改用内置字体或不含中文的字体名';
+        FFontStatus := '构建失败（退出码 ' + IntToStr(EC) + '）。ASCII 请选 ASCII/Latin；CJK 字库较大请耐心等待';
       end;
   except
     on E: Exception do
       begin
         FFontOk := False;
-        FFontStatus := '提取异常：' + E.Message;
+        FFontStatus := '构建异常：' + E.Message;
       end;
   end;
   FFontBusy := False;
   if Scene <> nil then Repaint;
 end;
-
 procedure TImLangStudioView.PopOutPreview;
 var
   P: TProcess;

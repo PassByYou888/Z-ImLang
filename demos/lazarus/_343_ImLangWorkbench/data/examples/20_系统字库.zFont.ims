@@ -1,8 +1,12 @@
-# v1.5 字库：font file 加载系统字体提取的 .zFont
-font file="../fonts/arial.zFont"
-canvas 1200x630 bg=#0f172a
+# v1.6 候选字体目录：.zFont 由独立 Z-FontBuilder 生成，放入目录后按字体族/别名查找
+font dir="fonts"
+font dir="../../fonts"
+font name="Tahoma" as="title"
+font name="Courier New" as="mono"
+font name="Segoe UI" as="body"
+canvas 1200x630 theme="cyber"
 roundrect 60 60 1080 510 r=32 grad="#312e81,#0ea5e9" angle=135
-text "Z.ImLang Custom Font" 600 250 size=62 color=#ffffff align=center shadow=true
-text "System font -> .zFont -> renderer rasterization" 600 370 size=24 color=#e0f2fe align=center spacing=2
+text "Z.ImLang Custom Fonts" 600 210 size=64 color=#ffffff align=center font="title" shadow=true
+text "Tahoma  title   /   Segoe UI body   /   Courier New mono" 600 320 size=28 color=#e0f2fe align=center font="body"
+text "font dir=candidate folder -> font name=family as=alias" 600 390 size=26 color=#fde047 align=center font="mono"
 out "custom_font.png"
-

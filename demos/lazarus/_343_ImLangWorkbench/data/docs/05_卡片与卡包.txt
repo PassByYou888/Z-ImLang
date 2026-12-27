@@ -8,7 +8,7 @@ card style=样式 title="标题" subtitle="副标题" body="正文列表" tag="�
      [bg=背景色] [accent=主色] [accent2=次色] [price="199"]
 
 - 69 套样式（分文字 / 图文 / 叠图三类）：可用 `--list-styles` 或 Studio 样式库查看全部；经典 29 套为 hero、blog、minimal、quote、stat、magazine、product、event、social、profile、terminal、code、newsletter、changelog、checklist、podcast、promo、pricing、steps、note、tweet、art、split、emblem、video、launch、glass、banner、end。
-- 15 套色板：dark、ocean、sunset、forest、candy、mono、gold、cyber、pastel、crimson、mint、ink、sand、lavender、plum。
+- 46 套色板：dark、ocean、sunset、forest、candy、mono、gold、cyber、pastel、crimson、mint、ink、sand、lavender、plum，以及 aurora、synthwave、nebula、hologram、blueprint、obsidian 等；完整列表见 `--list-palettes`。
 - body 中以 "- " 开头的行会画成项目符号列表；行之间用 \n 分隔。
 - bg=transparent 生成透明背景卡片（适合叠加到其他画面）。
 - 输出扩展名决定格式：out="card.webp" 直接导出 WebP，out="card.jpg" 导出 JPG。
@@ -25,3 +25,7 @@ pack dir="cards" theme=candy author="Z.Studio" tag="PACK" w=1000 h=560
   item style=hero title="欢迎" subtitle="系列卡片第一张"
   item style=stat number="29" title="内置版式" subtitle="..."
 endpack
+三、v1.6 更新
+- 色板扩展到 46 套（aurora、synthwave、nebula、hologram、blueprint、obsidian 等），见 --list-palettes。
+- card/pack 支持 font=别名；pack 可在语句级指定 font="title"。
+- 字体来自候选目录中的 .zFont 文件，由独立开源项目 Z-FontBuilder 构建，ImLang 不再内置字体构建器。

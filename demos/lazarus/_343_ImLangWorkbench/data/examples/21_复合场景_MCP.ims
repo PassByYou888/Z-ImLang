@@ -1,0 +1,31 @@
+# v1.6 MCP 复合场景：多图/多面板 + 旁注文字 + 箭头连接 + callout + HUD + 多字体
+canvas 1400x820 theme="midnightblue"
+font dir="fonts"
+font dir="../../fonts"
+font name="Tahoma" as="title"
+font name="Segoe UI" as="body"
+font name="Courier New" as="mono"
+
+# 标题区
+text "AI AGENT PIPELINE" 70 40 size=50 color=#f8fafc font="title"
+text "MULTI-IMAGE COMPOSITE SCENE / Z.IMLANG 1.6" 72 108 size=22 color=#67e8f9 font="mono"
+
+# 三个面板模拟图片节点
+roundrect 70 190 320 230 r=22 fill=#0f172a stroke=#22d3ee strokew=2 shadow=18 shadowcolor=#000000 shadowopacity=0.45
+text "01  INPUT" 100 218 size=26 color=#67e8f9 font="mono"
+para "Raw data, URLs or user prompts" 100 270 w=250 size=22 color=#cbd5e1 lh=1.4 font="body"
+roundrect 530 190 320 230 r=22 fill=#0f172a stroke=#a78bfa strokew=2 shadow=18 shadowcolor=#000000 shadowopacity=0.45
+text "02  RENDER" 560 218 size=26 color=#c4b5fd font="mono"
+para "Z.ImLang script generates cards" 560 270 w=250 size=22 color=#cbd5e1 lh=1.4 font="body"
+roundrect 990 190 320 230 r=22 fill=#0f172a stroke=#34d399 strokew=2 shadow=18 shadowcolor=#000000 shadowopacity=0.45
+text "03  OUTPUT" 1020 218 size=26 color=#6ee7b7 font="mono"
+para "PNG / WebP / JPG / HUD ready" 1020 270 w=250 size=22 color=#cbd5e1 lh=1.4 font="body"
+
+arrow from="400,305" to="520,305" color=#22d3ee lw=4 curve=-24 double=true head=14
+arrow from="860,305" to="980,305" color=#a78bfa lw=4 curve=-24 double=true head=14
+arrow from="700,430" to="700,610" color=#f59e0b lw=4 style=dashed curve=20 head=16 label="deploy"
+
+# 旁注与 HUD
+callout "Agent writes code, ImLang renders the scene" 470 470 w=440 h=100 target="700,430" accent=#facc15 fill=#111827 textcolor=#f8fafc size=24 font="body"
+hud 70 620 520 150 style=frame color=#22d3ee accent=#f472b6 title="SCENE TELEMETRY" subtitle="FPS 60 / LAYERS 8 / FONTS 3" text="grid + scanline + corner brackets" font="mono"
+out "composite_scene.png"

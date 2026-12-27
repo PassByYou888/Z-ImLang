@@ -27,6 +27,7 @@ var
   OutDir: string;
   Theme: string;
   FontFile: string;
+  FontDir: string;
   Quiet: Boolean;
   Mode: string;
   I, J, K: Integer;
@@ -40,7 +41,7 @@ begin
   WriteLn('');
   WriteLn('Usage:');
   WriteLn('  _337_ImLangCLI -e "<script>" [-o out.png] [-d outdir] [--theme name] [-q]');
-  WriteLn('  _337_ImLangCLI -f script.ims [-d outdir] [--theme name] [--font file.zFont] [-q]');
+  WriteLn('  _337_ImLangCLI -f script.ims [-d outdir] [--theme name] [--font-dir fonts] [--font file.zFont] [-q]');
   WriteLn('  _337_ImLangCLI "<script>" [-o out.png]');
   WriteLn('  _337_ImLangCLI --card "style=hero title=Hello out=hello.png"');
   WriteLn('  _337_ImLangCLI --list-styles | --list-palettes | --cheatsheet | --ref | --version');
@@ -67,6 +68,7 @@ begin
   OutDir := '';
   Theme := '';
   FontFile := '';
+  FontDir := '';
   Quiet := False;
   Mode := '';
   K := 1;
@@ -116,6 +118,8 @@ begin
           Theme := NextArg(K, '--theme')
       else if Arg = '--font' then
           FontFile := NextArg(K, '--font')
+      else if (Arg = '--font-dir') or (Arg = '--fonts') then
+          FontDir := NextArg(K, '--font-dir')
       else if (Arg = '-q') or (Arg = '--quiet') then
           Quiet := True
       else if Arg = '--card' then
@@ -147,6 +151,7 @@ begin
   Opt.OutputFile := OutFile;
   Opt.Theme := Theme;
   Opt.FontFile := FontFile;
+  Opt.FontDir := FontDir;
   Opt.Quiet := Quiet;
   if OutDir <> '' then
     Opt.OutputDir := ExpandFileName(OutDir);

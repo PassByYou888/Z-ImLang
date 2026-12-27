@@ -23,3 +23,13 @@ fade X Y W H [color=] [opacity=]
 - 含空格、逗号或中文的字符串请加双引号。
 - 字符串支持 \n 换行、\t 制表符与 \\ 反斜杠。
 - 文字阴影不会改变布局，只是叠加阴影层。
+四、fonts / arrow / callout / HUD（v1.6）
+font dir="fonts"                         登记候选字体目录（可多次，目录内放 .zFont）
+font name="Tahoma" as="title"            按字体族查找候选并注册为别名
+font file="x.zFont" as="body"            直接加载指定 .zFont
+font list                                列出候选目录
+text "Hi" X Y font="title"               任何 text/para/pill/card/pack 可用 font= 选择字体
+
+arrow|connector from="x1,y1" to="x2,y2" [style=solid|dashed|dotted] [lw=] [color=] [curve=] [head=] [double=true] [label="..."]
+callout|bubble "文本" X Y [w=] [h=] [target="tx,ty"] [fill=] [accent=] [textcolor=] [size=] [shadow=]
+hud|overlay X Y W H [style=frame|panel|scan|reticle|crosshair] [color=] [accent=] [title=] [subtitle=] [text=]

@@ -92,7 +92,7 @@ type
     FExampleSel, FExampleScroll: Integer;
     FChipRects: array of TUIRect;
     FChipLabels: array of string;
-    FStyleIndex, FPaletteIndex, FStyleScroll: Integer;
+    FStyleIndex, FPaletteIndex, FPalettePage, FStyleScroll: Integer;
     FPaletteNames: TImStringArray;
     FThumbs: array of TMRaster;
     FThumbsTried: Boolean;

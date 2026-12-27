@@ -43,10 +43,11 @@ const
   FmtKeepsAlpha: array[0..8] of Boolean =
     (True, False, True, True, False, True, False, True, True);
 
-  ExampleCats: array[0..13] of string =
+  ExampleCats: array[0..20] of string =
     ('透明', '透明', '卡片', '卡片', '卡片', '卡片', '卡片', '卡片', '卡片',
-     '批量', '融合', '导出', '进阶', '进阶');
-  ExampleBlurbs: array[0..13] of string =
+     '批量', '融合', '导出', '进阶', '进阶', '进阶', '进阶', '融合', '卡片',
+     '卡片', '进阶', '进阶');
+  ExampleBlurbs: array[0..20] of string =
     ('透明画布 · 渐变圆角按钮 · 游戏素材',
      '圆环 + 五角星 + 胶囊标签',
      '标题 / 副标题 / 作者页脚',
@@ -60,7 +61,14 @@ const
      '三图 fuse 融合 · hero 布局',
      '透明画布 · 一次导出 9 种格式',
      'let 变量与 ${插值}',
-     '圆环 / 点阵 / 斜纹 / 段落');
+     '圆环 / 点阵 / 斜纹 / 段落',
+     '文字描边 / 发光 / 字距 / 大写',
+     '图片滤镜 · 调色 / 颗粒 / 暗角',
+     '16 种混合模式 · 叠层滤镜',
+     '纯文字 Editorial 版式',
+     '图文 Photo Hero 叠图',
+     '候选字体目录 · .zFont 多字体',
+     '多面板 · 箭头 · callout · HUD');
   ExampleDocMap: array[0..9] of Integer =
     (0, 13, 13, 4, 9, 10, 12, 11, 12, 0);
 
