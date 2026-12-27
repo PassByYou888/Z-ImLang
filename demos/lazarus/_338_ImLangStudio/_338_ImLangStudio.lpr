@@ -7,11 +7,14 @@ program _338_ImLangStudio;
 uses
   Interfaces, Forms,
   _338_ImLangStudioForm;
+{$R *.res}
 
 var
   Demo: TForm;
 
 begin
+  RequireDerivedFormResource := True;
+  Application.Scaled := True;
   Application.Initialize;
   Application.Title := '338_imlangstudio';
   Demo := CreateDemoForm(Application);

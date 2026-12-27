@@ -31,6 +31,7 @@ uses
   {$IFDEF MSWINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, Z.Core, Z.ImLang, Z.ImLang.MCP,
   Interfaces, Graphics, Forms, ExtCtrls, Controls, _343_ImLangWorkbenchForm;
+{$R *.res}
 
 type
   TPreviewWatchForm = class(TForm)
@@ -102,6 +103,8 @@ begin
   if not HasPreview then
       Exit;
   Result := True;
+  RequireDerivedFormResource := True;
+  Application.Scaled := True;
   Application.Initialize;
   Application.Title := 'Z.ImLang Preview';
   PF := TPreviewWatchForm.Create(Application);

@@ -7,11 +7,14 @@ program _339_ImLangPack;
 uses
   Interfaces, Forms,
   _339_ImLangPackForm;
+{$R *.res}
 
 var
   Demo: TForm;
 
 begin
+  RequireDerivedFormResource := True;
+  Application.Scaled := True;
   Application.Initialize;
   Application.Title := '339_imlangpack';
   Demo := CreateDemoForm(Application);

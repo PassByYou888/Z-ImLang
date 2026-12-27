@@ -7,11 +7,14 @@ program _340_ImLangFusion;
 uses
   Interfaces, Forms,
   _340_ImLangFusionForm;
+{$R *.res}
 
 var
   Demo: TForm;
 
 begin
+  RequireDerivedFormResource := True;
+  Application.Scaled := True;
   Application.Initialize;
   Application.Title := '340_imlangfusion';
   Demo := CreateDemoForm(Application);
