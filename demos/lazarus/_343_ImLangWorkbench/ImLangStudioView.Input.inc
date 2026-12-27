@@ -4,7 +4,7 @@
 
 procedure TImLangStudioView.DoMouseDown(const P: TUIPointerEvent; var Handled: Boolean);
 var
-  I, Idx, Row, Col, Ln, NewPos: Integer;
+  I, Idx, Row, Col, Ln, NewPos, RowH: Integer;
   R: TUIRect;
   X, Y, ListTop, CellW, Stride, ThumbTop: TDEFloat;
   S: string;
@@ -196,37 +196,82 @@ begin
       CloseModal;
       Exit;
     end;
-    if UIContains(RFontAscii, P.X, P.Y) then
+    if UIContains(RFontTabLib, P.X, P.Y) then
     begin
-      FFontCharset := 'ascii';
+      FFontTab := 0;
+      FFontSearch := '';
+      RefreshFontRows(False);
+      FFontScroll := 0;
       if Scene <> nil then Repaint;
       Exit;
     end;
-    if UIContains(RFontLatin, P.X, P.Y) then
+    if UIContains(RFontTabGen, P.X, P.Y) then
     begin
-      FFontCharset := 'latin';
+      FFontTab := 1;
+      FFontSearch := '';
+      if not FFontSystemLoaded then LoadSystemFonts;
+      RefreshFontRows(False);
+      FFontScroll := 0;
       if Scene <> nil then Repaint;
       Exit;
     end;
-    if UIContains(RFontCjk, P.X, P.Y) then
+    if (FFontSearch <> '') and UIContains(RFontSearchClear, P.X, P.Y) then
     begin
-      FFontCharset := 'cjk';
+      FFontSearch := '';
+      RefreshFontRows(False);
+      FFontScroll := 0;
       if Scene <> nil then Repaint;
       Exit;
     end;
-    if UIContains(RFontBuild, P.X, P.Y) then
+    if UIContains(RFontRescan, P.X, P.Y) then
     begin
-      BuildSelectedFont;
+      if FFontTab = 0 then
+          ScanFontLibrary('')
+      else
+      begin
+        LoadSystemFonts;
+        RefreshFontRows(True);
+      end;
+      if Scene <> nil then Repaint;
       Exit;
+    end;
+    if FFontTab = 0 then
+    begin
+      for I := 0 to 3 do
+        if UIContains(RFontAliasBtn[I], P.X, P.Y) then
+        begin
+          FFontAlias := FontAliasNames[I];
+          if Scene <> nil then Repaint;
+          Exit;
+        end;
+    end
+    else
+    begin
+      for I := 0 to 5 do
+        if UIContains(RFontPresetBtn[I], P.X, P.Y) then
+        begin
+          FFontPresetId := FontPresetIds[I];
+          if Scene <> nil then Repaint;
+          Exit;
+        end;
     end;
     if UIContains(RFontList, P.X, P.Y) then
     begin
-      Row := FFontScroll + Floor((P.Y - RY0(RFontList)) / 26);
-      if (Row >= 0) and (Row < FFontNames.Count) then
+      if FFontTab = 0 then RowH := 38 else RowH := 30;
+      Row := FFontScroll + Floor((P.Y - (RY0(RFontList) + 3)) / RowH);
+      if (Row >= 0) and (Row < Length(FFontRows)) then
       begin
-        FFontSel := Row;
+        FFontRowSel := Row;
         if Scene <> nil then Repaint;
       end;
+      Exit;
+    end;
+    if UIContains(RFontPrimary, P.X, P.Y) then
+    begin
+      if FFontTab = 0 then
+          ApplyLibraryFont
+      else
+          BuildSelectedFont;
       Exit;
     end;
     Exit;
@@ -682,8 +727,7 @@ end;
 
 procedure TImLangStudioView.DoMouseWheel(const P: TUIPointerEvent; var Handled: Boolean);
 var
-  Steps, Vis: Integer;
-  MaxScroll: Integer;
+  Steps, Vis, MaxScroll, RowH: Integer;
   F: Double;
   TextH: TDEFloat;
 begin
@@ -707,9 +751,11 @@ begin
     begin
       if UIContains(RFontList, P.X, P.Y) then
       begin
-        Vis := Max(1, Floor(RHei(RFontList) / 26));
-        FFontScroll := EnsureRange(FFontScroll - Steps * 3, 0, Max(0, FFontNames.Count - Vis));
-        FFontSel := EnsureRange(FFontSel, 0, Max(0, FFontNames.Count - 1));
+        if FFontTab = 0 then RowH := 38 else RowH := 30;
+        Vis := Max(1, Floor((RHei(RFontList) - 6) / RowH));
+        FFontScroll := EnsureRange(FFontScroll - Steps * 3, 0,
+          Max(0, Length(FFontRows) - Vis));
+        FFontRowSel := EnsureRange(FFontRowSel, 0, Max(0, Length(FFontRows) - 1));
         if Scene <> nil then Repaint;
       end;
     end;
@@ -757,7 +803,7 @@ end;
 
 procedure TImLangStudioView.DoKeyDown(const K: TUIKeyEvent; var Handled: Boolean);
 var
-  Lo, Hi, L, P, Ln, ColByte, TLine, NewPos, Vis, Delta, MaxScroll: Integer;
+  Lo, Hi, L, P, Ln, ColByte, TLine, NewPos, Vis, Delta, MaxScroll, RowH: Integer;
   S, LineText, Prefix, Indent: string;
   ShiftSel: Boolean;
 begin
@@ -864,24 +910,67 @@ begin
       CloseModal;
       Exit;
     end;
-    if FFontNames.Count > 0 then
+    if K.Key = ST_KEY_TAB then
     begin
-      if K.Key = ST_KEY_RETURN then
+      if FFontTab = 0 then FFontTab := 1 else FFontTab := 0;
+      FFontSearch := '';
+      if (FFontTab = 1) and (not FFontSystemLoaded) then
+          LoadSystemFonts;
+      RefreshFontRows(False);
+      FFontScroll := 0;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    if K.Key = ST_KEY_RETURN then
+    begin
+      if FFontTab = 0 then
+          ApplyLibraryFont
+      else
+          BuildSelectedFont;
+      Exit;
+    end;
+    if K.Key = ST_KEY_BACK then
+    begin
+      if FFontSearch <> '' then
       begin
-        BuildSelectedFont;
-        Exit;
+        FFontSearch := StudioTrimUTF8Last(FFontSearch);
+        RefreshFontRows(False);
+        FFontScroll := 0;
+        if Scene <> nil then Repaint;
       end;
-      Vis := Max(1, Floor(RHei(RFontList) / 26));
-      if K.Key = ST_KEY_DOWN then Inc(FFontSel)
-      else if K.Key = ST_KEY_UP then Dec(FFontSel)
-      else if K.Key = ST_KEY_NEXT then FFontSel := FFontSel + Vis
-      else if K.Key = ST_KEY_PRIOR then FFontSel := FFontSel - Vis
-      else if K.Key = ST_KEY_HOME then FFontSel := 0
-      else if K.Key = ST_KEY_END then FFontSel := FFontNames.Count - 1;
-      FFontSel := EnsureRange(FFontSel, 0, FFontNames.Count - 1);
-      if FFontSel < FFontScroll then FFontScroll := FFontSel
-      else if FFontSel >= FFontScroll + Vis then FFontScroll := FFontSel - Vis + 1;
-      FFontScroll := EnsureRange(FFontScroll, 0, Max(0, FFontNames.Count - Vis));
+      Exit;
+    end;
+    if K.Ctrl and (K.Key = Ord('V')) then
+    begin
+      S := StringReplace(StringReplace(UIClipboardGet, #13, ' ', [rfReplaceAll]),
+        #10, ' ', [rfReplaceAll]);
+      S := Trim(S);
+      if S <> '' then
+      begin
+        if Length(FFontSearch) + Length(S) > 60 then
+            FFontSearch := Copy(FFontSearch + S, 1, 60)
+        else
+            FFontSearch := FFontSearch + S;
+        RefreshFontRows(False);
+        FFontScroll := 0;
+        if Scene <> nil then Repaint;
+      end;
+      Exit;
+    end;
+    if Length(FFontRows) > 0 then
+    begin
+      if FFontTab = 0 then RowH := 38 else RowH := 30;
+      Vis := Max(1, Floor((RHei(RFontList) - 6) / RowH));
+      if K.Key = ST_KEY_DOWN then Inc(FFontRowSel)
+      else if K.Key = ST_KEY_UP then Dec(FFontRowSel)
+      else if K.Key = ST_KEY_NEXT then FFontRowSel := FFontRowSel + Vis
+      else if K.Key = ST_KEY_PRIOR then FFontRowSel := FFontRowSel - Vis
+      else if K.Key = ST_KEY_HOME then FFontRowSel := 0
+      else if K.Key = ST_KEY_END then FFontRowSel := Length(FFontRows) - 1;
+      FFontRowSel := EnsureRange(FFontRowSel, 0, Length(FFontRows) - 1);
+      if FFontRowSel < FFontScroll then FFontScroll := FFontRowSel
+      else if FFontRowSel >= FFontScroll + Vis then FFontScroll := FFontRowSel - Vis + 1;
+      FFontScroll := EnsureRange(FFontScroll, 0, Max(0, Length(FFontRows) - Vis));
     end;
     if Scene <> nil then Repaint;
     Exit;
@@ -1142,7 +1231,24 @@ begin
     Exit;
   end;
 
-  if FModal in [smLearn, smHelp, smDiags, smFont] then
+  if FModal = smFont then
+  begin
+    T := StringReplace(T, #13, ' ', [rfReplaceAll]);
+    T := StringReplace(T, #10, ' ', [rfReplaceAll]);
+    if (T <> '') and (Length(FFontSearch) < 60) then
+      begin
+        if Length(FFontSearch) + Length(T) > 60 then
+            FFontSearch := Copy(FFontSearch + T, 1, 60)
+        else
+            FFontSearch := FFontSearch + T;
+        RefreshFontRows(False);
+        FFontScroll := 0;
+      end;
+    if Scene <> nil then Repaint;
+    Exit;
+  end;
+
+  if FModal in [smLearn, smHelp, smDiags] then
       Exit;
 
   if FSearchActive then

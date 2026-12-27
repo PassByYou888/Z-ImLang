@@ -47,10 +47,15 @@ begin
   FStyleFormIdx := -1;
   FStyleFocusField := -1;
   FFontNames := TStringList.Create;
-  FFontSel := 0;
+  FFontTab := 0;
+  FFontRowSel := 0;
   FFontScroll := 0;
-  FFontCharset := 'cjk';
-  FFontStatus := '选择系统字体后点击「提取为 .zFont 并应用」';
+  FFontPresetId := FontPresetIds[0];
+  FFontAlias := FontAliasNames[0];
+  FFontSearch := '';
+  FFontCLI := '';
+  FFontSystemLoaded := False;
+  FFontStatus := '从字库选择 .zFont，或切到「生成字体」用 Z-FontStudio 生成';
   FFontBusy := False;
   FFontOk := False;
   FLayoutMode := 0;
@@ -588,6 +593,8 @@ begin
   Opt.Height := 630;
   Opt.Quiet := True;
   Opt.Theme := 'dark';
+  if FCurrentFile <> '' then
+      Opt.BaseDir := ExtractFileDir(FCurrentFile);
   T0 := GetTickCount64;
   try
     R := ImRunScript(FCode, Opt);
@@ -1147,8 +1154,15 @@ end;
 { ------------------------------ keyboard fallback ------------------------- }
 
 procedure TImLangStudioView.ApplyUiState(const S: string);
+var
+  T: string;
 begin
-  FPendingUiState := Trim(S);
+  T := Trim(S);
+  if T = '' then Exit;
+  if FPendingUiState <> '' then
+      FPendingUiState := FPendingUiState + ';' + T
+  else
+      FPendingUiState := T;
   if Scene <> nil then
       Repaint;
 end;
@@ -1156,10 +1170,19 @@ end;
 procedure TImLangStudioView.ApplyUiStateNow(const S: string);
 var
   T: string;
+  P: Integer;
 begin
   T := LowerCase(Trim(S));
   if T = '' then
       Exit;
+  { Multiple queued states (e.g. "fontapply;save") run left to right. }
+  P := Pos(';', T);
+  if P > 0 then
+    begin
+      ApplyUiStateNow(Trim(Copy(T, 1, P - 1)));
+      ApplyUiStateNow(Trim(Copy(T, P + 1, MaxInt)));
+      Exit;
+    end;
   if T = 'styles' then
   begin
     FPanel := spStyles;
@@ -1207,6 +1230,34 @@ begin
     OpenStyleForm(Max(0, FStyleIndex));
   end
   else if T = 'font' then OpenFontModal
+  else if T = 'fontgen' then
+  begin
+    OpenFontModal;
+    FFontTab := 1;
+    RefreshFontRows(False);
+  end
+  else if T = 'fontapply' then
+  begin
+    if FModal <> smFont then OpenFontModal;
+    ApplyLibraryFont;
+  end
+  else if T = 'fontbuildfast' then
+  begin
+    { Scripted QA hook: run the real Z-FontStudio build path with the fast
+      ASCII preset on the currently selected system font. }
+    if FModal <> smFont then OpenFontModal;
+    FFontTab := 1;
+    if not FFontSystemLoaded then LoadSystemFonts;
+    FFontPresetId := 'sample-ascii-28';
+    RefreshFontRows(False);
+    if FFontRowSel < 0 then FFontRowSel := 0;
+    BuildSelectedFont;
+  end
+  else if T = 'save' then
+  begin
+    if FCurrentFile <> '' then
+        DoSaveFile(False);
+  end
   else if T = 'cattext' then
   begin
     FPanel := spStyles;
@@ -1235,7 +1286,14 @@ end;
 procedure TImLangStudioView.DoTick(const Dt: Double);
 var
   Now_: QWord;
+  Pending: string;
 begin
+  if FPendingUiState <> '' then
+  begin
+    Pending := FPendingUiState;
+    FPendingUiState := '';
+    ApplyUiStateNow(Pending);
+  end;
   Now_ := GetTickCount64;
   FCaretTime := FCaretTime + Dt;
   if FCaretTime >= 0.5 then
@@ -1257,10 +1315,39 @@ begin
   end;
 end;
 
+function TImLangStudioView.OpenProject(const Path: string): Boolean;
+var
+  S: string;
+begin
+  Result := False;
+  if Trim(Path) = '' then
+      Exit;
+  try
+    S := ReadAllText(Path);
+  except
+    on E: Exception do
+    begin
+      AddToast('打开失败', E.Message, 2);
+      Exit;
+    end;
+  end;
+  FCode := ToLF(S);
+  FCurrentFile := ExpandFileName(Path);
+  FDisplayName := ExtractFileName(FCurrentFile);
+  FDirty := False;
+  FCaret := 1;
+  FSelAnchor := -1;
+  FEditorScroll := 0;
+  FUndoCount := 0;
+  FRedoCount := 0;
+  RebuildLines;
+  RenderNow(False);
+  Result := True;
+end;
+
 procedure TImLangStudioView.DoOpenFile;
 var
   Dlg: TOpenDialog;
-  S: string;
 begin
   if OwnerForm = nil then
       Exit;
@@ -1273,27 +1360,8 @@ begin
         Dlg.InitialDir := ExtractFileDir(FCurrentFile);
     if not Dlg.Execute then
         Exit;
-    try
-      S := ReadAllText(Dlg.FileName);
-    except
-      on E: Exception do
-      begin
-        AddToast('打开失败', E.Message, 2);
-        Exit;
-      end;
-    end;
-    FCode := ToLF(S);
-    FCurrentFile := Dlg.FileName;
-    FDisplayName := ExtractFileName(Dlg.FileName);
-    FDirty := False;
-    FCaret := 1;
-    FSelAnchor := -1;
-    FEditorScroll := 0;
-    FUndoCount := 0;
-    FRedoCount := 0;
-    RebuildLines;
-    RenderNow(False);
-    AddToast('已打开脚本', FDisplayName, 1);
+    if OpenProject(Dlg.FileName) then
+        AddToast('已打开脚本', FDisplayName, 1);
   finally
     Dlg.Free;
   end;
@@ -1302,7 +1370,10 @@ end;
 procedure TImLangStudioView.DoSaveFile(AsNew: Boolean);
 var
   Dlg: TSaveDialog;
-  Target: string;
+  Target, OldBase, NewCode, Report, Msg, ExeDir: string;
+  SearchDirs: array[0..6] of string;
+  Copied, Reused, Missing: Integer;
+  PkgOK: Boolean;
 begin
   Target := FCurrentFile;
   if AsNew or (Target = '') then
@@ -1311,8 +1382,8 @@ begin
         Exit;
     Dlg := TSaveDialog.Create(OwnerForm);
     try
-      Dlg.Title := '保存 Z.ImLang 脚本';
-      Dlg.Filter := 'Z.ImLang 脚本 (*.ims)|*.ims|文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*';
+      Dlg.Title := '保存 Z.ImLang 工程';
+      Dlg.Filter := 'Z.ImLang 工程 (*.ims)|*.ims|文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*';
       Dlg.DefaultExt := 'ims';
       Dlg.Options := [ofOverwritePrompt, ofEnableSizing];
       if FCurrentFile <> '' then
@@ -1329,8 +1400,38 @@ begin
       Dlg.Free;
     end;
   end;
+  if Target = '' then Exit;
+  Target := ExpandFileName(Target);
+  OldBase := '';
+  if FCurrentFile <> '' then
+      OldBase := ExtractFileDir(ExpandFileName(FCurrentFile));
+  ExeDir := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
+  if FFontLibraryDir = '' then
+      FFontLibraryDir := StudioFontLibraryDir;
+  SearchDirs[0] := OldBase;
+  SearchDirs[1] := FDataDir;
+  SearchDirs[2] := FFontLibraryDir;
+  SearchDirs[3] := ExeDir + 'fonts';
+  SearchDirs[4] := ExeDir + 'data' + PathDelim + 'fonts';
+  SearchDirs[5] := IncludeTrailingPathDelimiter(FDataDir) + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim + 'fonts';
+  SearchDirs[6] := ExeDir + 'tools';
+
+  NewCode := FCode;
+  Copied := 0; Reused := 0; Missing := 0;
+  PkgOK := True;
   try
-    WriteAllText(Target, FCode);
+    PkgOK := ImPackageProjectFonts(NewCode, Target, OldBase, SearchDirs,
+      Report, Copied, Reused, Missing);
+  except
+    on E: Exception do
+    begin
+      PkgOK := False;
+      Missing := Missing + 1;
+      Report := '字体打包异常：' + E.Message;
+    end;
+  end;
+  try
+    WriteAllText(Target, NewCode);
   except
     on E: Exception do
     begin
@@ -1338,10 +1439,31 @@ begin
       Exit;
     end;
   end;
+  if NewCode <> FCode then
+    begin
+      FCode := NewCode;
+      if FCaret > Length(FCode) + 1 then FCaret := Length(FCode) + 1;
+      if FSelAnchor > Length(FCode) then FSelAnchor := -1;
+      RebuildLines;
+    end;
   FCurrentFile := Target;
   FDisplayName := ExtractFileName(Target);
   FDirty := False;
-  AddToast('已保存脚本', FDisplayName + ' · ' + IntToStr(Length(FCode)) + ' 字节', 1);
+  if (Copied = 0) and (Reused = 0) and (Missing = 0) then
+      Msg := FDisplayName + ' · 未引用 .zFont 字体'
+  else
+    begin
+      Msg := FDisplayName + ' · 字体随工程：';
+      if Copied > 0 then Msg := Msg + '复制 ' + IntToStr(Copied) + ' ';
+      if Reused > 0 then Msg := Msg + '复用 ' + IntToStr(Reused) + ' ';
+      if Missing > 0 then Msg := Msg + '缺失 ' + IntToStr(Missing);
+      Msg := Trim(Msg);
+    end;
+  if (not PkgOK) or (Missing > 0) then
+      AddToast('已保存工程（字体未完全打包）', Msg + ' · ' + Report, 2)
+  else
+      AddToast('已保存工程', Msg, 1);
+  RenderNow(False);
   if Scene <> nil then
       Repaint;
 end;
@@ -1766,16 +1888,32 @@ begin
     FSFFieldRects[I] := UIRectWH(RX0(RStyleModal) + 152, RY0(RStyleModal) + 92 + I * 40,
       ModalW - 180, 32);
 
-  { font manager modal }
-  ModalW := Min(580, Max(460, W - 80));
-  ModalH := Min(600, Max(440, H - 100));
+  { font library / Z-FontStudio modal }
+  ModalW := Min(940, Max(760, W - 100));
+  ModalH := Min(660, Max(540, H - 110));
   RFontModal := UIRectWH((W - ModalW) / 2, (H - ModalH) / 2, ModalW, ModalH);
-  RFontClose := UIRectWH(RX1(RFontModal) - 44, RY0(RFontModal) + 12, 30, 30);
-  RFontList := UIRectWH(RX0(RFontModal) + 20, RY0(RFontModal) + 70, ModalW - 40, ModalH - 70 - 108);
-  RFontAscii := UIRectWH(RX0(RFontModal) + 20, RY1(RFontModal) - 64, 86, 30);
-  RFontLatin := UIRectWH(RX0(RFontAscii) + 92, RY1(RFontModal) - 64, 86, 30);
-  RFontCjk := UIRectWH(RX0(RFontLatin) + 92, RY1(RFontModal) - 64, 126, 30);
-  RFontBuild := UIRectWH(RX1(RFontModal) - 20 - 184, RY1(RFontModal) - 28 - 36, 184, 36);
+  X := RX0(RFontModal); Y := RY0(RFontModal);
+  RFontClose := UIRectWH(X + ModalW - 46, Y + 12, 30, 30);
+  RFontTabLib := UIRectWH(X + 160, Y + 14, 132, 34);
+  RFontTabGen := UIRectWH(X + 298, Y + 14, 132, 34);
+  RFontRescan := UIRectWH(X + ModalW - 24 - 96, Y + 66, 96, 34);
+  RFontSearch := UIRectWH(X + 24, Y + 66, ModalW - 48 - 106, 34);
+  RFontSearchClear := UIRectWH(RX1(RFontSearch) - 34, Y + 70, 28, 26);
+  CW := Floor((ModalW - 48) * 0.46);
+  CH := Y + ModalH - 88 - (Y + 114) - 8;
+  RFontList := UIRectWH(X + 24, Y + 114, CW, CH);
+  RFontDetail := UIRectWH(X + 24 + CW + 16, Y + 114, ModalW - 48 - CW - 16, CH);
+  RFontPrimary := UIRectWH(X + ModalW - 24 - 224, Y + ModalH - 58, 224, 38);
+  CW := (RWid(RFontDetail) - 20 - 18) / 4;
+  for I := 0 to 3 do
+    RFontAliasBtn[I] := UIRectWH(RX0(RFontDetail) + 10 + I * (CW + 6),
+      RY1(RFontDetail) - 48, CW, 32);
+  X := RX0(RFontDetail) + 10;
+  Y := RY0(RFontDetail) + 158;
+  CW := (RWid(RFontDetail) - 20 - 10) / 2;
+  for I := 0 to 5 do
+    RFontPresetBtn[I] := UIRectWH(X + (I mod 2) * (CW + 10),
+      Y + (I div 2) * 68, CW, 58);
 end;
 
 function StudioQuote(const S: string): string;
@@ -1784,42 +1922,154 @@ begin
     '"', '\"', [rfReplaceAll]) + '"';
 end;
 
-function StudioFontSizeArg(const Cs: string): string;
-begin
-  if Cs = 'cjk' then Result := '40' else Result := '64';
-end;
-
-function StudioFontFileStem(const FontName: string): string;
+function StudioJsonReadQuoted(const J: string; var P: Integer; out V: string): Boolean;
 var
-  U: UnicodeString;
-  I, W: Integer;
+  C: Char;
+  H: string;
+  Code: Integer;
 begin
-  { Must match Z.FontBuilder.Types.MakeFontFileStem: Z-FontBuilder keeps the
-    on-disk .zFont stem ASCII-only because FPC file APIs on Windows cannot
-    create non-ASCII file names reliably. }
-  Result := '';
-  U := UTF8Decode(FontName);
-  for I := 1 to Length(U) do
+  Result := False;
+  V := '';
+  if (P > Length(J)) or (J[P] <> '"') then Exit;
+  Inc(P);
+  while P <= Length(J) do
     begin
-      W := Ord(U[I]);
-      if W < 128 then
+      C := J[P];
+      if C = '"' then
         begin
-          if ((W >= 48) and (W <= 57)) or ((W >= 65) and (W <= 90)) or
-             ((W >= 97) and (W <= 122)) or (W = Ord('_')) or
-             (W = Ord('-')) or (W = Ord('.')) then
-            Result := Result + Char(W)
+          Inc(P);
+          Exit(True);
+        end;
+      if C = '\' then
+        begin
+          Inc(P);
+          if P > Length(J) then Exit;
+          C := J[P];
+          case C of
+            'n': V := V + #10;
+            'r': V := V + #13;
+            't': V := V + #9;
+            'b': V := V + #8;
+            'f': V := V + #12;
+            'u':
+              begin
+                if P + 4 <= Length(J) then
+                  begin
+                    H := Copy(J, P + 1, 4);
+                    Code := StrToIntDef('$' + H, -1);
+                    if Code >= 0 then
+                        V := V + UTF8Encode(UnicodeString(WideChar(Code)));
+                    Inc(P, 4);
+                  end;
+              end;
           else
-            Result := Result + '_';
+            V := V + C;
+          end;
         end
       else
-        begin
-          if (Result <> '') and (Result[Length(Result)] <> '_') then
-            Result := Result + '_';
-          Result := Result + 'U' + IntToHex(W, 4);
-        end;
+          V := V + C;
+      Inc(P);
     end;
-  if Result = '' then
-    Result := 'Font';
+end;
+
+function StudioJsonValuePos(const J, Key: string; out P: Integer): Boolean;
+var
+  K: string;
+  Q: Integer;
+begin
+  Result := False;
+  K := '"' + Key + '"';
+  Q := Pos(K, J);
+  if Q <= 0 then Exit;
+  Inc(Q, Length(K));
+  while (Q <= Length(J)) and (J[Q] in [' ', #9, #10, #13]) do Inc(Q);
+  if (Q > Length(J)) or (J[Q] <> ':') then Exit;
+  Inc(Q);
+  while (Q <= Length(J)) and (J[Q] in [' ', #9, #10, #13]) do Inc(Q);
+  P := Q;
+  Result := True;
+end;
+
+function StudioJsonGetStr(const J, Key: string): string;
+var
+  P: Integer;
+begin
+  Result := '';
+  if not StudioJsonValuePos(J, Key, P) then Exit;
+  if (P <= Length(J)) and (J[P] = '"') then
+      StudioJsonReadQuoted(J, P, Result);
+end;
+
+procedure StudioJsonGetStrArray(const J, Key: string; L: TStringList);
+var
+  P, Q: Integer;
+  V: string;
+  K: string;
+begin
+  if L = nil then Exit;
+  K := '"' + Key + '"';
+  Q := Pos(K, J);
+  if Q <= 0 then Exit;
+  Inc(Q, Length(K));
+  while (Q <= Length(J)) and (J[Q] in [' ', #9, #10, #13]) do Inc(Q);
+  if (Q > Length(J)) or (J[Q] <> ':') then Exit;
+  Inc(Q);
+  while (Q <= Length(J)) and (J[Q] in [' ', #9, #10, #13]) do Inc(Q);
+  if (Q > Length(J)) or (J[Q] <> '[') then Exit;
+  Inc(Q);
+  while Q <= Length(J) do
+    begin
+      while (Q <= Length(J)) and (J[Q] in [' ', #9, #10, #13, ',']) do Inc(Q);
+      if Q > Length(J) then Break;
+      if J[Q] = ']' then Break;
+      if J[Q] <> '"' then
+        begin
+          Inc(Q);
+          Continue;
+        end;
+      P := Q;
+      if not StudioJsonReadQuoted(J, P, V) then Break;
+      L.Add(V);
+      Q := P;
+    end;
+end;
+
+function StudioFormatBytes(B: Int64): string;
+begin
+  if B >= 1024 * 1024 then
+      Result := Format('%.1f MB', [B / (1024 * 1024)])
+  else if B >= 1024 then
+      Result := Format('%.0f KB', [B / 1024])
+  else
+      Result := IntToStr(B) + ' B';
+end;
+
+function StudioFileBytes(const FN: string): Int64;
+var
+  F: TFileStream;
+begin
+  Result := 0;
+  try
+    F := TFileStream.Create(FN, fmOpenRead or fmShareDenyNone);
+    try
+      Result := F.Size;
+    finally
+      F.Free;
+    end;
+  except
+    Result := 0;
+  end;
+end;
+
+function StudioTrimUTF8Last(const S: string): string;
+var
+  L: Integer;
+begin
+  Result := S;
+  L := Length(Result);
+  if L = 0 then Exit;
+  while (L > 1) and ((Ord(Result[L]) and $C0) = $80) do Dec(L);
+  Delete(Result, L, MaxInt);
 end;
 
 function StudioDefaultField(const Field, Style, DataDir: string): string;
@@ -1977,11 +2227,311 @@ begin
   if Scene <> nil then Repaint;
 end;
 
-procedure TImLangStudioView.OpenFontModal;
+function TImLangStudioView.StudioFontLibraryDir: string;
 var
-  I: Integer;
-  Hit: Integer;
+  D, LocalApp: string;
+  Probe: Integer;
 begin
+  if FFontLibraryDir <> '' then
+      Exit(FFontLibraryDir);
+  D := IncludeTrailingPathDelimiter(FDataDir) + 'fonts';
+  try
+    ForceDirectories(D);
+    Probe := FileCreate(D + PathDelim + '.imlang_write_probe');
+    if Probe >= 0 then
+      begin
+        FileClose(Probe);
+        DeleteFile(D + PathDelim + '.imlang_write_probe');
+        Result := ExcludeTrailingPathDelimiter(D);
+        Exit;
+      end;
+  except
+  end;
+  LocalApp := GetEnvironmentVariable('LOCALAPPDATA');
+  if LocalApp = '' then LocalApp := GetEnvironmentVariable('HOME');
+  if LocalApp = '' then LocalApp := FDataDir;
+  Result := IncludeTrailingPathDelimiter(LocalApp) + 'Z.ImLang' + PathDelim + 'fonts';
+  try
+    ForceDirectories(Result);
+  except
+  end;
+end;
+
+function TImLangStudioView.StudioFindFontStudioCLI: string;
+var
+  ExeDir: string;
+  Cands: array[0..5] of string;
+  I: Integer;
+begin
+  if (FFontCLI <> '') and FileExists(FFontCLI) then
+      Exit(FFontCLI);
+  ExeDir := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
+  Cands[0] := ExeDir + 'tools' + PathDelim + 'zfontstudio-cli.exe';
+  Cands[1] := ExeDir + 'z-fontstudio' + PathDelim + 'zfontstudio-cli.exe';
+  Cands[2] := ExeDir + 'zfontstudio-cli.exe';
+  Cands[3] := ExeDir + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim +
+    '..' + PathDelim + 'Z-FontStudio' + PathDelim + 'demos' + PathDelim +
+    'lazarus' + PathDelim + 'Binary' + PathDelim + 'zfontstudio-cli.exe';
+  Cands[4] := ExeDir + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim +
+    '..' + PathDelim + 'Z-FontStudio' + PathDelim + 'release' + PathDelim +
+    'stage' + PathDelim + 'Z-FontStudio-1.0.0' + PathDelim + 'zfontstudio-cli.exe';
+  Cands[5] := GetEnvironmentVariable('Z_FONTSTUDIO_CLI');
+  FFontCLI := '';
+  for I := 0 to 5 do
+    if (Cands[I] <> '') and FileExists(Cands[I]) then
+      begin
+        FFontCLI := Cands[I];
+        Break;
+      end;
+  Result := FFontCLI;
+end;
+
+procedure TImLangStudioView.RefreshFontRows(KeepPath: Boolean);
+var
+  I, Idx, Want, Row: Integer;
+  LSearch, Keep: string;
+begin
+  Keep := '';
+  if KeepPath and (FFontRowSel >= 0) and (FFontRowSel < Length(FFontRows)) then
+    begin
+      Idx := FFontRows[FFontRowSel];
+      if FFontTab = 0 then
+        begin
+          if (Idx >= 0) and (Idx < Length(FFontLib)) then
+              Keep := FFontLib[Idx].Path;
+        end
+      else if (Idx >= 0) and (Idx < FFontNames.Count) then
+          Keep := FFontNames[Idx];
+    end;
+  LSearch := LowerCase(Trim(FFontSearch));
+  SetLength(FFontRows, 0);
+  if FFontTab = 0 then
+    begin
+      for I := 0 to High(FFontLib) do
+        if (LSearch = '') or (Pos(LSearch, LowerCase(FFontLib[I].Name)) > 0) or
+           (Pos(LSearch, LowerCase(FFontLib[I].FontInfo)) > 0) then
+          begin
+            SetLength(FFontRows, Length(FFontRows) + 1);
+            FFontRows[High(FFontRows)] := I;
+          end;
+    end
+  else
+    begin
+      for I := 0 to FFontNames.Count - 1 do
+        if (LSearch = '') or (Pos(LSearch, LowerCase(FFontNames[I])) > 0) then
+          begin
+            SetLength(FFontRows, Length(FFontRows) + 1);
+            FFontRows[High(FFontRows)] := I;
+          end;
+    end;
+  Want := -1;
+  if Keep <> '' then
+    begin
+      if FFontTab = 0 then
+        begin
+          for I := 0 to High(FFontRows) do
+            if SameText(FFontLib[FFontRows[I]].Path, Keep) then
+              begin Want := I; Break; end;
+        end
+      else
+        begin
+          for I := 0 to High(FFontRows) do
+            if FFontNames[FFontRows[I]] = Keep then
+              begin Want := I; Break; end;
+        end;
+    end;
+  if Want >= 0 then
+    begin
+      FFontRowSel := Want;
+      if (not KeepPath) then FFontScroll := 0;
+    end
+  else
+    begin
+      FFontRowSel := 0;
+      FFontScroll := 0;
+    end;
+  Row := Length(FFontRows);
+  if FFontRowSel >= Row then FFontRowSel := Max(0, Row - 1);
+  if FFontRowSel < 0 then FFontRowSel := 0;
+  FFontScroll := EnsureRange(FFontScroll, 0, Max(0, Row - 1));
+end;
+
+procedure TImLangStudioView.ScanFontLibrary(const SelectPath: string);
+var
+  Dirs: array[0..3] of string;
+  PrevPath, WantPath, D, Full, Nm: string;
+  SR: TSearchRec;
+  Di, I, J, Idx, Row: Integer;
+  Ent, Tmp: TStudioFontEntry;
+  FR: TFontRaster;
+  DupeDir: Boolean;
+begin
+  if FFontLibraryDir = '' then
+      FFontLibraryDir := StudioFontLibraryDir;
+  PrevPath := '';
+  if (FFontTab = 0) and (FFontRowSel >= 0) and (FFontRowSel < Length(FFontRows)) then
+    begin
+      Idx := FFontRows[FFontRowSel];
+      if (Idx >= 0) and (Idx < Length(FFontLib)) then
+          PrevPath := FFontLib[Idx].Path;
+    end;
+  WantPath := SelectPath;
+  if WantPath = '' then
+      WantPath := PrevPath;
+  SetLength(FFontLib, 0);
+
+  Dirs[0] := FFontLibraryDir;
+  Dirs[1] := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'fonts';
+  Dirs[2] := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'data' + PathDelim + 'fonts';
+  { Development tree: FDataDir is demos/lazarus/_343_ImLangWorkbench/data and
+    the repository sample fonts live in demos/fonts (three levels up). }
+  Dirs[3] := IncludeTrailingPathDelimiter(FDataDir) + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim + 'fonts';
+  for Di := 0 to 3 do
+    begin
+      D := Dirs[Di];
+      if (D = '') or (not DirectoryExists(D)) then Continue;
+      D := ExcludeTrailingPathDelimiter(ExpandFileName(D));
+      DupeDir := False;
+      for J := 0 to Di - 1 do
+        if (Dirs[J] <> '') and DirectoryExists(Dirs[J]) and
+           SameText(ExpandFileName(Dirs[J]), D) then
+          DupeDir := True;
+      if DupeDir then Continue;
+      if FindFirst(IncludeTrailingPathDelimiter(D) + '*.zFont',
+        faAnyFile, SR) = 0 then
+        begin
+          try
+            repeat
+              if ((SR.Attr and faDirectory) = 0) and (SR.Name <> '') and
+                 (SR.Name <> '.') and (SR.Name <> '..') then
+                begin
+                  Nm := LowerCase(SR.Name);
+                  if Copy(Nm, Length(Nm) - 5, 6) = '.zfont' then
+                    begin
+                      DupeDir := False;
+                      for J := 0 to High(FFontLib) do
+                        if SameText(FFontLib[J].Name, SR.Name) then
+                          begin DupeDir := True; Break; end;
+                      if not DupeDir then
+                        begin
+                          Full := IncludeTrailingPathDelimiter(D) + SR.Name;
+                          Ent.Path := Full;
+                          Ent.Name := SR.Name;
+                          Ent.FontInfo := '';
+                          Ent.SizePt := 0;
+                          Ent.Glyphs := 0;
+                          Ent.Bytes := SR.Size;
+                          Ent.Bundled := not SameText(D, ExpandFileName(FFontLibraryDir));
+                          FR := TFontRaster.Create;
+                          try
+                            try
+                              FR.LoadFromFile(Full);
+                              Ent.FontInfo := FR.FontInfo.Text;
+                              Ent.SizePt := FR.FontSize;
+                              Ent.Glyphs := FR.ActivtedWord;
+                            except
+                              Ent.FontInfo := '无法读取字体元数据';
+                            end;
+                          finally
+                            FR.Free;
+                          end;
+                          SetLength(FFontLib, Length(FFontLib) + 1);
+                          FFontLib[High(FFontLib)] := Ent;
+                        end;
+                    end;
+                end;
+            until FindNext(SR) <> 0;
+          finally
+            FindClose(SR);
+          end;
+        end;
+    end;
+
+  { simple insertion sort by family info, then file name }
+  for I := 1 to High(FFontLib) do
+    begin
+      Tmp := FFontLib[I];
+      J := I - 1;
+      while (J >= 0) and
+        ((LowerCase(FFontLib[J].FontInfo + ' ' + FFontLib[J].Name)) >
+         (LowerCase(Tmp.FontInfo + ' ' + Tmp.Name))) do
+        begin
+          FFontLib[J + 1] := FFontLib[J];
+          Dec(J);
+        end;
+      FFontLib[J + 1] := Tmp;
+    end;
+
+  RefreshFontRows(False);
+  Row := -1;
+  if WantPath <> '' then
+    begin
+      for I := 0 to High(FFontLib) do
+        if SameText(ExpandFileName(FFontLib[I].Path), ExpandFileName(WantPath)) then
+          begin
+            Idx := I;
+            for J := 0 to High(FFontRows) do
+              if FFontRows[J] = Idx then
+                begin Row := J; Break; end;
+            if (Row < 0) and (FFontSearch <> '') then
+              begin
+                FFontSearch := '';
+                RefreshFontRows(False);
+                for J := 0 to High(FFontRows) do
+                  if FFontRows[J] = Idx then
+                    begin Row := J; Break; end;
+              end;
+            Break;
+          end;
+    end;
+  if Row >= 0 then
+    begin
+      FFontRowSel := Row;
+      FFontScroll := Max(0, Row - 5);
+    end;
+  if FFontTab = 0 then
+    FFontStatus := Format('字库：%d 个 .zFont · 用户库 %s',
+      [Length(FFontLib), FFontLibraryDir]);
+  FFontOk := False;
+end;
+
+procedure TImLangStudioView.LoadSystemFonts;
+var
+  CLI, OutS, Buf: string;
+  P: TProcess;
+  N: LongInt;
+begin
+  FFontNames.Clear;
+  CLI := StudioFindFontStudioCLI;
+  if CLI <> '' then
+    begin
+      try
+        P := TProcess.Create(nil);
+        try
+          P.Executable := CLI;
+          P.Parameters.Add('fonts');
+          P.Parameters.Add('--json');
+          P.Parameters.Add('--limit=400');
+          { Do not use poWaitOnExit with piped output: TProcess would wait
+            before we drain stdout, and a >4KB font list deadlocks the pipe. }
+          P.Options := [poUsePipes, poNoConsole];
+          P.Execute;
+          OutS := '';
+          SetLength(Buf, 65536);
+          repeat
+            N := P.Output.Read(Buf[1], Length(Buf));
+            if N > 0 then
+                OutS := OutS + Copy(Buf, 1, N);
+          until N <= 0;
+          P.WaitOnExit;
+          StudioJsonGetStrArray(OutS, 'fonts', FFontNames);
+        finally
+          P.Free;
+        end;
+      except
+        FFontNames.Clear;
+      end;
+    end;
   if FFontNames.Count = 0 then
     try
       FFontNames.AddStrings(Screen.Fonts);
@@ -1989,168 +2539,245 @@ begin
     except
       FFontNames.Clear;
     end;
-  Hit := -1;
-  for I := 0 to FFontNames.Count - 1 do
-    if (LowerCase(FFontNames[I]) = 'microsoft yahei') or
-       (FFontNames[I] = '微软雅黑') then
-      begin
-        Hit := I;
-        Break;
-      end;
-  if Hit < 0 then
-    for I := 0 to FFontNames.Count - 1 do
-      if Pos('yahei', LowerCase(FFontNames[I])) > 0 then
-        begin
-          Hit := I;
-          Break;
-        end;
-  if Hit >= 0 then
-      FFontSel := Hit;
-  if FFontSel >= FFontNames.Count then
-      FFontSel := 0;
-  if FFontSel > 10 then
-      FFontScroll := FFontSel - 10
-  else
-      FFontScroll := 0;
-  FFontStatus := '选择系统字体，提取为 .zFont 后自动写入 font 指令';
+  FFontSystemLoaded := True;
+end;
+
+procedure TImLangStudioView.OpenFontModal;
+var
+  I: Integer;
+  SavedLib, SavedSys: string;
+begin
+  FFontLibraryDir := StudioFontLibraryDir;
+  SavedLib := FFontSearch;
+  FFontTab := 0;
+  FFontSearch := '';
+  ScanFontLibrary('');
+  if not FFontSystemLoaded then
+      LoadSystemFonts;
+  FFontTab := 0;
+  FFontSearch := '';
+  RefreshFontRows(False);
+  if (Length(FFontRows) > 0) and (SavedLib <> '') then
+      FFontSearch := '';
+  FFontStatus := '字库中选择 .zFont，选中别名后应用到脚本；保存工程会自动把字体内联到工程目录';
   FFontOk := False;
   FDrag := drNone;
   FModal := smFont;
   UpdateLayout;
+  I := Max(1, Floor(RHei(RFontList) / 34));
+  if FFontRowSel >= I then
+      FFontScroll := FFontRowSel - I + 1
+  else
+      FFontScroll := 0;
   if Scene <> nil then Repaint;
 end;
 
-function StudioSetFontLine(const Src, FontLine: string): string;
+function TImLangStudioView.SelectedLibraryFont: Integer;
 var
-  P, Q, L: Integer;
-  LS: string;
+  Idx: Integer;
 begin
-  Result := '';
-  P := 1;
-  L := Length(Src);
-  while P <= L do
+  Result := -1;
+  if (FFontTab <> 0) or (FFontRowSel < 0) or (FFontRowSel >= Length(FFontRows)) then
+      Exit;
+  Idx := FFontRows[FFontRowSel];
+  if (Idx >= 0) and (Idx < Length(FFontLib)) then
+      Result := Idx;
+end;
+
+function TImLangStudioView.StudioUpsertFontFileLine(const Src, Alias, FontPath: string): string;
+var
+  P, Q, L, N, K: Integer;
+  Line, Indent, NewLine, A: string;
+  Lines: TStringList;
+  Dir: TImFontDirective;
+  Replaced: Boolean;
+begin
+  A := LowerCase(Trim(Alias));
+  if A = '' then A := 'title';
+  NewLine := MakeImFontFileLine(FontPath, A);
+  Lines := TStringList.Create;
+  try
+    Replaced := False;
+    P := 1;
+    L := Length(Src);
+    while P <= L do
+      begin
+        Q := P;
+        while (Q <= L) and (Src[Q] <> #10) do Inc(Q);
+        Line := Copy(Src, P, Q - P);
+        if (Line <> '') and (Line[Length(Line)] = #13) then
+            Delete(Line, Length(Line), 1);
+        P := Q + 1;
+        Dir := ImParseFontFileDirective(Line);
+        if Dir.IsFontFile and (LowerCase(Trim(Dir.Alias)) = A) then
+          begin
+            if not Replaced then
+              begin
+                Indent := '';
+                K := 1;
+                while (K <= Length(Line)) and ((Line[K] = ' ') or (Line[K] = #9)) do
+                  Inc(K);
+                Indent := Copy(Line, 1, K - 1);
+                Lines.Add(Indent + NewLine);
+                Replaced := True;
+              end;
+          end
+        else
+            Lines.Add(Line);
+      end;
+    if not Replaced then
+        Lines.Insert(0, NewLine);
+    Result := '';
+    for N := 0 to Lines.Count - 1 do
+      begin
+        if N > 0 then Result := Result + #10;
+        Result := Result + Lines[N];
+      end;
+    if (Src = '') or ((Src <> '') and (Src[Length(Src)] = #10)) then
+        Result := Result + #10;
+  finally
+    Lines.Free;
+  end;
+end;
+
+procedure TImLangStudioView.ApplyLibraryFont;
+var
+  Idx: Integer;
+  Path, Alias, NewCode: string;
+begin
+  Idx := SelectedLibraryFont;
+  if Idx < 0 then
     begin
-      Q := P;
-      while (Q <= L) and (Src[Q] <> #10) and (Src[Q] <> #13) do
-          Inc(Q);
-      LS := Copy(Src, P, Q - P);
-      if Copy(LowerCase(Trim(LS)), 1, 9) <> 'font file' then
-          Result := Result + LS + #10;
-      while (Q <= L) and ((Src[Q] = #10) or (Src[Q] = #13)) do
-          Inc(Q);
-      P := Q;
+      FFontStatus := '字库中还没有可应用的 .zFont，请切到「生成字体」';
+      FFontOk := False;
+      if Scene <> nil then Repaint;
+      Exit;
     end;
-  Result := FontLine + #10 + Result;
+  Alias := LowerCase(Trim(FFontAlias));
+  if Alias = '' then Alias := 'title';
+  Path := StringReplace(FFontLib[Idx].Path, '\', '/', [rfReplaceAll]);
+  NewCode := StudioUpsertFontFileLine(FCode, Alias, Path);
+  if NewCode <> FCode then
+    begin
+      PushUndo;
+      FCode := NewCode;
+      FCaret := 1;
+      FSelAnchor := -1;
+      AfterCodeChange;
+    end;
+  CloseModal;
+  RenderNow(False);
+  AddToast('字体已应用到脚本',
+    FFontLib[Idx].Name + ' → font="' + Alias + '" · 保存工程时自动内联', 1);
 end;
 
 procedure TImLangStudioView.BuildSelectedFont;
 var
-  Builder, OutDir, OutPath, FontName, Cs, ExeDir, Line, SizeS, FileStem: string;
-  Cands: array[0..5] of string;
-  I, EC: Integer;
+  CLI, OutDir, FontName, Preset, OutPath, OutS, Buf, Msg: string;
+  Idx, EC, I, Row: Integer;
   P: TProcess;
-  OldCode, NewCode: string;
+  N: Int64;
+  Vis: Integer;
 begin
-  if FFontBusy then
-      Exit;
-  if (FFontNames.Count = 0) or (FFontSel < 0) or (FFontSel >= FFontNames.Count) then
+  if FFontBusy then Exit;
+  if (FFontTab <> 1) or (FFontRowSel < 0) or (FFontRowSel >= Length(FFontRows)) then
     begin
-      FFontStatus := '没有可用字体，请先安装系统字体';
+      FFontStatus := '先在「生成字体」列表中选择一个系统字体';
       FFontOk := False;
       if Scene <> nil then Repaint;
       Exit;
     end;
-  FontName := FFontNames[FFontSel];
-  Cs := FFontCharset;
-  if Cs = '' then Cs := 'cjk';
-  ExeDir := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
-  { External Z-FontBuilder CLI (independent open-source project). }
-  Cands[0] := ExeDir + 'tools' + PathDelim + 'zfontbuilder-cli.exe';
-  Cands[1] := ExeDir + 'z-fontbuilder' + PathDelim + 'zfontbuilder-cli.exe';
-  Cands[2] := ExeDir + 'zfontbuilder-cli.exe';
-  Cands[3] := ExeDir + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim +
-    'Z-FontBuilder' + PathDelim + 'demos' + PathDelim + 'lazarus' + PathDelim +
-    'Binary' + PathDelim + 'zfontbuilder-cli.exe';
-  Cands[4] := ExeDir + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim + '..' + PathDelim +
-    'Z-FontBuilder' + PathDelim + 'release' + PathDelim + 'stage' + PathDelim +
-    'Z-FontBuilder-1.1.2' + PathDelim + 'zfontbuilder-cli.exe';
-  Cands[5] := GetEnvironmentVariable('Z_FONTBUILDER_CLI');
-  Builder := '';
-  for I := 0 to 5 do
-    if (Cands[I] <> '') and FileExists(Cands[I]) then
-      begin
-        Builder := Cands[I];
-        Break;
-      end;
-  if Builder = '' then
+  Idx := FFontRows[FFontRowSel];
+  if (Idx < 0) or (Idx >= FFontNames.Count) then
     begin
-      FFontStatus := '未找到 zfontbuilder-cli.exe（Z-FontBuilder），请安装 Z-FontBuilder 或放到 tools 目录';
+      FFontStatus := '没有可用系统字体';
       FFontOk := False;
       if Scene <> nil then Repaint;
       Exit;
     end;
-  OutDir := FDataDir + 'fonts';
+  FontName := FFontNames[Idx];
+  Preset := FFontPresetId;
+  if Preset = '' then Preset := FontPresetIds[0];
+  CLI := StudioFindFontStudioCLI;
+  if CLI = '' then
+    begin
+      FFontStatus := '未找到 zfontstudio-cli.exe（Z-FontStudio），请安装 Z-FontStudio 或放到 tools 目录';
+      FFontOk := False;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+  OutDir := StudioFontLibraryDir;
   ForceDirectories(OutDir);
-  SizeS := StudioFontSizeArg(Cs);
-  { Z-FontBuilder file name: Family_[(FLAGS)]Size[(ASCII)|(CORE)].zFont }
-  FileStem := StudioFontFileStem(FontName);
-  if (Cs = 'ascii') or (Cs = 'latin') then
-      OutPath := OutDir + PathDelim + FileStem + '_' + SizeS + '(ASCII).zFont'
-  else
-      OutPath := OutDir + PathDelim + FileStem + '_' + SizeS + '(CORE).zFont';
   FFontBusy := True;
-  if (Cs = 'ascii') or (Cs = 'latin') then
-      FFontStatus := '正在构建「' + FontName + '」ASCII .zFont，请稍候…'
-  else
-      FFontStatus := '正在构建「' + FontName + '」常用字库，请稍候…';
+  FFontStatus := 'Z-FontStudio 正在构建「' + FontName + '」(' + Preset + ')，请稍候…';
   if Scene <> nil then Repaint;
+  OutPath := '';
+  EC := -1;
   try
     P := TProcess.Create(nil);
     try
-      P.Executable := Builder;
-      P.Parameters.Add('--font=' + FontName);
-      P.Parameters.Add('--size=' + SizeS);
+      P.Executable := CLI;
+      P.Parameters.Add('build');
+      P.Parameters.Add(FontName);
+      P.Parameters.Add('--preset=' + Preset);
       P.Parameters.Add('--out=' + OutDir);
-      P.Parameters.Add('--aa=1');
-      if (Cs = 'ascii') or (Cs = 'latin') then
-          P.Parameters.Add('--sample')
-      else
-        begin
-          P.Parameters.Add('--core=1');
-          P.Parameters.Add('--beautify=1');
-        end;
       P.Parameters.Add('--overwrite');
-      P.Options := [poNoConsole, poWaitOnExit];
+      P.Parameters.Add('--json');
+      { Drain stdout before waiting; poWaitOnExit here can deadlock on pipes. }
+      P.Options := [poUsePipes, poNoConsole];
       P.Execute;
+      OutS := '';
+      SetLength(Buf, 65536);
+      repeat
+        N := P.Output.Read(Buf[1], Length(Buf));
+        if N > 0 then
+            OutS := OutS + Copy(Buf, 1, N);
+      until N <= 0;
+      P.WaitOnExit;
       EC := P.ExitStatus;
+      OutPath := StudioJsonGetStr(OutS, 'file');
+      if (OutPath = '') then
+        begin
+          Msg := StudioJsonGetStr(OutS, 'name');
+          if Msg <> '' then
+              OutPath := IncludeTrailingPathDelimiter(OutDir) + Msg;
+        end;
+      if (EC <> 0) and (Msg = '') then
+          Msg := StudioJsonGetStr(OutS, 'message');
     finally
       P.Free;
     end;
-    if (EC = 0) and FileExists(OutPath) then
+    if (EC = 0) and (OutPath <> '') and FileExists(OutPath) then
       begin
         FFontResultPath := OutPath;
+        ScanFontLibrary(OutPath);
+        FFontTab := 0;
+        FFontSearch := '';
+        RefreshFontRows(False);
+        for Row := 0 to High(FFontRows) do
+          if SameText(ExpandFileName(FFontLib[FFontRows[Row]].Path),
+                      ExpandFileName(OutPath)) then
+            begin
+              FFontRowSel := Row;
+              Break;
+            end;
         FFontOk := True;
-        FFontBusy := False;
-        FFontStatus := '已生成 ' + ExtractFileName(OutPath) + ' · 已写入 font 指令';
-        Line := 'font file=' + StudioQuote(StringReplace(OutPath, '\', '/', [rfReplaceAll])) +
-          ' as="studio"';
-        OldCode := FCode;
-        NewCode := StudioSetFontLine(OldCode, Line);
-        if NewCode <> OldCode then
-          begin
-            PushUndo;
-            FCode := NewCode;
-            FCaret := Length(FCode) + 1;
-            AfterCodeChange;
-          end;
-        CloseModal;
-        RenderNow(False);
-        AddToast('字体已构建并应用', ExtractFileName(OutPath) + ' · Z-FontBuilder', 1);
+        UpdateLayout;
+        Vis := Max(1, Floor(RHei(RFontList) / 34));
+        FFontScroll := EnsureRange(FFontRowSel - Vis div 2, 0,
+          Max(0, Length(FFontRows) - Vis));
+        FFontStatus := '已入库 ' + ExtractFileName(OutPath) + '（' +
+          StudioFormatBytes(StudioFileBytes(OutPath)) + '）· 点击「应用到脚本」';
+        AddToast('字体已入库', ExtractFileName(OutPath) + ' · Z-FontStudio 1.0', 1);
       end
     else
       begin
+        if OutPath <> '' then
+            ScanFontLibrary(OutPath);
+        if Msg = '' then
+            Msg := '退出码 ' + IntToStr(EC);
         FFontOk := False;
-        FFontStatus := '构建失败（退出码 ' + IntToStr(EC) + '）。ASCII 请选 ASCII/Latin；CJK 字库较大请耐心等待';
+        FFontStatus := '构建失败：' + Msg;
       end;
   except
     on E: Exception do

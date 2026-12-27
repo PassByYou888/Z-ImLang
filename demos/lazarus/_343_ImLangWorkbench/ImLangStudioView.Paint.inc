@@ -168,7 +168,7 @@ begin
 
   TxtLeft(D, 56, 8, 98, 25, 'Z.ImLang', 19.5, CText1);
   FillRoundRect(D, 158, 14, 56, 18, 9, CAccentTint);
-  TxtCenter(D, 158, 14, 56, 18, 'STUDIO 1.5', 8.5, DEColor(0.76, 0.87, 1.0, 1.0));
+  TxtCenter(D, 158, 14, 56, 18, 'STUDIO ' + Copy(ImLangVersion, 1, 3), 8.5, DEColor(0.76, 0.87, 1.0, 1.0));
   DBox(D, 221, 14, 1, 28, CBorder);
 
   { panel toggle }
@@ -269,7 +269,7 @@ begin
       TxtCenter(D, 4, Y + 34, 48, 18, Names[I], 10, IfCol(IsOn, CText1, CText3));
     end;
   { rail footer }
-  TxtCenter(D, 4, RH - ST_STATUS_H - 72, 48, 16, 'v1.5', 9, CText3);
+  TxtCenter(D, 4, RH - ST_STATUS_H - 72, 48, 16, 'v' + ImLangVersion, 8.5, CText3);
   R := RRailHelp;
   Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
   DrawRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 10,
@@ -290,7 +290,7 @@ begin
     spStyles: begin Title := '卡片样式库'; Sub := Format('选择分类 · 填写字段 · %d 套版式', [ImCardStyleCount]); end;
     spEffects: begin Title := '特效与滤镜库'; Sub := '点击插入特效/滤镜演示脚本'; end;
   else
-    begin Title := '关于'; Sub := 'Z.ImLang Studio 1.5'; end;
+    begin Title := '关于'; Sub := 'Z.ImLang Studio ' + ImLangVersion; end;
   end;
   TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 10, 150, 22, Title, 14.5, CText1);
   TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 31, 220, 16, Sub, 10, CText3);
@@ -608,7 +608,7 @@ var
 begin
   X := ST_RAIL_W + 16;
   Y := ST_TOP_H + 70;
-  Head('Z.ImLang Studio 1.5');
+  Head('Z.ImLang Studio ' + ImLangVersion);
   Para('用一行行文字生成卡片、海报、透明游戏素材与多图融合成品。');
   Head('核心能力');
   Row('语言版本', 'Z.ImLang v' + ZImLangVersion);
@@ -1803,7 +1803,7 @@ begin
   FillRoundRect(D, X, Y, W, H, 14, CPanel);
   DrawRoundBorder(D, X, Y, W, H, 14, CBorder2, 1);
   TxtLeft(D, X + 28, Y + 16, 420, 26, '操作指南与快捷键', 17, CText1);
-  TxtLeft(D, X + 28, Y + 40, 560, 16, 'Z.ImLang Studio 1.5 · 全部功能都可以从键盘、鼠标与颜色选择器完成', 10.5, CText3);
+  TxtLeft(D, X + 28, Y + 40, 560, 16, 'Z.ImLang Studio ' + ImLangVersion + ' · 全部功能都可以从键盘、鼠标与颜色选择器完成', 10.5, CText3);
   DrawCross(D, RX0(RHelpClose) + 15, RY0(RHelpClose) + 15, 5, CText2, 1.7);
   DBox(D, X, Y + 62, W, 1, CBorder);
 
@@ -1988,22 +1988,33 @@ end;
 procedure TImLangStudioView.PaintFontModal(D: TDrawEngine);
 var
   X, Y, W, H: TDEFloat;
-  RowH, ListTop, ListBottom, I, First, Last: Integer;
-  R: TUIRect;
-  Hov, Sel: Boolean;
-  Name: string;
+  RowH, ListTop, ListBottom, First, Last, Vis, I, LibIdx, Idx: Integer;
+  R, Box: TUIRect;
+  Hov, On, Enabled: Boolean;
+  Name, Sub, Cap, Hint, StatusLine: string;
+  TxtC, FillC, StrokeC: TDEColor;
 
-  procedure DrawChip(const B: TUIRect; const Cap, V: string);
+  procedure PaintTab(const B: TUIRect; const Label_: string; Active: Boolean);
   var
-    On: Boolean;
+    HovT: Boolean;
   begin
-    On := FFontCharset = V;
-    Hov := UIContains(B, FMouseX, FMouseY) and (not ActiveModal);
+    HovT := UIContains(B, FMouseX, FMouseY);
+    FillC := IfCol(Active, CAccentTint, IfCol(HovT, CPanel3, ColA(CPanel3, 0.35)));
+    StrokeC := IfCol(Active, CAccent, IfCol(HovT, CBorder2, CBorder));
+    DrawRoundRect(D, RX0(B), RY0(B), RWid(B), RHei(B), 8,
+      FillC, StrokeC, 1);
+    TxtCenter(D, RX0(B), RY0(B), RWid(B), RHei(B), Label_, 11.5,
+      IfCol(Active, CAccent, CText2));
+  end;
+
+  procedure PaintRowPill(const B: TUIRect; const Label_: string; Active: Boolean);
+  begin
+    Hov := UIContains(B, FMouseX, FMouseY) and (not FFontBusy);
     DrawRoundRect(D, RX0(B), RY0(B), RWid(B), RHei(B), 7,
-      IfCol(On, CAccentTint, IfCol(Hov, CPanel3, CPanel2)),
-      IfCol(On, CAccent, CBorder), 1);
-    TxtCenter(D, RX0(B), RY0(B), RWid(B), RHei(B), Cap, 10,
-      IfCol(On, CAccent, CText2));
+      IfCol(Active, CAccentTint, IfCol(Hov, CPanel3, CPanel)),
+      IfCol(Active, CAccent, IfCol(Hov, CBorder2, CBorder)), 1);
+    TxtCenter(D, RX0(B), RY0(B), RWid(B), RHei(B), Label_, 10.5,
+      IfCol(Active, CAccent, CText2));
   end;
 
 begin
@@ -2011,53 +2022,309 @@ begin
   W := RWid(RFontModal); H := RHei(RFontModal);
   FillRoundRect(D, X, Y, W, H, 14, CPanel);
   DrawRoundBorder(D, X, Y, W, H, 14, CBorder2, 1);
-  TxtLeft(D, X + 22, Y + 14, 360, 26, '系统字体 → Z 字库 (.zFont)', 16, CText1);
-  TxtLeft(D, X + 22, Y + 40, W - 80, 18,
-    '选择系统字体并提取为 .zFont，写回 font 指令后用于引擎光栅化', 10, CText3);
-  DrawCross(D, RX0(RFontClose) + 15, RY0(RFontClose) + 15, 5, CText2, 1.7);
-  DBox(D, X + 20, Y + 64, W - 40, 1, CBorder);
 
+  TxtLeft(D, X + 24, Y + 10, 130, 24, '字体库', 16, CText1);
+  TxtLeft(D, X + 24, Y + 34, 132, 16, 'Z-FontStudio 体系', 9.5, CText3);
+  PaintTab(RFontTabLib, '字体库  ' + IntToStr(Length(FFontLib)), FFontTab = 0);
+  PaintTab(RFontTabGen, '生成字体', FFontTab = 1);
+  DrawCross(D, RX0(RFontClose) + 15, RY0(RFontClose) + 15, 5, CText2, 1.7);
+  DBox(D, X + 20, Y + 58, W - 40, 1, CBorder);
+
+  { search row }
+  DrawRoundRect(D, RX0(RFontSearch), RY0(RFontSearch), RWid(RFontSearch),
+    RHei(RFontSearch), 8, CInset, CBorder2, 1);
+  { tiny magnifier glyph }
+  DrawRoundBorder(D, RX0(RFontSearch) + 12, RY0(RFontSearch) + 10, 9, 9, 2,
+    CText3, 1.4);
+  TxtLeft(D, RX0(RFontSearch) + 30, RY0(RFontSearch) + 1,
+    RWid(RFontSearch) - 68, RHei(RFontSearch) - 2,
+    IfStr(FFontSearch = '',
+      IfStr(FFontTab = 0, '搜索字库 .zFont / 字体名…', '搜索系统字体（Z-FontStudio 列表）…'),
+      FFontSearch),
+    10.5, IfCol(FFontSearch = '', CText3, CText1));
+  if FFontSearch <> '' then
+      DrawCross(D, RX0(RFontSearchClear) + 14, RY0(RFontSearchClear) + 13,
+        4.2, CText2, 1.5);
+
+  Hov := UIContains(RFontRescan, FMouseX, FMouseY) and (not FFontBusy);
+  DrawRoundRect(D, RX0(RFontRescan), RY0(RFontRescan), RWid(RFontRescan),
+    RHei(RFontRescan), 8, IfCol(Hov, CPanel3, CCard),
+    IfCol(Hov, CAccentLine, CBorder2), 1);
+  TxtCenter(D, RX0(RFontRescan), RY0(RFontRescan), RWid(RFontRescan),
+    RHei(RFontRescan), IfStr(FFontTab = 0, '刷新字库', '刷新列表'), 10.5, CText2);
+
+  { ---- list panel ---- }
+  DrawRoundRect(D, RX0(RFontList), RY0(RFontList), RWid(RFontList),
+    RHei(RFontList), 10, CInset, CBorder, 1);
   ListTop := Round(RY0(RFontList));
   ListBottom := Round(RY1(RFontList));
-  RowH := 26;
-  First := Max(0, FFontScroll);
-  Last := Min(FFontNames.Count - 1, First + (ListBottom - ListTop) div RowH);
-  D.PushClip(RectV2(X + 20, ListTop, X + W - 20, ListBottom));
-  for I := First to Last do
+  if FFontTab = 0 then RowH := 38 else RowH := 30;
+  Vis := Max(1, (ListBottom - ListTop - 6) div RowH);
+  First := EnsureRange(FFontScroll, 0, Max(0, Length(FFontRows) - Vis));
+  FFontScroll := First;
+  Last := Min(Length(FFontRows) - 1, First + Vis - 1);
+
+  D.PushClip(RectV2(X + 26, ListTop + 3, RX1(RFontList) - 6, ListBottom - 3));
+  if Length(FFontRows) = 0 then
     begin
-      R := UIRectWH(X + 22, ListTop + (I - First) * RowH, W - 44, RowH - 2);
-      Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
-      Sel := I = FFontSel;
-      if Sel then
-          FillRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 5, CAccentTint)
-      else if Hov then
-          FillRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 5, CHover);
-      Name := FFontNames[I];
-      TxtLeft(D, RX0(R) + 10, RY0(R), RWid(R) - 20, RHei(R),
-        ClipText(D, Name, 11, RWid(R) - 20), 11, IfCol(Sel, CAccent, CText2));
+      if (FFontTab = 0) then
+        begin
+          if Length(FFontLib) = 0 then
+            begin
+              TxtLeft(D, RX0(RFontList) + 18, ListTop + 26, RWid(RFontList) - 36, 22,
+                '字库为空', 12, CText2);
+              TxtLeft(D, RX0(RFontList) + 18, ListTop + 52, RWid(RFontList) - 36, 36,
+                '切到「生成字体」选择系统字体，用 Z-FontStudio 生成首个 .zFont 并入库。',
+                10, CText3);
+            end
+          else
+              TxtLeft(D, RX0(RFontList) + 18, ListTop + 26, RWid(RFontList) - 36, 22,
+                '没有匹配「' + FFontSearch + '」的字体', 11, CText3);
+        end
+      else
+        begin
+          if FFontNames.Count = 0 then
+            begin
+              TxtLeft(D, RX0(RFontList) + 18, ListTop + 26, RWid(RFontList) - 36, 22,
+                '没有枚举到系统字体', 12, CText2);
+              TxtLeft(D, RX0(RFontList) + 18, ListTop + 52, RWid(RFontList) - 36, 36,
+                '请确认 zfontstudio-cli.exe 可用，或刷新列表重试。', 10, CText3);
+            end
+          else
+              TxtLeft(D, RX0(RFontList) + 18, ListTop + 26, RWid(RFontList) - 36, 22,
+                '没有匹配「' + FFontSearch + '」的系统字体', 11, CText3);
+        end;
+    end
+  else
+    for I := First to Last do
+      begin
+        R := UIRectWH(RX0(RFontList) + 5, ListTop + 3 + (I - First) * RowH,
+          RWid(RFontList) - 12, RowH - 2);
+        Hov := UIContains(R, FMouseX, FMouseY);
+        On := I = FFontRowSel;
+        if On then
+            FillRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 7, CAccentTint)
+        else if Hov then
+            FillRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 7, CHover);
+        if FFontTab = 0 then
+          begin
+            LibIdx := FFontRows[I];
+            if (LibIdx < 0) or (LibIdx >= Length(FFontLib)) then Continue;
+            Box := UIRectWH(RX0(R) + 8, RY0(R) + 7, 24, 24);
+            DrawRoundRect(D, RX0(Box), RY0(Box), 24, 24, 5,
+              IfCol(On, CAccent, CPanel3), IfCol(On, CAccentLine, CBorder), 1);
+            TxtCenter(D, RX0(Box), RY0(Box), 24, 24, 'Aa', 9,
+              IfCol(On, CWhite, CAccent));
+            TxtLeft(D, RX0(R) + 40, RY0(R) + 4, RWid(R) - 48, 18,
+              ClipText(D, FFontLib[LibIdx].Name, 11.5, RWid(R) - 54), 11.5,
+              IfCol(On, CText1, CText2));
+            Sub := FFontLib[LibIdx].FontInfo;
+            if Sub = '' then Sub := ChangeFileExt(FFontLib[LibIdx].Name, '');
+            if FFontLib[LibIdx].SizePt > 0 then
+                Sub := Sub + ' · ' + IntToStr(FFontLib[LibIdx].SizePt) + ' pt'
+            else
+                Sub := Sub + ' · ' + StudioFormatBytes(FFontLib[LibIdx].Bytes);
+            if FFontLib[LibIdx].Bundled then
+                Sub := Sub + ' · 内置';
+            TxtLeft(D, RX0(R) + 40, RY0(R) + 21, RWid(R) - 48, 14,
+              ClipText(D, Sub, 9, RWid(R) - 54), 9, CText3);
+          end
+        else
+          begin
+            Idx := FFontRows[I];
+            Name := '';
+            if (Idx >= 0) and (Idx < FFontNames.Count) then
+                Name := FFontNames[Idx];
+            TxtLeft(D, RX0(R) + 12, RY0(R), RWid(R) - 24, RHei(R),
+              ClipText(D, Name, 11, RWid(R) - 30), 11,
+              IfCol(On, CAccent, CText2));
+          end;
+      end;
+  D.PopClip;
+
+  { scrollbar for long lists }
+  if Length(FFontRows) > Vis then
+    begin
+      Box := UIRectWH(RX1(RFontList) - 6, ListTop + 6, 3,
+        Max(20.0, RHei(RFontList) - 12));
+      FillRoundRect(D, RX0(Box), RY0(Box), 3, RHei(Box), 1.5, CBorder);
+      FillRoundRect(D, RX0(Box), RY0(Box) +
+        RHei(Box) * (FFontScroll / Max(1, Length(FFontRows))), 3,
+        Max(18.0, RHei(Box) * (Vis / Length(FFontRows))), 1.5, CAccentLine);
+    end;
+
+  { ---- detail panel ---- }
+  DrawRoundRect(D, RX0(RFontDetail), RY0(RFontDetail), RWid(RFontDetail),
+    RHei(RFontDetail), 10, CPanel2, CBorder, 1);
+  D.PushClip(RectV2(RX0(RFontDetail) + 1, RY0(RFontDetail) + 1,
+    RX1(RFontDetail) - 1, RY1(RFontDetail) - 1));
+
+  if FFontTab = 0 then
+    begin
+      LibIdx := SelectedLibraryFont;
+      if LibIdx < 0 then
+        begin
+          TxtLeft(D, RX0(RFontDetail) + 18, RY0(RFontDetail) + 20,
+            RWid(RFontDetail) - 36, 24, '选择字库中的 .zFont', 12.5, CText2);
+          TxtLeft(D, RX0(RFontDetail) + 18, RY0(RFontDetail) + 50,
+            RWid(RFontDetail) - 36, 48,
+            '字库来自用户字库目录与内置字体目录；生成的字体可跨平台使用，并与工程一起保存。',
+            10, CText3);
+        end
+      else
+        begin
+          Name := FFontLib[LibIdx].FontInfo;
+          if Name = '' then Name := ChangeFileExt(FFontLib[LibIdx].Name, '');
+          TxtLeft(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 12,
+            RWid(RFontDetail) - 100, 22,
+            ClipText(D, Name, 13, RWid(RFontDetail) - 100), 13, CText1);
+          { source pill }
+          Box := UIRectWH(RX1(RFontDetail) - 78, RY0(RFontDetail) + 12, 64, 22);
+          if FFontLib[LibIdx].Bundled then Cap := '内置' else Cap := '用户字库';
+          DrawRoundRect(D, RX0(Box), RY0(Box), RWid(Box), RHei(Box), 6,
+            CPanel3, CBorder2, 1);
+          TxtCenter(D, RX0(Box), RY0(Box), RWid(Box), RHei(Box), Cap, 9.5, CText2);
+          TxtLeft(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 38,
+            RWid(RFontDetail) - 28, 16,
+            ClipText(D, FFontLib[LibIdx].Name, 9.5, RWid(RFontDetail) - 28), 9.5, CText3);
+          DBox(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 64,
+            RWid(RFontDetail) - 28, 1, CBorder);
+          TxtLeft(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 78, 80, 16,
+            '字号', 9.5, CText3);
+          TxtLeft(D, RX0(RFontDetail) + 102, RY0(RFontDetail) + 74, 120, 20,
+            IntToStr(FFontLib[LibIdx].SizePt) + ' pt', 11, CText1);
+          TxtLeft(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 102, 80, 16,
+            '字形数量', 9.5, CText3);
+          TxtLeft(D, RX0(RFontDetail) + 102, RY0(RFontDetail) + 98, 120, 20,
+            IntToStr(FFontLib[LibIdx].Glyphs), 11, CText1);
+          TxtLeft(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 126, 80, 16,
+            '文件大小', 9.5, CText3);
+          TxtLeft(D, RX0(RFontDetail) + 102, RY0(RFontDetail) + 122, 120, 20,
+            StudioFormatBytes(FFontLib[LibIdx].Bytes), 11, CText1);
+          TxtLeft(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 150, 80, 16,
+            '字族元数据', 9.5, CText3);
+          TxtLeft(D, RX0(RFontDetail) + 102, RY0(RFontDetail) + 146,
+            RWid(RFontDetail) - 116, 20,
+            ClipText(D, IfStr(FFontLib[LibIdx].FontInfo = '', '—', FFontLib[LibIdx].FontInfo),
+              10.5, RWid(RFontDetail) - 116), 10.5, CText1);
+          TxtLeft(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 174, 80, 16,
+            '字库路径', 9.5, CText3);
+          TxtLeft(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 194,
+            RWid(RFontDetail) - 28, 16,
+            ClipText(D, FFontLib[LibIdx].Path, 9, RWid(RFontDetail) - 28), 9, CText3);
+          TxtLeft(D, RX0(RFontDetail) + 14, RY1(RFontDetail) - 108,
+            RWid(RFontDetail) - 28, 16,
+            '保存时自动复制到 <工程名>.fonts/，工程可跨平台运行', 9, CText3);
+          TxtLeft(D, RX0(RFontDetail) + 10, RY1(RFontDetail) - 82,
+            RWid(RFontDetail) - 20, 18,
+            '应用到脚本别名 · font="' + FFontAlias + '"', 10, CText2);
+          for I := 0 to 3 do
+            PaintRowPill(RFontAliasBtn[I], FontAliasNames[I],
+              SameText(FFontAlias, FontAliasNames[I]));
+        end;
+    end
+  else
+    begin
+      Idx := -1;
+      if (FFontRowSel >= 0) and (FFontRowSel < Length(FFontRows)) then
+          Idx := FFontRows[FFontRowSel];
+      if (Idx < 0) or (Idx >= FFontNames.Count) then
+        begin
+          TxtLeft(D, RX0(RFontDetail) + 18, RY0(RFontDetail) + 20,
+            RWid(RFontDetail) - 36, 24, '选择一个系统字体', 12.5, CText2);
+          TxtLeft(D, RX0(RFontDetail) + 18, RY0(RFontDetail) + 50,
+            RWid(RFontDetail) - 36, 48,
+            'Z-FontStudio 会把系统字体构建为多平台通用的 .zFont，并写入字体库。',
+            10, CText3);
+        end
+      else
+        begin
+          Name := FFontNames[Idx];
+          TxtLeft(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 12,
+            RWid(RFontDetail) - 28, 22, ClipText(D, Name, 13,
+            RWid(RFontDetail) - 28), 13, CText1);
+          TxtLeft(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 38,
+            RWid(RFontDetail) - 28, 16, '系统字体 · 由 Z-FontStudio 枚举', 9.5, CText3);
+          DBox(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 64,
+            RWid(RFontDetail) - 28, 1, CBorder);
+          TxtLeft(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 80, 180, 18,
+            '构建预设', 11.5, CText1);
+          TxtLeft(D, RX0(RFontDetail) + 14, RY0(RFontDetail) + 102,
+            RWid(RFontDetail) - 28, 16,
+            '生成 .zFont 后直接入字库；CORE 字号较大时约需 30–120 秒', 9.5, CText3);
+          for I := 0 to 5 do
+            begin
+              On := SameText(FFontPresetId, FontPresetIds[I]);
+              Hov := UIContains(RFontPresetBtn[I], FMouseX, FMouseY) and
+                (not FFontBusy);
+              DrawRoundRect(D, RX0(RFontPresetBtn[I]), RY0(RFontPresetBtn[I]),
+                RWid(RFontPresetBtn[I]), RHei(RFontPresetBtn[I]), 8,
+                IfCol(On, CAccentTint, IfCol(Hov, CPanel3, CPanel)),
+                IfCol(On, CAccent, IfCol(Hov, CBorder2, CBorder)), 1);
+              TxtLeft(D, RX0(RFontPresetBtn[I]) + 10, RY0(RFontPresetBtn[I]) + 7,
+                RWid(RFontPresetBtn[I]) - 20, 18,
+                FontPresetLabels[I], 10.5, IfCol(On, CAccent, CText1));
+              TxtLeft(D, RX0(RFontPresetBtn[I]) + 10, RY0(RFontPresetBtn[I]) + 29,
+                RWid(RFontPresetBtn[I]) - 20, 16,
+                FontPresetHints[I], 9, CText3);
+            end;
+          if StudioFindFontStudioCLI = '' then
+            begin
+              TxtLeft(D, RX0(RFontDetail) + 14, RY1(RFontDetail) - 44,
+                RWid(RFontDetail) - 28, 32,
+                '未找到 zfontstudio-cli.exe：请安装 Z-FontStudio，或放到 tools/ 目录。',
+                9.5, CDanger);
+            end
+          else
+              TxtLeft(D, RX0(RFontDetail) + 14, RY1(RFontDetail) - 26,
+                RWid(RFontDetail) - 28, 16,
+                '工具：' + ExtractFileName(StudioFindFontStudioCLI) + ' · Z-FontStudio 1.0',
+                9, CText3);
+        end;
     end;
   D.PopClip;
-  if FFontNames.Count = 0 then
-      TxtLeft(D, X + 32, ListTop + 16, W - 64, 22, '未枚举到系统字体', 11, CText3);
-  if FFontNames.Count > 0 then
-      TxtLeft(D, X + 22, ListBottom + 4, W - 44, 18,
-        '当前：' + FFontNames[EnsureRange(FFontSel, 0, FFontNames.Count - 1)], 9.5, CText3);
 
-  DrawChip(RFontAscii, 'ASCII', 'ascii');
-  DrawChip(RFontLatin, 'Latin', 'latin');
-  DrawChip(RFontCjk, '中文常用 CJK', 'cjk');
-
-  Hov := UIContains(RFontBuild, FMouseX, FMouseY) and (not ActiveModal) and (not FFontBusy);
-  DrawRoundRect(D, RX0(RFontBuild), RY0(RFontBuild), RWid(RFontBuild), RHei(RFontBuild),
-    8, IfCol(FFontBusy, CPanel3, IfCol(Hov, CAccent, CAccent2)), CAccentLine, 1);
+  { ---- footer ---- }
+  StatusLine := FFontStatus;
   if FFontBusy then
-      TxtCenter(D, RX0(RFontBuild), RY0(RFontBuild), RWid(RFontBuild), RHei(RFontBuild),
-        '正在提取…', 11, CText2)
+      TxtC := CWarn
+  else if FFontOk then
+      TxtC := CGood
   else
-      TxtCenter(D, RX0(RFontBuild), RY0(RFontBuild), RWid(RFontBuild), RHei(RFontBuild),
-        '提取为 .zFont 并应用', 11, CText1);
-  TxtLeft(D, X + 22, ListBottom + 22, W - 44, 18,
-    ClipText(D, FFontStatus, 9.5, W - 44), 9.5, IfCol(FFontOk, CGood, CText3));
+      TxtC := CText2;
+  TxtLeft(D, X + 24, Y + H - 60, W - 48 - 244, 42,
+    ClipText(D, StatusLine, 10, W - 48 - 244), 10, TxtC);
+
+  Enabled := (not FFontBusy) and (Length(FFontRows) > 0);
+  Hov := Enabled and UIContains(RFontPrimary, FMouseX, FMouseY);
+  if not Enabled then
+    begin
+      FillC := CPanel3; StrokeC := CBorder; TxtC := CText3;
+    end
+  else
+    begin
+      FillC := IfCol(Hov, DEColor(0.38, 0.60, 1.0, 1.0), CAccent);
+      StrokeC := IfCol(Hov, DEColor(0.55, 0.72, 1.0, 0.8), CAccentLine);
+      TxtC := CWhite;
+    end;
+  FillRoundRect(D, RX0(RFontPrimary), RY0(RFontPrimary), RWid(RFontPrimary),
+    RHei(RFontPrimary), 9, FillC);
+  if Enabled then
+    begin
+      FillRoundRect(D, RX0(RFontPrimary) + 1, RY0(RFontPrimary) + 1,
+        RWid(RFontPrimary) - 2, RHei(RFontPrimary) * 0.45, 8,
+        DEColor(1, 1, 1, 0.08));
+    end;
+  DrawRoundBorder(D, RX0(RFontPrimary), RY0(RFontPrimary), RWid(RFontPrimary),
+    RHei(RFontPrimary), 9, StrokeC, 1);
+  if FFontTab = 0 then
+      Cap := '应用到脚本 · ' + FFontAlias
+  else if FFontBusy then
+      Cap := '正在构建，请稍候…'
+  else
+      Cap := '用 Z-FontStudio 生成并入库';
+  TxtCenter(D, RX0(RFontPrimary), RY0(RFontPrimary), RWid(RFontPrimary),
+    RHei(RFontPrimary), Cap, 11.5, TxtC);
 end;
 
 procedure TImLangStudioView.PaintModal(D: TDrawEngine);
@@ -2076,17 +2343,8 @@ begin
 end;
 
 procedure TImLangStudioView.DoPaint(D: TDrawEngine);
-var
-  Pending: string;
 begin
   UpdateLayout;
-  if FPendingUiState <> '' then
-  begin
-    Pending := FPendingUiState;
-    FPendingUiState := '';
-    ApplyUiStateNow(Pending);
-    UpdateLayout;
-  end;
   if FNeedFit and (FPreviewRaster <> nil) then
       FitPreview;
   RefreshChips;

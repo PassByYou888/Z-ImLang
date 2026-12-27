@@ -19,6 +19,7 @@ program _343_ImLangWorkbench;
     --run-ms N, --version, --mcp-help
 
   UI options (normal GUI launch):
+    --open FILE.ims          open a project file on startup
     --no-mcp                 disable the built-in MCP HTTP server
     --mcp-port=19892         change the built-in MCP HTTP port
     --mcp-token=TOKEN        require Bearer / X-MCP-Token on HTTP calls
@@ -443,9 +444,9 @@ begin
   if RunPreviewWindowMode then
       Halt(0);
   Application.Initialize;
-  Application.Title := 'Z.ImLang Studio 1.5';
+  Application.Title := 'Z.ImLang Studio ' + ZImLangVersion;
   F := CreateStudioForm(Application);
-  F.Caption := 'Z.ImLang Studio 1.5  ·  图片生成语言工作台';
+  F.Caption := 'Z.ImLang Studio ' + ZImLangVersion + '  ·  图片生成语言工作台';
   F.Show;
   Application.Run;
 end.

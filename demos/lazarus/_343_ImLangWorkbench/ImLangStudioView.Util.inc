@@ -32,6 +32,17 @@ const
   ST_MODAL_COLOR_W = 560.0;
   ST_MODAL_COLOR_H = 496.0;
 
+  FontAliasNames: array[0..3] of string = ('title', 'body', 'mono', 'studio');
+  FontPresetIds: array[0..5] of string = (
+    'core-sharp-36', 'core-sharp-28', 'core-bold-48',
+    'core-italic-32', 'sample-ascii-28', 'classic-gbk-32');
+  FontPresetLabels: array[0..5] of string = (
+    'CORE 36 · 标准', 'CORE 28 · 小字', 'CORE 48 · 标题粗体',
+    'CORE 32 · 斜体', 'ASCII 28 · 英文', 'GBK 32 · 老系统');
+  FontPresetHints: array[0..5] of string = (
+    '常用符号 + ASCII + 中文 3500', '紧凑正文与图注', '大标题展示',
+    '引用与强调文字', '轻量英文 / 数字', 'GBK 兼容字库');
+
   FmtKeys: array[0..8] of string =
     ('png', 'png24', 'webp', 'webplossy', 'jpg', 'bmp', 'bmp24', 'gif', 'tga');
   FmtOutExts: array[0..8] of string =
@@ -169,6 +180,11 @@ begin
 end;
 
 function IfCol(Cond: Boolean; const A, B: TDEColor): TDEColor; inline;
+begin
+  if Cond then Result := A else Result := B;
+end;
+
+function IfStr(Cond: Boolean; const A, B: string): string; inline;
 begin
   if Cond then Result := A else Result := B;
 end;

@@ -25,7 +25,7 @@ pack dir="cards" theme=candy author="Z.Studio" tag="PACK" w=1000 h=560
   item style=hero title="欢迎" subtitle="系列卡片第一张"
   item style=stat number="29" title="内置版式" subtitle="..."
 endpack
-三、v1.6 更新
+三、v1.6–1.7 更新
 - 色板扩展到 46 套（aurora、synthwave、nebula、hologram、blueprint、obsidian 等），见 --list-palettes。
 - card/pack 支持 font=别名；pack 可在语句级指定 font="title"。
-- 字体来自候选目录中的 .zFont 文件，由独立开源项目 Z-FontBuilder 构建，ImLang 不再内置字体构建器。
+- 字体来自候选目录中的 .zFont 文件，由独立开源项目 Z-FontStudio 生成（v1.7.0 起安装包随带 tools\zfontstudio-cli.exe）；保存工程时引用字体会随工程复制到 <工程名>.fonts/ 并改为相对路径。

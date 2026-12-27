@@ -1,4 +1,4 @@
-# v1.6 候选字体目录：.zFont 由独立 Z-FontBuilder 生成，放入目录后按字体族/别名查找
+# v1.7 候选字体目录：.zFont 由独立 Z-FontStudio 生成，放入目录后按字体族/别名查找
 font dir="fonts"
 font dir="../../fonts"
 font name="Tahoma" as="title"

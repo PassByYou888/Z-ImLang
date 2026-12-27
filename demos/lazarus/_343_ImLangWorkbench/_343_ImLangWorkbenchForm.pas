@@ -30,6 +30,7 @@ type
     FMcpPort: Integer;
     FMcpToken, FMcpUrl, FMcpLastErr: string;
     procedure ApplyCliState;
+    procedure OpenCliProject;
     procedure InitMcpOptions;
     function StartMcpServer: Boolean;
     procedure StopMcpServer;
@@ -174,12 +175,30 @@ begin
   FStudio.ShowFocusRing := False;
   Scene.Root.Add(FStudio);
   FStudio.Focus;
+  OpenCliProject;
   ApplyCliState;
   InitMcpOptions;
   if FMcpAutoStart then
       StartMcpServer
   else
       FStudio.SetMcpStatus(False, '', '');
+end;
+
+procedure TImLangWorkbenchForm.OpenCliProject;
+var
+  I: Integer;
+  P: string;
+begin
+  if FStudio = nil then
+      Exit;
+  for I := 1 to ParamCount do
+    begin
+      P := ParamStr(I);
+      if (P = '--open') and (I < ParamCount) then
+          FStudio.OpenProject(ParamStr(I + 1))
+      else if Copy(P, 1, 7) = '--open=' then
+          FStudio.OpenProject(Copy(P, 8, MaxInt));
+    end;
 end;
 
 procedure TImLangWorkbenchForm.ApplyCliState;

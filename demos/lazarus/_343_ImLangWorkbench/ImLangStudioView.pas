@@ -23,7 +23,7 @@ uses
   Z.PascalStrings,
   ZUIDemo.Host, ZUIDemo.GDIText,
   Z.ImLang.Types, Z.ImLang.Catalog, Z.ImLang.Engine, Z.ImLang.Export, Z.ImLang,
-  ImLangWorkbenchData;
+  Z.ImLang.ProjectFonts, ImLangWorkbenchData;
 
 type
   TStudioPanel = (spExamples, spStyles, spEffects, spAbout);
@@ -40,6 +40,16 @@ type
     Text: string;
     Kind: Byte;     // 0 body, 1 title, 2 section, 3 code, 4 blank
     H: TDEFloat;
+  end;
+
+  TStudioFontEntry = record
+    Path: string;
+    Name: string;
+    FontInfo: string;
+    SizePt: Integer;
+    Glyphs: Integer;
+    Bytes: Int64;
+    Bundled: Boolean;
   end;
 
   TImLangStudioView = class(TUIView)
@@ -108,13 +118,19 @@ type
     FSFFieldRects: array of TUIRect;
     RStyleModal, RStyleClose, RStyleInsert, RStyleReset: TUIRect;
 
-    { ---- font manager modal ---- }
+    { ---- font library / Z-FontStudio modal ---- }
     FFontNames: TStringList;
-    FFontSel, FFontScroll: Integer;
-    FFontCharset: string;
+    FFontLib: array of TStudioFontEntry;
+    FFontRows: array of Integer;
+    FFontTab, FFontRowSel, FFontScroll: Integer;
+    FFontPresetId, FFontAlias, FFontSearch, FFontLibraryDir, FFontCLI: string;
     FFontStatus, FFontResultPath: string;
-    FFontBusy, FFontOk: Boolean;
-    RFontModal, RFontClose, RFontList, RFontBuild, RFontLatin, RFontCjk, RFontAscii: TUIRect;
+    FFontBusy, FFontOk, FFontSystemLoaded: Boolean;
+    RFontModal, RFontClose, RFontTabLib, RFontTabGen, RFontSearch,
+      RFontSearchClear, RFontRescan, RFontList, RFontDetail,
+      RFontPrimary: TUIRect;
+    RFontAliasBtn: array[0..3] of TUIRect;
+    RFontPresetBtn: array[0..5] of TUIRect;
 
     { ---- effects panel ---- }
     FEffectRects: array of TUIRect;
@@ -276,6 +292,7 @@ type
     procedure CloseModal;
     function HandleEscape: Boolean;
     procedure DoOpenFile;
+    function OpenProject(const Path: string): Boolean;
     procedure DoSaveFile(AsNew: Boolean);
     procedure DoExportCurrent;
     procedure DoExportAllFormats;
@@ -290,6 +307,14 @@ type
     procedure InsertStyleForm;
     procedure OpenFontModal;
     procedure BuildSelectedFont;
+    procedure LoadSystemFonts;
+    procedure ScanFontLibrary(const SelectPath: string = '');
+    procedure RefreshFontRows(KeepPath: Boolean = False);
+    function StudioFontLibraryDir: string;
+    function StudioFindFontStudioCLI: string;
+    function SelectedLibraryFont: Integer;
+    procedure ApplyLibraryFont;
+    function StudioUpsertFontFileLine(const Src, Alias, FontPath: string): string;
     procedure PopOutPreview;
     procedure CycleLayout;
     procedure SetLayoutMode(M: Integer);
