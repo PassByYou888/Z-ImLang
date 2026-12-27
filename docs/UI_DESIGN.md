@@ -256,5 +256,15 @@
 
 ## 12. v1.6.0 UI 设计增量
 - 色板区由单页 15 项改为 2 行 × 5 共 10 项/页，头部显示 `色板 PALETTE · 46  n/5` 与 `‹` / `›` 翻页按钮，支持完整 46 套主题。
-- 字体弹窗从内置 `_345_ImLangFontBuilder` 切换为调用外部独立项目 Z-FontBuilder 的 `zfontbuilder-cli.exe`（安装版 `tools\zfontbuilder-cli.exe`、开发版通过 `Z_FONTBUILDER_CLI` 环境变量或 `..\Z-FontBuilder\demos\lazarus\Binary\zfontbuilder-cli.exe` / `..\Z-FontBuilder\release\stage\Z-FontBuilder-1.1.2\` 相对目录定位）；构建时 .zFont 文件名主 stem 采用 ASCII 安全编码（与 Z-FontBuilder 1.1.2 对齐），构建后自动写入/替换 `font file="..." as="studio"` 指令并重渲染预览。
+- 字体弹窗（v1.6.0 历史实现，v1.7.0 已升级为双页字库/生成界面）：调用外部字体 CLI（当时为 Z-FontBuilder 的 `zfontbuilder-cli.exe`，现为 Z-FontStudio）。
 - 示例与教程更新：内嵌 21 个示例（新增 `21_复合场景_MCP.ims`）与 10 篇教程（新增 `10_复合场景与HUD.txt`）。
+
+## 13. v1.7.0 UI 设计增量：Z-FontStudio 字库双页与工程字体打包
+- **字体弹窗双页**：顶栏「字体」打开模态弹窗，左右两页标签：
+  - 「字库」页：左侧 `.zFont` 列表（扫描用户字库 `data\fonts` 与内置字库 `fonts\`、`data\fonts\`、开发树 `demos\fonts\`），右侧显示选中字体的元数据、别名按钮 `title / body / mono / studio` 与「应用到脚本」操作；应用时写入或替换脚本中的 `font file="..." as="..."` 并刷新预览。
+  - 「生成字体」页：左侧 Windows 系统字体列表（调用 `zfontstudio-cli.exe fonts --json --limit=400`，异步排空管道避免输出超过 4KB 死锁），右侧显示 6 个预设卡片（可见名称与参数）与「用 Z-FontStudio 生成并入库」按钮；构建成功后自动刷新字库列表并更新状态色（成功绿色、失败红色）。
+- **字库目录与写探测**：`StudioFontLibraryDir` 优先 `FDataDir\fonts`（开发期 `...\_343_ImLangWorkbench\data\fonts`；安装版 `ExeDir\data\fonts`），写探测使用 `FileCreate`，不可写回退 `%LOCALAPPDATA%\Z.ImLang\fonts`。
+- **外部 CLI 定位**：`StudioFindFontStudioCLI` 依次查找 `ExeDir\tools\zfontstudio-cli.exe`、`ExeDir\z-fontstudio\...`、`ExeDir\zfontstudio-cli.exe`、开发相对路径 `..\..\..\..\Z-FontStudio\...`、环境变量 `Z_FONTSTUDIO_CLI`。
+- **工程字体打包与保存反馈**：`DoSaveFile` 调用 `ImPackageProjectFonts`，保存 Toast 显示「已保存工程 xxx.ims · 字体随工程：复制 N / 复用 N / 缺失 N」，缺失时明确报告；编辑器中的字体行同步为相对路径。
+- **命令行 `--open FILE.ims`**：启动直接打开指定工程，复用 `OpenProject`；标题栏与页脚版本标签改为动态读取 `ImLangVersion`（`STUDIO 1.7` / `v1.7.0`），不再写死版本号。
+- **无头 QA 钩子**：`--ui-state` 新增 `fontgen`（打开字体弹窗生成页）、`fontapply`（应用当前选中字库字体）、`fontbuildfast`（用 `sample-ascii-28` 调用 FontStudio 真实生成）、`save`（保存当前工程并打包字体）；状态改在 `DoTick` 中执行并支持 `;` 排队，避免在绘制过程中触发渲染/保存。

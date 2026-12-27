@@ -1,15 +1,15 @@
-# Z-AgentHub 图片助手：安装版端到端流程（v1.6.1）
+# Z-AgentHub 图片助手：安装版端到端流程（v1.7.0）
 
 > 目标：用户在 Z-AgentHub 里用自然语言描述需求 → 智能体写出 Z.ImLang 代码 → 通过 MCP 调用 Z.ImLang 渲染成图 → 返回成品路径。  
 > 相关文件：`installer/agenthub/z_agenthub.template.json`、`installer/agenthub/workspace/Z-AGENTHUB.md`、`integrations/z-agenthub/`、`scripts/test-installed-flow.py`。
 
 ## 1. 安装包随带什么
 
-`Z.ImLang-Workbench-Setup-1.6.1.exe` 安装到用户选择的目录（默认当前用户目录，不需要管理员权限），包含：
+`Z.ImLang-Workbench-Setup-1.7.0.exe` 安装到用户选择的目录（默认当前用户目录，不需要管理员权限），包含：
 
-- `Z.ImLang.Workbench.exe`：Studio 1.5 工作台，内嵌原生 MCP（正常启动自动开 HTTP，另支持 `--mcp` / `--mcp-http`）。
-- `imlang-cli.exe`：命令行解释器；`imlang-mcp.exe`：独立原生 MCP 服务（stdio / HTTP）；`tools\zfontbuilder-cli.exe`：外部独立项目 Z-FontBuilder 的字体构建 CLI，把系统字体转 `.zFont` 字库（ImLang 不再内置字体构建器）。
-- `imlang.ico`：工作台、CLI、MCP 服务 exe 本体内嵌的同一套图标与 1.6.1 版本资源。
+- `Z.ImLang.Workbench.exe`：Studio 1.7.0 工作台，内嵌原生 MCP（正常启动自动开 HTTP，另支持 `--mcp` / `--mcp-http`），支持 Z-FontStudio 字库双页与工程字体打包。
+- `imlang-cli.exe`：命令行解释器；`imlang-mcp.exe`：独立原生 MCP 服务（stdio / HTTP）；`tools\zfontstudio-cli.exe`：外部独立项目 Z-FontStudio 1.0.0 的字体工具，枚举系统字体并把系统字体生成 `.zFont` 字库（ImLang 不再内置字体构建器）。
+- `imlang.ico`：工作台、CLI、MCP 服务 exe 本体内嵌的同一套图标与 1.7.0 版本资源。
 - `agenthub\`：从 Z-AgentHub 仓库 `git archive HEAD` 取出的干净运行时（`src\`、`bin\ZAgentHub.Desktop.exe`、`docs\` 等），不含本机配置或未提交改动。
 - `tools\python\`：便携 Python 3.12 运行时（标准库即可运行 Z-AgentHub 核心，无第三方依赖）。
 - `agenthub\z_agenthub.json`：安装时由模板生成，把 `imlang` MCP 用 stdio 接进 Z-AgentHub；已有用户配置在升级时保留。
@@ -118,7 +118,7 @@
 <安装目录>\tools\python\python.exe scripts\test-installed-flow.py --install-dir <安装目录>
 ```
 
-覆盖 24 项：安装文件与便携 Python、安装版 CLI Alpha PNG、随包 Z-FontBuilder 1.1.2 版本与中文系统字体名（「微软雅黑」→ ASCII 安全 `.zFont` 并可回读）、工作台 `--mcp` stdio、工作台正常启动内置 HTTP `/health` 与 `tools/list`、安装版 Hub `/api/tools` 与 `/mcp` 代理渲染、以及“提示词 → 智能体写 Z.ImLang 脚本 → MCP 出图 → 最终答复”的智能体闭环（测试内置一个 OpenAI 兼容 mock 模型，仅用于离线验收，不替代用户自己的模型后端）。
+覆盖 25 项：安装文件与便携 Python、安装版 CLI Alpha PNG、随包 Z-FontStudio 1.0.0 版本/字体列表 JSON/生成 `.zFont`/以该字库渲染透明 PNG、工作台 `--mcp` stdio、工作台正常启动内置 HTTP `/health` 与 `tools/list`、安装版 Hub `/api/tools` 与 `/mcp` 代理渲染、以及“提示词 → 智能体写 Z.ImLang 脚本 → MCP 出图 → 最终答复”的智能体闭环（测试内置一个 OpenAI 兼容 mock 模型，仅用于离线验收，不替代用户自己的模型后端）。
 
 常见问题：
 
@@ -126,4 +126,4 @@
 - **智能体不调用工具**：确认所用模型支持 function calling；在设置里换用支持工具调用的模型，或提高 `agent.max_steps` / `max_tool_calls`。
 - **图片没有出现在预期目录**：检查工具调用里的 `output_file` 是否为相对路径（默认在 `agenthub\workspace\` 下解析），以及工具返回的 `outputs[].path`。
 - **工作台内置 MCP 端口被占用**：会自动顺延到下一个可用端口；状态栏胶囊只显示是否开启，实际端口以启动日志或 `--mcp-port` 指定值为准；也可改用 `imlang-mcp.exe --stdio`。
-- **Windows 图标缓存**：升级安装后如果资源管理器仍显示旧图标，刷新或重开目录即可；用 `(Get-Item <exe>).VersionInfo` 可确认 1.6.1 资源已嵌入。
+- **Windows 图标缓存**：升级安装后如果资源管理器仍显示旧图标，刷新或重开目录即可；用 `(Get-Item <exe>).VersionInfo` 可确认 1.7.0 资源已嵌入。

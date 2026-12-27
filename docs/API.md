@@ -1,10 +1,10 @@
-# Z.ImLang API 参考（v1.6.1）
+# Z.ImLang API 参考（v1.7.0）
 
-八个基础库单元位于 `src/`（含原生 MCP 服务单元），门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
+九个基础库单元位于 `src/`（含原生 MCP 服务单元与工程字体打包单元），门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
 
 ## 1. 门面函数（Z.ImLang.pas）
 
-- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.6.1`。
+- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.7.0`。
 - `function ImRunText(const Src: string; const OutputDir: string = ''): TImRunResult;` 执行一段脚本文本；`OutputDir` 为空时使用当前目录。返回 `TImRunResult`，含 `Ok`、`Outputs`、`Diags`、`StmtCount`。
 - `function ImRunScriptFile(const FileName: string; const OutputDir: string = ''): TImRunResult;` 读取并执行脚本文件。
 - `function ImLanguageReference: string;` 返回多行语言参考文本（由结构化的单元信息生成）。
@@ -72,7 +72,7 @@ end;
 
 - `TImMCPCore`：构造 `Create(const AServerName, AWorkspace: string)`；`HandleJson(const AReqText: string; out ARespText: string): Boolean` 处理一行 JSON-RPC 2.0（无回复的通知返回 False 且 `ARespText` 为空）；属性 `Workspace`。内部实现 MCP `initialize`、`notifications/*`、`tools/list`、`tools/call`，内置 10 个工具、7 个可运行示例与语言参考。
 - `TImMCPHttpServer`：构造 `Create(ACore: TImMCPCore; const ABindAddr: string; const APath: string = '/mcp'; const AToken: string = '')`（`ABindAddr` 形如 `127.0.0.1:19892`）；`Start: Boolean` / `Stop`；属性 `BindHost`、`Port`、`Path`、`LastError`、`RequestCount`。提供 `POST <Path>`（JSON-RPC）、`GET /health`（健康状态，无需鉴权）、`OPTIONS` 204 与 Bearer / `X-MCP-Token` 鉴权。
-- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.6.1'`、`C_IMLANG_MCP_TOOL_COUNT=10`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
+- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.7.0'`、`C_IMLANG_MCP_TOOL_COUNT=10`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
 - 工具调用的返回信封与各工具参数见 [`MCP_API.md`](MCP_API.md)。
 
 ## 3. 典型集成方式
@@ -89,7 +89,7 @@ end;
 - `TImSurface.UseFont(Path)` / `HasCustomFont` / `FontPath`：加载 `.zFont` 字库并替换文本光栅器；`TImRunOptions.FontFile` 可在运行脚本前预加载字库。
 - `Z.ImLang.Catalog.pas`：69 套样式，新增 `ImCardStyleCat / ImCardStyleDesc / ImCardStyleFields / ImCardStyleCount` 查询接口；样式分类为 text / photo / layer。
 - `Z.Agg.pas` 修复：`TAggSpanConvImageBlend.Convert` 按 `SizeOf(TAggColor)`（5 字节）步进，修复图片半透明/混合模式下的像素错位与半幅花屏。
-- 新增 `_345_ImLangFontBuilder` 工具（系统字体 → `.zFont`），MCP 新增/扩展参数见 `docs/MCP_API.md`。
+- 新增 `_345_ImLangFontBuilder` 工具（系统字体 → `.zFont`；v1.6 已移除外置，现由独立 Z-FontStudio 提供），MCP 新增/扩展参数见 `docs/MCP_API.md`。
 
 ## v1.6.0 接口增量
 - `Z.ImLang.Surface.pas`：新增 `TImFontSlot` 字体槽与 `RegisterFont / UseFontAs / SelectFont / HasFont / ResetFont / FontName / FindFontSlot`；修复 `EnsureSurfaceFont` 加载成功却返回 False 的缺陷。
@@ -97,4 +97,16 @@ end;
 - `Z.ImLang.Engine.pas`：解释器新增候选字体目录登记与解析（`font dir= / font list / font name= / font family= / font file= / as=`）、`text/para/pill/card/pack` 的 `font=` 别名切换、`canvas theme=` 主题渐变起底，以及 `arrow|connector`、`callout|bubble`、`hud|overlay` 原语；`ImLangVersion='1.6.0'`。
 - `Z.ImLang.Catalog.pas`：调色板 15 → 46 套，`ImPaletteNames` 同步。
 - `Z.ImLang.MCP.pas`：`C_IMLANG_MCP_VERSION='1.6.0'`；`imlang_capabilities` 增加 `scene_primitives`（30 个原语名）、`palette_count`、`font_system`；`imlang_render` 增加 `font_dir`/`font_file`，`imlang_render_card`/`imlang_render_pack` 增加 `font`/`font_dir`/`font_file`。
-- 字体构建器 `_345_ImLangFontBuilder` 已从仓库移除，改由独立开源项目 **Z-FontBuilder**（`zfontbuilder-cli.exe`）承担；`Z.ImLang` 运行时只负责 `.zFont` 读取与光栅化。
+- 字体构建器 `_345_ImLangFontBuilder` 已从仓库移除，改由独立开源字体项目承担（v1.7.0 起为 **Z-FontStudio**，`zfontstudio-cli.exe`）；`Z.ImLang` 运行时只负责 `.zFont` 读取与光栅化。
+
+## v1.7.0 接口增量
+- `src/Z.ImLang.ProjectFonts.pas`（新增）：工程字体打包单元。
+  - `ImParseFontFileDirective(const Line: string): TImFontDirective`：解析 `font file= / src= / 位置路径` 行，返回 `IsFontFile`、`FilePath`、`Alias`。
+  - `ImProjectFontsDirName(const ProjectFile: string): string`：返回工程旁 `<工程名>.fonts` 目录名。
+  - `ImSafeFontFileStem(const FileName: string): string`：生成 ASCII 安全文件名 stem（非 ASCII 码元转 `U<hex4>`）。
+  - `MakeImFontFileLine(const RelPath, Alias: string): string`：生成规范 `font file="..." as="..."` 行。
+  - `ImPackageProjectFonts(var Code: string; const ProjectFile, SourceBaseDir: string; const SearchDirs: array of string; out Report: string; out CopiedCount, ReusedCount, MissingCount: Integer): Boolean`：把脚本引用的 `.zFont` 复制到 `<工程名>.fonts/`，同内容复用、同名不同内容追加 `_2/_3`，并把指令改写为相对路径；无缺失返回 True。
+- `src/Z.ImLang.Engine.pas`：`TImRunOptions` 增加 `BaseDir`（脚本引用解析基准目录）；`ImLangVersion='1.7.0'`。
+- `src/Z.ImLang.MCP.pas`：`C_IMLANG_MCP_VERSION='1.7.0'`；`font_dir` 与 `font_system` 描述改为 Z-FontStudio `.zFont` 口径。
+- `tests/test_project_fonts.lpr`（新增）：工程字体打包回归测试 17 项（解析、Unicode ASCII-safe、重名 `_2`、同内容复用、保存/另存为、缺失报告等）。
+- `demos/lazarus/_343_ImLangWorkbench`：新增 `--open FILE.ims`，字体弹窗字库/生成双页 UI，保存工程时调用 `ImPackageProjectFonts`。

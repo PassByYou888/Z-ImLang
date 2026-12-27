@@ -26,16 +26,26 @@ Z-ImLang 是 Z 图形栈中的"程序制图 / 图片生成语言"分支。它要
 - **图片合成**：`image` 命令支持 cover / contain / stretch、圆角、圆形头像、透明度、灰度、着色、焦点与 16 种混合模式
 - **多格式导出**：`export` / `exportall` / `save` 支持 PNG、PNG24、WebP（无损/有损）、JPG、BMP（32/24 位）、GIF、TGA 共 9 种格式，可设置质量与 matte 底色
 - **Alpha 透明通道**：`canvas ... bg=transparent` 与带 alpha 的颜色/图片/融合/卡片透明背景，面向游戏 UI、图标与贴纸素材
-- **人类工作台（Z.ImLang Studio 1.6）**：基于 Z.DrawEngine 纯自绘的深色专业开发环境：案例库、10 篇内置教程、69 套卡片样式真实缩略图、语法着色代码编辑器、带标尺/网格/透明棋盘格的实时预览、9 格式导出矩阵、质量滑杆与 HSV/Alpha 颜色选择器，一份脚本可在工作台、CLI、API 与 MCP 间复用
+- **人类工作台（Z.ImLang Studio 1.7.0）**：基于 Z.DrawEngine 纯自绘的深色专业开发环境：案例库、10 篇内置教程、69 套卡片样式真实缩略图、语法着色代码编辑器、带标尺/网格/透明棋盘格的实时预览、9 格式导出矩阵、质量滑杆与 HSV/Alpha 颜色选择器；集成 **Z-FontStudio** 字体库与一键生成入库，保存工程时自动把字体打包到 `<工程名>.fonts/`，工程跨平台自足；一份脚本可在工作台、CLI、API 与 MCP 间复用
 - **内嵌 MCP 协议（GUI 与 CLI 同体）**：工作台 `Z.ImLang.Workbench.exe` 正常启动时自动开放内置 Streamable HTTP MCP 服务（默认 `127.0.0.1:19892/mcp`，状态栏绿色 `MCP · 已开启` 可点击开关），同一个 exe 也可用 `--mcp`（stdio）或 `--mcp-http` 直接作为 MCP 服务运行；独立命令行服务 `imlang-mcp.exe` 继续提供相同 10 个结构化工具、9 种导出格式与 Alpha 透明
 - **随装 Z-AgentHub 智能体闭环**：安装包把 Z-AgentHub 运行时（`agenthub\`）与便携 Python（`tools\python\`）一起打包，安装时自动生成指向 `imlang-mcp.exe --stdio` 的配置；用户在 Z-AgentHub 里提出宣传卡片等需求，智能体编写 Z.ImLang 代码并通过 MCP 渲染出图片，全流程离线可用（模型后端可由用户自选）
 
 ---
 
-## Z.ImLang 1.6.1 新特性（含 1.6.0）
+## Z.ImLang 1.7.0 新特性（Z-FontStudio 字体体系与工程字体打包）
 
-- **1.6.1 字体弹窗修复**：Studio 字体弹窗随包调用 Z-FontBuilder 1.1.2；中文系统字体名（如「微软雅黑」）改由 ASCII 安全文件名落盘（`U5FAE_U8F6F_U96C5_U9ED1_40(CORE).zFont`），原始字体族名保留在 `FontInfo`；同时修复外部 CLI 的 Windows UTF-8 参数与 MCP stdio 编码。内部打包的 `tools\zfontbuilder-cli.exe` 已替换为 1.1.2。
-- **字体体系统一交给独立开源 Z-FontBuilder**：删除仓库内自带的 `_345_ImLangFontBuilder` 源码与打包产物；ImLang 运行时只负责读取 `.zFont` 并光栅化，字体由独立项目 [Z-FontBuilder](https://github.com/PassByYou888/Z-FontBuilder) 的 `zfontbuilder-cli.exe` 构建。脚本用 `font dir="fonts"` 登记候选目录，目录内放 `.zFont`，再用 `font name="Tahoma" as="title"` 按字体族/别名查找并激活，或用 `font file="x.zFont" as="body"` 直接加载；`text/para/pill/card/pack` 均支持 `font="别名"` 多字体混排。安装版把 `tools\zfontbuilder-cli.exe` 随包分发，Studio 字体弹窗调用该外部 CLI 生成字库并自动写入指令。
+- **字体体系接入 Z-FontStudio**：ImLang 运行时继续只读取 `.zFont` 并光栅化，字体生成与入库统一交给独立开源项目 [Z-FontStudio](https://github.com/PassByYou888/Z-FontStudio)；安装包随带 `tools\zfontstudio-cli.exe`（1.0.0），开发版通过环境变量 `Z_FONTSTUDIO_CLI` 或相邻 `Z-FontStudio` 仓库相对目录定位。
+- **Studio 字体库双页 UI**：顶栏「字体」弹窗左页「字库」列出用户字库（`data\fonts`）与内置字库（`fonts`、`data\fonts`）中的 `.zFont`，显示元数据，支持别名 `title / body / mono / studio` 一键「应用到脚本」；右页「生成字体」枚举 Windows 系统字体，提供 6 个预设（`core-sharp-36` / `core-sharp-28` / `core-bold-48` / `core-italic-32` / `sample-ascii-28` / `classic-gbk-32`），点击「用 Z-FontStudio 生成并入库」调用 `zfontstudio-cli.exe` 生成并自动刷新字库。
+- **工程字体随存打包（`Z.ImLang.ProjectFonts.pas`）**：保存工程时把脚本实际引用的字体复制到工程旁 `<工程名>.fonts/`，文件名采用 ASCII 安全 stem（非 ASCII 码元转 `U<hex4>`）；同名不同内容自动追加 `_2`、`_3`，同内容复用不重复复制；脚本中的 `font file=` 改写为相对路径，缺失字体保留原行并在保存结果中报告；生成的工程目录可整体拷贝到任意平台用 CLI / MCP 直接渲染。
+- **CLI 与工作台联动**：工作台新增 `--open FILE.ims` 直接打开所需工程；CLI 继续支持 `--font-dir` / `--fonts` 候选目录；MCP `imlang_capabilities.font_system` 与 `font_dir` 描述统一改为 Z-FontStudio `.zFont` 口径。
+- **版本与安装包**：全部 8 个演示重编为 `1.7.0.0 / 1.7.0`，安装包随带 Z-AgentHub、便携 Python 与 `tools\zfontstudio-cli.exe`；`scripts/test-mcp.ps1` 42 项、工程字体单元测试 17 项、安装版检查 25 项。
+
+---
+
+## Z.ImLang 1.6.1 / 1.6.0 历史特性
+
+- **1.6.1 字体弹窗修复（历史）**：当时 Studio 字体弹窗调用 Z-FontBuilder 1.1.2；中文系统字体名（如「微软雅黑」）改由 ASCII 安全文件名落盘（`U5FAE_U8F6F_U96C5_U9ED1_40(CORE).zFont`），原始字体族名保留在 `FontInfo`；同时修复外部 CLI 的 Windows UTF-8 参数与 MCP stdio 编码。v1.7.0 起字体构建体系已切换为 Z-FontStudio。
+- **候选字体目录与多字体混排**：脚本用 `font dir="fonts"` 登记候选目录，目录内放 Z-FontStudio 生成的 `.zFont`，再用 `font name="Tahoma" as="title"` 按字体族/别名查找并激活，或用 `font file="x.zFont" as="body"` 直接加载；`text/para/pill/card/pack` 均支持 `font="别名"` 多字体混排。
 - **调色板 15 → 46 套**：新增 aurora、synthwave、ember、glacier、volcano、midnightblue、nebula、coffee、steel、toxic、hologram、solar、blueprint、arcade、dusk、dawn、ivory、obsidian、neonlime 等 31 套主题，`canvas theme=`、卡片/卡包主题均可直接使用。
 - **MCP 复合制图原语**：新增 `arrow|connector`（直线/弯曲/虚线/双端箭头/标签胶囊）、`callout|bubble`（带引线箭头的旁注卡片）、`hud|overlay`（四角括号/面板/扫描线/网格/准星/标题与副标题），用于把多张图、旁注文字、连接线、HUD 和多字体串成一张复杂场景；`imlang_capabilities` 新增 `scene_primitives`、`palette_count`、`font_system` 字段，`imlang_render` 新增 `font_dir` / `font_file`，`imlang_render_card` / `imlang_render_pack` 新增 `font`。
 - **CLI / Studio / 示例同步**：CLI 新增 `--font-dir <dir>` / `--fonts <dir>`；Workbench 内嵌 21 个示例与 10 篇教程（含「20 系统字库」「21 复合场景_MCP」）；运行 `scripts/test-mcp.ps1` 42 项全部通过。
@@ -47,7 +57,7 @@ Z-ImLang 是 Z 图形栈中的"程序制图 / 图片生成语言"分支。它要
 - **样式库扩充到 69 套**：在原有 29 套基础上新增 14 套纯文字版式（editorial / manifesto / spotlight / type-wall / metric / agenda / testimonial / coupon / announce / gradient-quote / mono / sticker / summary / timeline）、16 套图文版式（photo-hero / photo-center / photo-top / photo-left / photo-right / photo-story / photo-card / photo-frame / photo-tint / photo-band / photo-split / photo-trio / photo-poster / photo-overlay / photo-badge / photo-banner）与 10 套叠图版式（stack / layers / duo / pop / window / mirror / cutout / prism / collage / filmstrip）；Studio 支持按 全部 / 文字 / 图文 / 叠图 筛选，点击样式填写字段表单后再生成可编辑脚本。
 - **图片滤镜与混合**：`image` 新增 brightness / contrast / saturation / hue / invert / sepia / duotone / vignette / grain / blur / sharpen / pixelate / flip 等 13 类滤镜，混合模式扩充到 16 种（normal / multiply / screen / overlay / softlight / hardlight / add / darken / lighten / difference / exclusion / colorburn / colordodge / hue / saturation / color / luminosity）。
 - **文字特效**：`text` / `para` 支持 16 方向描边 `stroke` + `strokecolor`、双层发光 `glow` + `glowcolor`、阴影 `shadow`、字间距 `spacing`、大写 `uppercase`。
-- **系统字体 → `.zFont` 字库 → 引擎光栅化**：新增 `_345_ImLangFontBuilder.exe`（v1.5 历史实现，v1.6 已移除外置到独立 Z-FontBuilder 项目），脚本用 `font file="x.zFont"` 加载；Studio 顶栏「字体」弹窗已改为调用外部 `zfontbuilder-cli.exe`。
+- **系统字体 → `.zFont` 字库 → 引擎光栅化**：新增 `_345_ImLangFontBuilder.exe`（v1.5 历史实现；后续外置为独立字体项目，现统一为 Z-FontStudio），脚本用 `font file="x.zFont"` 加载；Studio 顶栏「字体」弹窗已改为调用外部 `zfontstudio-cli.exe`。
 - **Z.ImLang Studio 1.5**：新增 4 种布局（标准布局 / 宽预览 / 上下分栏 / 专注预览）、可拖拽分栏线、窗口缩放自适应、独立预览窗口（顶栏「独立预览」，可拖到第二显示器，轮询实时更新、Esc 关闭）；新增「效果」面板一键插入 10 个特效/滤镜脚本；样式表单弹窗可逐字段填写并生成脚本；集成系统字体弹窗；保存/打开、9 格式导出与透明通道流程保留。
 - **MCP 同步**：`imlang_render` 直接支持脚本内 `font`、滤镜、文字特效与全部 69 套样式；`imlang_render_card` 新增 `font_file` 与 `image2` 字段。
 
@@ -126,6 +136,7 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 - `src/Z.ImLang.Export.pas`：统一多格式导出层（PNG / PNG24 / WebP 无损与有损 / JPG / BMP32 / BMP24 / GIF / TGA），内置纯 Pascal 的 GIF 与 TGA 编码器，负责透明保留与 matte 合成。
 - `src/Z.ImLang.Engine.pas`：解释器，执行 canvas / 图形 / 图片 / 卡片 / 卡包 / 融合 / 变量 / include / export / exportall 语句。
 - `src/Z.ImLang.pas`：门面单元，提供 `ImRunText`、`ImRunScriptFile`、`ImLanguageReference`、`ImCheatSheet`、`ImStyleListText`、`ImPaletteListText`、`ZImLangVersion`。
+- `src/Z.ImLang.ProjectFonts.pas`：工程字体打包单元，解析脚本 `font file=` 指令、安全命名、复制到 `<工程名>.fonts/`、重名去重与相对路径改写（`ImPackageProjectFonts` 等）。
 - `src/Z.ImLang.MCP.pas`：原生 MCP 服务单元，`TImMCPCore`（JSON-RPC 分发 + 10 工具 + 7 内嵌示例）与 `TImMCPHttpServer`（跨平台 socket、`/health`、`/mcp`、Bearer 鉴权）。
 - 其余 `src/` 与 `dep/`：Z 渲染栈依赖闭包（DrawEngine、MemoryRaster、Agg、基础库等），来自 Z 图形栈既有源码，未改单元名。
 
@@ -141,9 +152,9 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 - `_340_ImLangFusion`：多图融合实验室，4 张源卡 + 6 种融合布局 + 间距 / 圆角滑块，一键融合。
 - `_341_ImLangBatch`：批量卡包生产线，15 个卡包主题批量出图并生成联系表。
 - `_342_ImLangAPI`：库 API 调用演示，用 Pascal 代码直接调用门面函数。
-- `_343_ImLangWorkbench`：Z.ImLang Studio 1.6 人类图片生成语言开发环境（LCL 宿主 + Z.DrawEngine 全自绘 UI）：`.lfm` 仅声明宿主窗体与 OpenGL 视图，全部界面由 `ImLangStudioView` 自绘——活动栏、案例库、教程目录、69 套样式缩略图、代码编辑器、标尺/网格/棋盘格预览、检查器与颜色选择器；**内置原生 MCP 服务**（启动自动开放 HTTP 端口、状态栏开关、`--mcp` / `--mcp-http` 独立模式）；程序本体嵌入 `imlang.ico` 图标与版本资源。
+- `_343_ImLangWorkbench`：Z.ImLang Studio 1.7.0 人类图片生成语言开发环境（LCL 宿主 + Z.DrawEngine 全自绘 UI）：`.lfm` 仅声明宿主窗体与 OpenGL 视图，全部界面由 `ImLangStudioView` 自绘——活动栏、案例库、教程目录、69 套样式缩略图、代码编辑器、标尺/网格/棋盘格预览、检查器与颜色选择器、**Z-FontStudio 字体库/生成双页弹窗**与工程字体随存打包；**内置原生 MCP 服务**（启动自动开放 HTTP 端口、状态栏开关、`--mcp` / `--mcp-http` 独立模式）；支持 `--open FILE.ims`；程序本体嵌入 `imlang.ico` 图标与版本资源。
 - `_344_ImLangMCP`：独立原生 MCP 服务命令行程序（`imlang-mcp.exe`，Windows / Linux 双平台），支持 stdio 与 Streamable HTTP、10 个工具、Bearer 鉴权与 `/health`；同样嵌入图标与版本资源。
-- 字体构建改由独立开源项目 **Z-FontBuilder** 承担（`zfontbuilder-cli.exe`），安装版位于 `tools\zfontbuilder-cli.exe`；ImLang 不再内置字体构建器，示例 `.zFont` 位于 `demos/fonts/`。
+- 字体生成与入库改由独立开源项目 **Z-FontStudio** 承担（`zfontstudio-cli.exe`），安装版位于 `tools\zfontstudio-cli.exe`；ImLang 不再内置字体构建器，示例 `.zFont` 位于 `demos/fonts/`。
 
 运行截图位于 [`demos/screenshots/`](demos/screenshots/)，MCP 实跑产物见 `mcp_card.png`、`mcp_pack_fusion.png`、`mcp_hub_proxy_card.png`。
 
@@ -160,7 +171,7 @@ lazbuild demos\lazarus\_337_ImLangCLI\_337_ImLangCLI.lpi
 lazbuild demos\lazarus\_341_ImLangBatch\_341_ImLangBatch.lpi
 lazbuild demos\lazarus\_343_ImLangWorkbench\_343_ImLangWorkbench.lpi
 lazbuild demos\lazarus\_344_ImLangMCP\_344_ImLangMCP.lpi
-REM 字体构建器已独立为 Z-FontBuilder：https://github.com/PassByYou888/Z-FontBuilder
+REM 字体生成与入库由独立开源 Z-FontStudio 承担：https://github.com/PassByYou888/Z-FontStudio
 ```
 
 Linux（命令行只依赖 FPC，不需要 Lazarus IDE）：
@@ -179,46 +190,47 @@ Unix 下控制台演示已按 `{$IFDEF UNIX}cthreads,{$ENDIF}` 引入线程单�
 
 每个 `.lpi` 的单元搜索路径已写为相对路径（`..\..\..\src`、`..\..\..\dep`、`..\Common`），仓库可整体搬迁后直接编译。可执行文件输出到 `demos/lazarus/Binary/`，中间文件在 `demos/lazarus/Temp/`，两者已被 `.gitignore` 忽略。
 
-Windows 可执行文件图标与版本资源：`assets/imlang.rc` 引用 `assets/imlang.ico` 并声明 1.6.1 资源版本，`tools/build-resource.ps1` 调用 `windres.exe` 生成 `assets/imlang.res`；全部 8 个 `.lpr` 通过 `{$R '..\..\..\assets\imlang.res'}` 把图标与版本信息嵌进 PE 本体，因此 GUI 与 CLI/MCP 控制台程序在资源管理器里都有独立图标（`.lpi` 的 `Icon` 只影响 IDE/窗体，不等同于 exe 图标）。
+Windows 可执行文件图标与版本资源：`assets/imlang.rc` 引用 `assets/imlang.ico` 并声明 1.7.0 资源版本，`tools/build-resource.ps1` 调用 `windres.exe` 生成 `assets/imlang.res`；全部 8 个 `.lpr` 通过 `{$R '..\..\..\assets\imlang.res'}` 把图标与版本信息嵌进 PE 本体，因此 GUI 与 CLI/MCP 控制台程序在资源管理器里都有独立图标（`.lpi` 的 `Icon` 只影响 IDE/窗体，不等同于 exe 图标）。
 
 ---
 
 ## 人类工作台与安装程序
 
-`_343_ImLangWorkbench` 是 **Z.ImLang Studio 1.6**：把图片生成语言从“给 AI 用的脚本工具”扩展为“人类可以直接学习、编辑、预览、导出”的桌面开发环境。界面以 Z.DrawEngine 纯自绘实现深色专业工作流，并保留 `.lfm + .pas` 设计红线的书面例外说明（见 `docs/UI_DESIGN.md`）。
+`_343_ImLangWorkbench` 是 **Z.ImLang Studio 1.7.0**：把图片生成语言从“给 AI 用的脚本工具”扩展为“人类可以直接学习、编辑、预览、导出”的桌面开发环境。界面以 Z.DrawEngine 纯自绘实现深色专业工作流，并保留 `.lfm + .pas` 设计红线的书面例外说明（见 `docs/UI_DESIGN.md`）。
 
 - 最左活动栏（56px）：案例库、教程、卡片风格、关于；库面板（268px）可收起/展开。
-- 案例库：14 个可运行案例，按卡片 / 透明 / 融合 / 批量 / 导出 / 进阶筛选与关键词搜索，点击即载入并渲染。
+- 案例库：21 个可运行案例，按卡片 / 透明 / 融合 / 批量 / 导出 / 进阶筛选与关键词搜索，点击即载入并渲染。
 - 教程：10 篇内置语法文档，学习中心弹窗可阅读、滚动并一键载入示例。
 - 卡片样式库：69 套内置版式的真实缩略图，可按「全部 / 文字 / 图文 / 叠图」筛选；点击缩略图打开参数表单，填写后生成可编辑脚本并插入编辑器。
 - 编辑器：行号、语法着色、选择/复制粘贴、撤销/重做；650ms 防抖实时渲染，F5 / Ctrl+Enter 立即渲染。
 - 实时预览：适应窗口 / 50% / 100% / 200% / 滚轮缩放、拖动平移、标尺 (Ctrl+R)、自适应网格 (Ctrl+G)、透明棋盘格；自动识别真实输出是否含 Alpha 并显示 ALPHA 标记；状态栏显示文档像素坐标。
 - 检查器（308px）：9 种导出格式矩阵（PNG / PNG24 / WebP / WebP 有损 / JPG / BMP / BMP24 / GIF / TGA）、质量滑杆、底色 Matte 色块 + HSV/色相/Alpha/HEX/预设色板颜色选择器、单格式导出、一次导出全部 9 种格式、视图与画布开关、文档信息。
-- 自测钩子：`--shot`、`--soft`、`--ui-state=...`、`--script "down x,y; up x,y; ..."` 支持无头截图与真实交互回归。
+- 字体库（v1.7.0）：顶栏「字体」弹窗分「字库」与「生成字体」两页。字库页汇总用户字库与内置字库中的 `.zFont`，显示元数据，可把选中字体以别名 `title / body / mono / studio` 应用到脚本；生成字体页枚举系统字体，提供 6 个预设并调用随包 `zfontstudio-cli.exe` 生成入库。保存工程时引用字体会复制到 `<工程名>.fonts/`，重名自动 `_2`，同内容复用，脚本改写为相对路径。
+- 自测钩子：`--shot`、`--soft`、`--open FILE.ims`、`--ui-state=...`、`--script "down x,y; up x,y; ..."` 支持直接打开工程、无头截图与真实交互回归（`--ui-state=fontgen|fontapply|fontbuildfast|save` 等）。
 - 内置 MCP 服务：正常启动时自动监听 `127.0.0.1:19892/mcp` 与 `/health`（端口被占用时顺延到下一个可用端口），状态栏 `MCP · 已开启` 胶囊可点击开关并弹出提示；启动选项 `--no-mcp` 关闭自动启动、`--mcp-port=19892` 改端口、`--mcp-token=TOKEN` 要求 Bearer 鉴权。
 - 同一 exe 的 MCP 控制台模式（不启动 UI，适合 stdio 客户端或被智能体拉起）：
-  - `Z.ImLang.Workbench.exe --mcp [--workspace DIR]`：stdin/stdout 换行 JSON-RPC；
+  - `Z.ImLang.Workbench.exe --mcp [--workspace DIR] [--open FILE.ims]`：stdin/stdout 换行 JSON-RPC；
   - `Z.ImLang.Workbench.exe --mcp-http [127.0.0.1:19892] [--token TOKEN] [--run-ms N]`：Streamable HTTP；
   - `Z.ImLang.Workbench.exe --mcp-help` 查看完整参数。
 
-图标由 `tools/make-icon.ps1` 程序化绘制并打包为多尺寸 `assets/imlang.ico`（16/24/32/48/64/128/256），`assets/imlang.rc` + `tools/build-resource.ps1` 生成 `assets/imlang.res` 嵌入 FPC 程序本体。安装程序使用 Inno Setup 6，脚本位于 `installer/imlang.iss`，通过 `installer/build-installer.ps1` 传入 ISCC 路径、可执行文件、Z-AgentHub 目录与便携 Python 目录即可生成 `Z.ImLang-Workbench-Setup-<版本>.exe`。v1.6.1 安装包自带工作台（含内嵌 MCP）、CLI、独立 MCP 服务、外部字体构建器 `tools\zfontbuilder-cli.exe`（来自独立 Z-FontBuilder 1.1.2 项目）、69 张样式缩略图、字体与照片样本、图标、文档与示例，并随包安装 **Z-AgentHub 运行时（`agenthub\`）** 与 **便携 Python（`tools\python\`）**，安装时自动生成 `agenthub\z_agenthub.json`（把 `imlang` MCP 以 `imlang-mcp.exe --stdio --workspace <安装目录>\agenthub\workspace` 接入 Hub）。
+图标由 `tools/make-icon.ps1` 程序化绘制并打包为多尺寸 `assets/imlang.ico`（16/24/32/48/64/128/256），`assets/imlang.rc` + `tools/build-resource.ps1` 生成 `assets/imlang.res` 嵌入 FPC 程序本体。安装程序使用 Inno Setup 6，脚本位于 `installer/imlang.iss`，通过 `installer/build-installer.ps1` 传入 ISCC 路径、可执行文件、Z-AgentHub 目录与便携 Python 目录即可生成 `Z.ImLang-Workbench-Setup-<版本>.exe`。v1.7.0 安装包自带工作台（含内嵌 MCP）、CLI、独立 MCP 服务、字体构建工具 `tools\zfontstudio-cli.exe`（来自独立 Z-FontStudio 1.0.0 项目）、69 张样式缩略图、字体与照片样本、图标、文档与示例，并随包安装 **Z-AgentHub 运行时（`agenthub\`）** 与 **便携 Python（`tools\python\`）**，安装时自动生成 `agenthub\z_agenthub.json`（把 `imlang` MCP 以 `imlang-mcp.exe --stdio --workspace <安装目录>\agenthub\workspace` 接入 Hub）。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -IsccPath <ISCC.exe> `
-  -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -McpExe <imlang-mcp.exe> -FontBuilderExe <zfontbuilder-cli.exe> `
-  -Version 1.6.1 -AgentHubDir <Z-AgentHub checkout> -PythonDir <portable python dir> -OutputDir <out>
+  -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -McpExe <imlang-mcp.exe> -FontStudioExe <zfontstudio-cli.exe> `
+  -Version 1.7.0 -AgentHubDir <Z-AgentHub checkout> -PythonDir <portable python dir> -OutputDir <out>
 ```
 
 ### 安装版：用智能体一句话生成宣传卡片
 
-1. 安装 `Z.ImLang-Workbench-Setup-1.6.1.exe`（默认安装到当前用户目录，可自行改路径）。
+1. 安装 `Z.ImLang-Workbench-Setup-1.7.0.exe`（默认安装到当前用户目录，可自行改路径）。
 2. 在 Z-AgentHub「设置」里配置一个可用的模型后端（默认使用本机 OpenAI 兼容端点 `http://127.0.0.1:1234/v1`，例如 LM Studio；也可改为其他 provider）。
 3. 启动开始菜单里的 **Z-AgentHub 图片助手**（或直接打开工作台，内嵌 MCP 已自动开启）。
-4. 对智能体说：“帮我做一张海洋主题的发布公告卡片，标题「Z.ImLang 1.6 发布」，输出 PNG”。
+4. 对智能体说：“帮我做一张海洋主题的发布公告卡片，标题「Z.ImLang 1.7 发布」，输出 PNG”。
 5. 智能体按工作区规则 `agenthub\workspace\Z-AGENTHUB.md` 选择 Z.ImLang 语法并调用 `mcp__imlang__imlang_render_card` / `imlang_render` 等工具；成品保存在 `agenthub\workspace\outputs\`，路径由智能体返回给用户。
 
 安装后的端到端验收脚本（用随包 Python 运行）：
-`tools\python\python.exe scripts\test-installed-flow.py --install-dir <安装目录>`（仓库源码里运行；24 项检查，覆盖安装包内 Z-FontBuilder 1.1.2 中文名构建、工作台 `--mcp` stdio、内置 HTTP、安装版 Z-AgentHub + 便携 Python + stdio MCP 渲染及“提示词 → 智能体写 Z.ImLang 代码 → 出图”闭环）。
+`tools\python\python.exe scripts\test-installed-flow.py --install-dir <安装目录>`（仓库源码里运行；25 项检查，覆盖安装包内 Z-FontStudio 1.0.0 版本/字体列表/生成入库与渲染、工作台 `--mcp` stdio、内置 HTTP、安装版 Z-AgentHub + 便携 Python + stdio MCP 渲染及“提示词 → 智能体写 Z.ImLang 代码 → 出图”闭环）。
 
 ---
 
@@ -373,3 +385,16 @@ GPL-3.0-or-later。第三方组件（AggPasMod / Anti-Grain Geometry 2.4、pasca
 **Studio 1.6.1：选择系统字体「微软雅黑」，一键构建 40 pt CORE `.zFont` 并应用到实时预览**
 
 ![Studio 1.6.1 中文系统字体名构建成功](demos/screenshots/studio_v161_cjk.png)
+### v1.7.0 升级验证（Z-FontStudio 字体库与工程字体打包）
+
+**Studio 1.7.0 字库页：浏览内置与用户 `.zFont`，查看元数据并一键应用到脚本**
+
+![Studio 1.7.0 字体库页面](demos/screenshots/studio_v170_fontlib.png)
+
+**Studio 1.7.0 生成字体页：系统字体列表 + 6 个 Z-FontStudio 预设，一键生成并入库**
+
+![Studio 1.7.0 字体生成页面](demos/screenshots/studio_v170_fontgen.png)
+
+**Studio 1.7.0 全链路：FontStudio 生成 Arial `.zFont` → 入库 → 应用 → 保存工程自动打包 `fontflow.fonts/` 并显示统计**
+
+![Studio 1.7.0 全链路截图](demos/screenshots/studio_v170_fontflow.png)

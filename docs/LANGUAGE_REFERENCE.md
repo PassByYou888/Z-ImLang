@@ -1,4 +1,4 @@
-# Z.ImLang 语言参考（v1.6.1）
+# Z.ImLang 语言参考（v1.7.0）
 
 Z.ImLang 是一种面向程序制图的文本语言：一行一条语句，直接用简单字符串描述画布、图形、图片、卡片、卡包与多图融合。本页是语言手册；也可以运行 `_337_ImLangCLI.exe --ref` 或 `--cheatsheet` 查看内置版本。v1.2.0 起同一套语法可通过原生 MCP 服务调用（`imlang_render` 接受完整脚本，`imlang_render_card` / `imlang_render_pack` / `imlang_fuse_images` 接受结构化字段；详见 [`MCP_API.md`](MCP_API.md)）。
 
@@ -132,7 +132,7 @@ fuse|collage|combine images="a.png,b.png,c.png" out="fused.png" [w=1200] [h=630]
 
 ### 10.3 系统字体字库 `.zFont`
 `font file="path/to/font.zFont"` 在脚本开头加载自定义字库，之后所有 `text/para/card` 都使用该字库光栅化。
-`v1.6 起字体构建由独立开源项目 **Z-FontBuilder** 的 `zfontbuilder-cli.exe` 完成（安装版位于 `tools\zfontbuilder-cli.exe`），ImLang 运行时只读取 `.zFont` 并光栅化；详见 §11。示例见 Workbench 内嵌 `20_系统字库.zFont.ims` 与 `demos/fonts/*.zFont`。
+`v1.6 起字体构建外置为独立字体项目；v1.7.0 起统一由 **Z-FontStudio** 的 `zfontstudio-cli.exe` 生成（安装版位于 `tools\zfontstudio-cli.exe`），ImLang 运行时只读取 `.zFont` 并光栅化；详见 §11 与 §12。示例见 Workbench 内嵌 `20_系统字库.zFont.ims` 与 `demos/fonts/*.zFont`。
 
 ### 10.4 图片二次构图 `image2`
 `card` 新增 `image2="..."` 字段，用于在模板的固定图片框内叠加第二张图（配合主题、透明度由模板控制）；样式表单弹窗会自动生成可编辑的 `card` 语句。
@@ -142,7 +142,7 @@ fuse|collage|combine images="a.png,b.png,c.png" out="fused.png" [w=1200] [h=630]
 
 ## 11. v1.6.0 增量：候选字体目录、46 主题、复合场景原语
 
-### 11.1 字体系统（外部 Z-FontBuilder + 候选字体目录）
+### 11.1 字体系统（外部字体工具 + 候选字体目录；v1.7.0 起为 Z-FontStudio）
 ```text
 font dir="fonts"                       登记候选字体目录（可多次；目录内放 .zFont）
 font dir="fonts;../shared-fonts"          一次登记多个目录（; 或 | 分隔）
@@ -152,9 +152,9 @@ font family="Courier New" as="mono"    与 name= 等价
 font file="path/x.zFont" as="body"     直接加载指定 .zFont 并注册为别名
 ```
 - 候选目录自动包含：`Opt.FontDir`（CLI `--font-dir`/`--fonts`，MCP `font_dir`）、`Opt.FontFile`、输出目录下 `fonts/`、脚本基准目录 `fonts/` 与 `data/fonts/`、可执行文件旁 `fonts/` 与 `data/fonts/`。
-- 匹配规则：按候选文件名、stem、归一化名称以及 Z-FontBuilder 的字体族名打分（例如 `Tahoma_32(ASCII).zFont` 可被 `font name="Tahoma"` 找到）。
+- 匹配规则：按候选文件名、stem、归一化名称以及 `.zFont` 内保存的字体族名打分（例如 `Tahoma_32(ASCII).zFont` 可被 `font name="Tahoma"` 找到）。
 - 多字体混排：`text`、`para`、`pill`、`card`、`pack` 均支持 `font="别名"`；`card`/`pack` 在语句级应用字体；`pill` 支持 `pad/padx/pady/radius/w/h/stroke/strokew`。
-- `.zFont` 由外部 `zfontbuilder-cli.exe --font=<族名> --size=<px> --out=<目录> --aa=1 [--sample] --overwrite` 生成；ImLang 不再内置 `_345_ImLangFontBuilder`。
+- `.zFont` 由外部 `zfontstudio-cli.exe build <族名> --preset=<预设> --out=<目录> --overwrite --json` 生成；ImLang 不再内置 `_345_ImLangFontBuilder`。
 
 ### 11.2 复合场景原语
 ```text
@@ -173,3 +173,15 @@ hud|overlay X Y W H [style=frame|panel|scan|reticle|crosshair] [color=] [accent=
 
 ### 11.3 配色主题 15 → 46
 新增 31 套：`aurora`、`synthwave`、`ember`、`glacier`、`volcano`、`midnightblue`、`coral`、`sky`、`lime`、`peach`、`nebula`、`coffee`、`steel`、`toxic`、`hologram`、`solar`、`ice`、`magenta`、`teal`、`indigo`、`rosewood`、`bamboo`、`safari`、`porcelain`、`blueprint`、`arcade`、`dusk`、`dawn`、`ivory`、`obsidian`、`neonlime`。
+
+## 12. v1.7.0 增量：Z-FontStudio 集成与工程字体打包
+
+### 12.1 生成与入库
+- 字体生成由独立开源项目 **Z-FontStudio** 提供：`zfontstudio-cli.exe fonts --json --limit=N` 枚举系统字体；`zfontstudio-cli.exe build "<族名>" --preset=<预设> --out=<目录> --overwrite --json` 生成 `.zFont`。
+- Studio 字体弹窗「生成字体」页内置 6 个预设：`core-sharp-36`、`core-sharp-28`、`core-bold-48`、`core-italic-32`、`sample-ascii-28`、`classic-gbk-32`；字库目录优先 `data\fonts`（安装版 `<安装目录>\data\fonts`，不可写回退 `%LOCALAPPDATA%\Z.ImLang\fonts`），内置扫描 `fonts\`、`data\fonts\` 与开发树 `demos\fonts\`。
+- Studio「字库」页支持把选中 `.zFont` 以别名 `title` / `body` / `mono` / `studio` 应用到脚本；安装版调用 `tools\zfontstudio-cli.exe`，开发版也可用环境变量 `Z_FONTSTUDIO_CLI`。
+
+### 12.2 工程字体随存打包
+- 脚本中 `font file="..."` 引用的字体在保存工程时由 `Z.ImLang.ProjectFonts.pas` 处理：复制到工程旁 `<工程名>.fonts/`，并把指令改写为相对路径（如 `font file="demo.fonts/Arial_28(ASCII).zFont" as="title"`）。
+- 文件名采用 ASCII 安全 stem：非 ASCII 码元转 `U<hex4>`；同内容字体自动复用不重复复制；文件名相同但内容不同时追加 `_2`、`_3`；源文件缺失时保留原行并在保存报告中计数。
+- 工程目录（`.ims` 文件 + `<工程名>.fonts/`）拷贝到其他电脑/平台后，CLI 与 MCP 均可独立渲染出图。

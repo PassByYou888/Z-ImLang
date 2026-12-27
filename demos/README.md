@@ -72,13 +72,14 @@ _337_ImLangCLI.exe --list-palettes
 
 人类图片生成语言工作台（窗体在 `_343_ImLangWorkbenchForm.lfm` 中设计，正文不小于 12pt）：
 
-- Studio 1.6 人类图片生成语言开发环境：深色专业界面，活动栏、案例库、内嵌教程与完整语言参考、69 套样式真实缩略图、语法着色编辑器、带标尺/网格/透明棋盘格的实时预览、检查器、HSV/Alpha 颜色选择器。
+- Studio 1.7.0 人类图片生成语言开发环境：深色专业界面，活动栏、案例库（21 个示例）、内嵌教程与完整语言参考、69 套样式真实缩略图、语法着色编辑器、带标尺/网格/透明棋盘格的实时预览、检查器、HSV/Alpha 颜色选择器。
 - 4 种可切换布局：标准布局、宽预览、上下分栏、专注预览；分栏线可拖拽，窗口缩放自适应；顶栏「独立预览」可把预览拖到第二显示器，轮询刷新、Esc 关闭。
 - 样式库按「全部 / 文字 / 图文 / 叠图」筛选；点击样式打开参数表单，逐字段填写后生成可编辑脚本并插入编辑器。
 - 「效果」面板内置 10 个文字特效、图片滤镜、混合片段，一键插入脚本。
-- 「字体」弹窗枚举 Windows 系统字体、选择字符集并调用外部独立项目 **Z-FontBuilder** 的 `zfontbuilder-cli.exe`（安装版位于 `tools/zfontbuilder-cli.exe`）生成 `.zFont`，自动写入 `font file=` 指令；候选目录中的 `.zFont` 可用 `font dir=` + `font name=` 按字体族查找。
+- 「字体」弹窗（v1.7.0 双页）：字库页列出用户字库（`data\fonts`）与内置字库中的 `.zFont`，显示字体详情，支持别名 `title/body/mono/studio` 一键「应用到脚本」；生成字体页枚举 Windows 系统字体，提供 6 个预设（`core-sharp-36` / `core-sharp-28` / `core-bold-48` / `core-italic-32` / `sample-ascii-28` / `classic-gbk-32`），调用外部独立项目 **Z-FontStudio** 的 `zfontstudio-cli.exe`（安装版位于 `tools/zfontstudio-cli.exe`）生成 `.zFont` 并入库；候选目录中的 `.zFont` 也可用 `font dir=` + `font name=` 按字体族查找。
+- 工程字体随存：保存工程时自动把脚本引用的字体复制到 `<工程名>.fonts/`，ASCII 安全命名、同名不同内容追加 `_2/_3`、同内容复用，并把 `font file=` 改写为相对路径，整个工程目录可拷贝到其他平台直接渲染；支持 `--open FILE.ims` 直接打开工程。
 - 顶部工具栏：「渲染 F5」「导出...」「导出全格式」「打开...」「保存...」、导出格式（9 种）、质量与 matte 设置；支持 PNG / PNG24 / WebP / JPG / BMP32 / BMP24 / GIF / TGA，保留 Alpha 透明通道。
-- 点击路径：启动程序 → 样式面板筛选并点击样式 → 填写参数表单 → 生成并插入脚本 → 中间即时预览 → 顶部选 `webp` 点「导出...」保存透明素材；或点「导出全格式」一次写出 9 个文件。
+- 点击路径：启动程序 → 样式面板筛选并点击样式 → 填写参数表单 → 生成并插入脚本 → 中间即时预览 → 顶部选 `webp` 点「导出...」保存透明素材；或点「导出全格式」一次写出 9 个文件；顶栏「字体」→ 生成字体页选字体与预设生成入库 → 字库页选中并应用到脚本 → 保存工程自动打包 `<工程名>.fonts/`。
 - 数据来源：`data/examples/*.ims`、`data/docs/*.txt`、`data/thumbs/style_*.png`，通过 `tools/build_workbench_data.ps1` 生成 `ImLangWorkbenchData.pas` 打包进可执行文件。
 
 ### _344_ImLangMCP
@@ -93,17 +94,19 @@ _337_ImLangCLI.exe --list-palettes
 - 测试：`powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1`（真实 HTTP/stdio/Z-AgentHub 进程，42 项断言）。
 - 文档：[`docs/MCP_API.md`](../docs/MCP_API.md)、[`docs/MCP_PRODUCT_DESIGN.md`](../docs/MCP_PRODUCT_DESIGN.md)。
 
-### 外部字体构建器：Z-FontBuilder
+### 外部字体工具：Z-FontStudio
 
-v1.6 起 ImLang 不再内置字体构建器；字体统一由独立开源项目 **Z-FontBuilder** 的 `zfontbuilder-cli.exe` 生成 `.zFont`：
+v1.6 起 ImLang 不再内置字体构建器；v1.7.0 起字体统一由独立开源项目 **Z-FontStudio** 的 `zfontstudio-cli.exe` 生成与管理工作台 `.zFont`：
 
 ```powershell
-zfontbuilder-cli.exe --font=Tahoma --size=32 --out=demos\fonts --aa=1 --sample --overwrite
-zfontbuilder-cli.exe --font="Courier New" --size=30 --out=demos\fonts --aa=1 --sample --overwrite
+zfontstudio-cli.exe --version
+zfontstudio-cli.exe fonts --json --limit=200
+zfontstudio-cli.exe build Tahoma --preset=sample-ascii-28 --out=demos\fonts --overwrite --json
+zfontstudio-cli.exe build "Microsoft YaHei" --preset=classic-gbk-32 --out=demos\fonts --overwrite --json
 ```
 
-- 参数：`--font=<系统字体族名>`、`--size=`、`--out=<目录>`、`--aa=`、`--sample`、`--overwrite`。
-- 安装版随包位于 `tools\zfontbuilder-cli.exe`，Studio 字体弹窗可直接调用。
+- 常用命令：`fonts --json --limit=N` 枚举系统字体；`build <族名> --preset=<预设> --out=<目录> --overwrite --json` 生成 `.zFont`；`--version` / `--help` 查看版本与用法。
+- 安装版随包位于 `tools\zfontstudio-cli.exe`，Studio 字体弹窗可直接调用。
 - 示例：`data/examples/20_系统字库.zFont.ims`（候选字体目录 + 多字体）与 `data/examples/21_复合场景_MCP.ims`（箭头/callout/HUD 复合场景）。
 - 随仓 ASCII 字体样本：`demos/fonts/Tahoma_32(ASCII).zFont`、`Courier_New_30(ASCII).zFont`、`Segoe_UI_44(ASCII).zFont`。
 
@@ -117,8 +120,9 @@ zfontbuilder-cli.exe --font="Courier New" --size=30 --out=demos\fonts --aa=1 --s
 
 ## 截图
 
-根目录 README 末尾直接嵌入了 28 张 Demo 图片；完整文件均位于 `screenshots/`：
+根目录 README 末尾直接嵌入了 Demo 图库；完整文件均位于 `screenshots/`：
 
+- Studio 1.7.0：`studio_v170_fontlib.png`（Z-FontStudio 字库页：内置 `.zFont` 列表、元数据、别名与应用）、`studio_v170_fontgen.png`（系统字体 + 6 预设生成页）、`studio_v170_fontflow.png`（生成入库、应用、保存工程并打包 `<工程名>.fonts/` 全链路）
 - Studio 1.6.1：`studio_v161_cjk.png`（中文系统字体名「微软雅黑」一键构建 .zFont 并应用）
 - Studio 1.6：`studio_v16_styles.png`
 - v1.6 字体与 MCP 复合场景：`demo_v16_fonts.png`、`demo_v16_composite_scene.png`
@@ -130,4 +134,4 @@ zfontbuilder-cli.exe --font="Courier New" --size=30 --out=demos\fonts --aa=1 --s
 
 ## 平台说明
 
-八个演示均已在 Windows x64、Lazarus 4.8 / FPC 3.2.2 上编译并运行验证；Linux x86_64（Ubuntu 22.04，FPC 3.2.2）已验证 `_337_ImLangCLI`、`_341_ImLangBatch`、`_342_ImLangAPI`、`_344_ImLangMCP` 四个控制台演示的编译与运行出图（MCP 完成 stdio 与 HTTP 实际渲染），三个 LCL 图形界面演示与人类工作台仅支持 Windows；字体构建器由独立项目 Z-FontBuilder 提供。详见根目录 [`PLATFORM_COMPATIBILITY.md`](../PLATFORM_COMPATIBILITY.md)。
+八个演示均已在 Windows x64、Lazarus 4.8 / FPC 3.2.2 上编译并运行验证；Linux x86_64（Ubuntu 22.04，FPC 3.2.2）已验证 `_337_ImLangCLI`、`_341_ImLangBatch`、`_342_ImLangAPI`、`_344_ImLangMCP` 四个控制台演示的编译与运行出图（MCP 完成 stdio 与 HTTP 实际渲染），三个 LCL 图形界面演示与人类工作台仅支持 Windows；字体生成与入库由独立项目 Z-FontStudio 提供。详见根目录 [`PLATFORM_COMPATIBILITY.md`](../PLATFORM_COMPATIBILITY.md)。
