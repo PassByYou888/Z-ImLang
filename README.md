@@ -2,7 +2,7 @@
 
 > **开发哲学：以人为本，AI 辅助。** 老张的所有项目遵循同一原则：没有 AI，人依然能独立接手并继续开发。拿到仓库源码、文档与标准工程流程即可完全脱离 AI 继续演进；AI 只是加速器，不是接手项目的障碍。
 
-**Z-ImLang 是一个纯 Object Pascal 的图片生成语言（Image Generation Language）**：在命令行或脚本里写一行行简单字符串，就能生成宣传卡片、卡包、海报、信息图和拼贴融合图。它构建在 Z 渲染栈（DrawEngine / MemoryRaster / Agg）之上，把重复的排版、配色、绘制工作封装成一套可编程的文本语言和 8 个基础库单元，并附带面向人类的一体化图形工作台与面向 AI 客户端的原生 MCP 服务。
+**Z-ImLang 是一个纯 Object Pascal 的图片生成语言（Image Generation Language）**：在命令行或脚本里写一行行简单字符串，就能生成宣传卡片、卡包、海报、信息图和拼贴融合图。它构建在 Z 渲染栈（DrawEngine / MemoryRaster / Agg）之上，把重复的排版、配色、绘制工作封装成一套可编程的文本语言和多模块核心库，并附带面向人类的一体化图形工作台与面向 AI 客户端的原生 MCP 服务。
 
 - 仓库：<https://gitee.com/passbyyou888/Z-ImLang> · <https://github.com/PassByYou888/Z-ImLang>
 - 中文主文档：本文件；英文文档：[`README_en.md`](README_en.md)；机器可读摘要：[`llms.txt`](llms.txt)
@@ -23,15 +23,28 @@ Z-ImLang 是 Z 图形栈中的"程序制图 / 图片生成语言"分支。它要
 - **卡包批量生成**：`pack` + 多条 `item` 一次输出整套编号卡片，支持继承主题、作者、标签与尺寸
 - **多图融合**：`fuse` 支持 6 种布局（grid / row / column / hero / mosaic / overlay），把多张已有图片或刚生成的卡片拼成一张图；overlay 支持混合模式与不透明度
 - **底层图形原语**：canvas、rect / roundrect、ellipse / circle、line、polyline / polygon、star、image / photo、text、para、pill、vignette、noise、blur、stripes、grid、dots、rings、fade
+- **图表语言原语（v1.14.0）**：`diagram` 流程图 / 结构图 / 架构图 / 逻辑流 / 业务流 / 经济循环 / 组织树 / 泳道图（12 种节点形状、正交与直连边、实线/虚线/点线、双向箭头、边标签、自动分层与回边绕行）；`blueprint` 建筑平面图（房间、墙体、门弧、窗、尺寸标注、网格与比例尺）；`kline` 股票 K 线图（OHLCV、成交量、MA5/10/20、价格与日期轴）；`chart` 统计图（折线 / 面积 / 柱状 / 堆叠柱 / 条形 / 饼图 / 环形 / 雷达 / 散点），全部支持主题、标题副标题与字体
 - **脚本能力**：变量 `let / var / set`、`$name` / `${name|default}` 插值、`include` 复用片段、`theme` 切换默认配色、`echo` 输出、`end` 提前结束
 - **图片合成**：`image` 命令支持 cover / contain / stretch、圆角、圆形头像、透明度、灰度、着色、焦点与 16 种混合模式
 - **多格式导出**：`export` / `exportall` / `save` 支持 PNG、PNG24、WebP（无损/有损）、JPG、BMP（32/24 位）、GIF、TGA 共 9 种格式，可设置质量与 matte 底色
 - **Alpha 透明通道**：`canvas ... bg=transparent` 与带 alpha 的颜色/图片/融合/卡片透明背景，面向游戏 UI、图标与贴纸素材
-- **人类工作台（Z.ImLang Studio 1.13.0）**：基于 Z.DrawEngine 纯自绘的深色专业开发环境：案例库（25 个示例）、10 篇内置教程、样式与模板双页库（109 套样式真实缩略图 + 2225 个模板预设滚动列表，8 类筛选含高清/竖屏全分辨率汇总，点击模板可填写字段后插入 `card template=...` 脚本）、语法着色代码编辑器、带标尺/网格/透明棋盘格的实时预览、4 种布局与可独立拖出的预览窗、9 格式导出矩阵、质量滑杆与 HSV/Alpha 颜色选择器；集成 **Z-FontStudio** 字体库与一键生成入库，保存工程时自动把字体打包到 `<工程名>.fonts/`，工程跨平台自足；顶栏提供 **自动匹配 / SD 生图 / AI 编排** 弹窗：自动匹配可读取文件夹、单文件或内联文本，分析数据画像与所属行业后从 2225 个模板中给出 Top 3 候选，自动填槽并生成可搬移 `.ims` 脚本与预览图；一份脚本可在工作台、CLI、API 与 MCP 间复用
+- **人类工作台（Z.ImLang Studio 1.14.0）**：基于 Z.DrawEngine 纯自绘的深色专业开发环境：案例库（35 个示例，含 10 个 v1.14 图表示例）、11 篇内置教程（含《图表语言》）、样式与模板双页库（109 套样式真实缩略图 + 2225 个模板预设滚动列表，8 类筛选含高清/竖屏全分辨率汇总，点击模板可填写字段后插入 `card template=...` 脚本）、60 关键字语法着色代码编辑器（覆盖 diagram / blueprint / kline / chart 等新语句）、带标尺/网格/透明棋盘格的实时预览、4 种布局与可独立拖出的预览窗、9 格式导出矩阵、质量滑杆与 HSV/Alpha 颜色选择器；集成 **Z-FontStudio** 字体库与一键生成入库，保存工程时自动把字体打包到 `<工程名>.fonts/`，工程跨平台自足；顶栏提供 **自动匹配 / SD 生图 / AI 编排** 弹窗：自动匹配可读取文件夹、单文件或内联文本，分析数据画像与所属行业后从 2225 个模板中给出 Top 3 候选，自动填槽并生成可搬移 `.ims` 脚本与预览图；一份脚本可在工作台、CLI、API 与 MCP 间复用
 - **内嵌 MCP 协议（GUI 与 CLI 同体）**：工作台 `Z.ImLang.Workbench.exe` 正常启动时自动开放内置 Streamable HTTP MCP 服务（默认 `127.0.0.1:19892/mcp`，状态栏绿色 `MCP · 已开启` 可点击开关），同一个 exe 也可用 `--mcp`（stdio）或 `--mcp-http` 直接作为 MCP 服务运行；独立命令行服务 `imlang-mcp.exe` 提供 16 个结构化工具（含 `imlang_auto_compose`、`imlang_list_industries`、`imlang_sd_status`、`imlang_sd_generate`、`imlang_ai_compose`）、9 种导出格式与 Alpha 透明
 - **随装 Z-AgentHub 智能体闭环**：安装包把 Z-AgentHub 运行时（`agenthub\`）与便携 Python（`tools\python\`）一起打包，安装时自动生成指向 `imlang-mcp.exe --stdio` 的配置；用户在 Z-AgentHub 里提出宣传卡片等需求，智能体编写 Z.ImLang 代码并通过 MCP 渲染出图片，全流程离线可用（模型后端可由用户自选）
 
 ---
+
+## Z.ImLang 1.14.0 新特性（图表语言：结构图 / 流程图 / 建筑平面图 / K 线图 / 统计图）
+
+- **`diagram` 关系与流程原语**：`node` 支持 12 种形状（box / round / pill / diamond / hex / cylinder / ellipse / circle / parallelogram / document / subroutine / terminator），`edge` 支持直连 / 正交、solid / dashed / dotted、单双向箭头、边标签与节点/边级字体；`type=flow|flowchart|structure|architecture|logic|business|economic|org|tree` 决定配色与布局风格；自动分层布局采用 DFS 回边安全拓扑，环路与反馈边（如流程图 `fail -> start`、经济循环图）自动从左右侧边通道折线绕行并标注，LR 超宽自动切 TB；`lane` 泳道按行分带。
+- **`blueprint` 建筑平面图**：`room` / `wall` / `door` / `window` / `dim` / `dimension` / `text` / `note`，支持网格、墙体厚度、门窗与四分之一圆弧开启线、尺寸标注和比例尺；面积单位 m²/㎡ 自动回退为「平米」避免缺字。
+- **`kline` 股票 K 线图**：`data="date,open,high,low,close[,volume];..."` 或 `datafile=`，绘制蜡烛、影线、成交量柱、MA5/10/20 均线、价格轴、日期轴、最新价标签，红涨绿跌，支持 dark / paper 主题。
+- **`chart` 统计图表**：`type=line|area|bar|stacked|hbar|pie|donut|radar|scatter` 以及 `linechart` / `barchart` / `piechart` / `areachart` / `radarchart` 简写；多系列 `series="营收:120,165,198|利润:24,38,52"`，支持 labels、自定义颜色、主题、标题副标题；散点图用 `;` 分隔点。
+- **解析器增强**：支持缩进续行（下一行以 `key=value` 开头自动并入上一语句，适合 kline 的 `data=`、`ma=` 与长 series）；修复逗号分隔参数在 `ReadBare` 处不前进导致的死循环。
+- **Studio 1.14.0 / 示例 / 文档**：Studio 关键字高亮扩至 60 个；案例库 35 个（新增 26–35 图表示例），教程 11 篇（新增 `11_图表语言.txt`）；语言参考新增 §19 图表语法，`--cheatsheet`、`--ref` 与 MCP `imlang_language_reference` 同步。
+- **MCP 同步**：`imlang_render` 工具描述补充 diagram / blueprint / kline / chart 与续行；`imlang_capabilities.scene_primitives` 新增 `diagram/node/edge/lane/blueprint/room/wall/door/window/kline/chart`；服务与语言版本 `1.14.0`，工具数保持 16。
+- **测试与验证**：8 个 Lazarus 工程重编为 `1.14.0.0 / 1.14.0`；CLI 渲染官方示例 26–35 生成 10 张视觉验收样张（流程图、架构图、泳道图、组织图、经济循环、建筑平面、K 线、基础/高级/堆叠统计图），样张见文末图库；`tests/test_templates.lpr`、`tests/test_automatch.lpr`、`scripts/test-mcp.ps1` 回归通过。
+- **发布产物**：`release/Z.ImLang-Workbench-Setup-1.14.0.exe`（44,220,796 字节，SHA-256 `4ED3E187B6FE05E53D0A32AEAC8E5798C1EFA0BE1673D0D0A75618B9FF10E677`；含 Studio 1.14.0、CLI、MCP 16 工具、109 样式缩略图、2225 模板预设、136 主题、70 行业关键词库、35 示例、11 教程与全部图表示例）；安装版端到端测试 `scripts/test-installed-flow.py` 27 项全部通过（PASS=27 FAIL=0）。
 
 ## Z.ImLang 1.13.0 新特性（各行各业内置：70 行业 / 420 行业模板 / 2225 模板 / 136 主题）
 
@@ -207,7 +220,8 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 - `src/Z.ImLang.Catalog.pas`：109 套卡片样式模板、2225 个场景模板（61 个精选场景 + 420 个行业模板 + 1744 个全尺寸样式预设，含 2K/4K 高清档位）与 136 套调色板注册表（`Catalog.Data/HD/Wide/Story/Skin/Registry/Industry/ExtraCommon.inc`）。
 - `src/Z.ImLang.Industries.pas` / `src/Z.ImLang.Industries.Data.inc`：70 个行业的中英文关键词库、行业识别/评分与行业目录文本（`ImDetectIndustries` / `ImIndustryLine` / `ImIndustryCatalogText`）。
 - `src/Z.ImLang.Export.pas`：统一多格式导出层（PNG / PNG24 / WebP 无损与有损 / JPG / BMP32 / BMP24 / GIF / TGA），内置纯 Pascal 的 GIF 与 TGA 编码器，负责透明保留与 matte 合成。
-- `src/Z.ImLang.Engine.pas`：解释器，执行 canvas / 图形 / 图片 / 卡片 / 卡包 / 融合 / 变量 / include / export / exportall 语句。
+- `src/Z.ImLang.Graphs.pas`：图表渲染与布局单元（v1.14.0），实现 `diagram`（节点/边/泳道/分层与回边绕行）、`blueprint`（房间/墙体/门窗/尺寸）、`kline`（K 线/成交量/均线）与 `chart`（9 种统计图）。
+- `src/Z.ImLang.Engine.pas`：解释器，执行 canvas / 图形 / 图片 / 卡片 / 卡包 / 融合 / 图表 / 变量 / include / export / exportall 语句。
 - `src/Z.ImLang.pas`：门面单元，提供 `ImRunText`、`ImRunScriptFile`、`ImLanguageReference`、`ImCheatSheet`、`ImStyleListText`、`ImPaletteListText`、`ZImLangVersion`。
 - `src/Z.ImLang.ProjectFonts.pas`：工程字体打包单元，解析脚本 `font file=` 指令、安全命名、复制到 `<工程名>.fonts/`、重名去重与相对路径改写（`ImPackageProjectFonts` 等）。
 - `src/Z.ImLang.MCP.pas`：原生 MCP 服务单元，`TImMCPCore`（JSON-RPC 分发 + 16 工具 + 7 内嵌示例）与 `TImMCPHttpServer`（跨平台 socket、`/health`、`/mcp`、Bearer 鉴权）。
@@ -219,17 +233,17 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 
 源码在 [`demos/lazarus/`](demos/lazarus/)，共 8 个演示，说明见 [`demos/README.md`](demos/README.md)：
 
-- `_337_ImLangCLI`：命令行解释器，支持 `-e` 内联语句、`-f` 脚本、`-d` 输出目录、`--ref`、`--cheatsheet`、`--list-styles`、`--list-palettes`、`--list-templates`、`--list-industries`。
+- `_337_ImLangCLI`：命令行解释器，支持 `-e` 内联语句、`-f` 脚本、`-d` 输出目录、`--ref`、`--cheatsheet`、`--list-styles`、`--list-palettes`、`--list-templates`、`--list-industries`，并可直接运行 diagram / blueprint / kline / chart 图表脚本。
 - `_338_ImLangStudio`：图形化卡片工作室，左侧字段编辑，右侧样式/色板列表与实时预览（核心库当前已扩至 109 样式 / 136 色板 / 2225 模板 / 70 行业），一键渲染、打包卡包。
 - `_339_ImLangPack`：卡包工厂，一次生成 6 张多风格卡片并显示缩略图，可切换色板重建。
 - `_340_ImLangFusion`：多图融合实验室，4 张源卡 + 6 种融合布局 + 间距 / 圆角滑块，一键融合。
 - `_341_ImLangBatch`：批量卡包生产线，15 个卡包主题批量出图并生成联系表。
 - `_342_ImLangAPI`：库 API 调用演示，用 Pascal 代码直接调用门面函数。
-- `_343_ImLangWorkbench`：Z.ImLang Studio 1.13.0 人类图片生成语言开发环境（LCL 宿主 + Z.DrawEngine 全自绘 UI）：`.lfm` 仅声明宿主窗体与 OpenGL 视图，全部界面由 `ImLangStudioView` 自绘——活动栏、案例库（25 个示例）、教程目录、样式与模板双页库（109 套样式缩略图 + 2225 个模板预设列表，8 类筛选，支持 70 行业自动匹配）、代码编辑器、标尺/网格/棋盘格预览、检查器与颜色选择器、**Z-FontStudio 字体库/生成双页弹窗**与工程字体随存打包；**内置原生 MCP 服务**（启动自动开放 HTTP 端口、状态栏开关、`--mcp` / `--mcp-http` 独立模式）；支持 `--open FILE.ims`；程序本体嵌入 `imlang.ico` 图标与版本资源。
+- `_343_ImLangWorkbench`：Z.ImLang Studio 1.14.0 人类图片生成语言开发环境（LCL 宿主 + Z.DrawEngine 全自绘 UI）：`.lfm` 仅声明宿主窗体与 OpenGL 视图，全部界面由 `ImLangStudioView` 自绘——活动栏、案例库（35 个示例）、教程目录（11 篇）、样式与模板双页库（109 套样式缩略图 + 2225 个模板预设列表，8 类筛选，支持 70 行业自动匹配）、代码编辑器、标尺/网格/棋盘格预览、检查器与颜色选择器、**Z-FontStudio 字体库/生成双页弹窗**与工程字体随存打包；**内置原生 MCP 服务**（启动自动开放 HTTP 端口、状态栏开关、`--mcp` / `--mcp-http` 独立模式）；支持 `--open FILE.ims`；程序本体嵌入 `imlang.ico` 图标与版本资源。
 - `_344_ImLangMCP`：独立原生 MCP 服务命令行程序（`imlang-mcp.exe`，Windows / Linux 双平台），支持 stdio 与 Streamable HTTP、16 个工具、Bearer 鉴权与 `/health`；同样嵌入图标与版本资源。
 - 字体生成与入库改由独立开源项目 **Z-FontStudio** 承担（`zfontstudio-cli.exe`），安装版位于 `tools\zfontstudio-cli.exe`；ImLang 不再内置字体构建器，示例 `.zFont` 位于 `demos/fonts/`。
 
-运行截图位于 [`demos/screenshots/`](demos/screenshots/)，MCP 实跑产物见 `mcp_card.png`、`mcp_pack_fusion.png`、`mcp_hub_proxy_card.png`。
+运行截图位于 [`demos/screenshots/`](demos/screenshots/)，v1.14.0 图表样张与 Studio 界面见文末图库 `sample_v114_*.png`、`studio_v114_graphs.png`；MCP 实跑产物见 `mcp_card.png`、`mcp_pack_fusion.png`、`mcp_hub_proxy_card.png`。
 
 ---
 
@@ -603,3 +617,49 @@ GPL-3.0-or-later。第三方组件（AggPasMod / Anti-Grain Geometry 2.4、pasca
 **农业行业模板：`ind-agriculture-square`（1080×1080，agri 主题）**
 
 ![农业行业方形样张](demos/screenshots/sample_v113_agriculture_sq.png)
+
+### v1.14.0 升级验证（图表语言：流程图 / 架构图 / 泳道 / 组织 / 经济循环 / 建筑平面 / K 线 / 统计图）
+
+**Z.ImLang Studio 1.14.0：左侧 35 个示例（含 10 个图表案例）、实时预览与图表语法高亮**
+
+![Z.ImLang Studio 1.14.0 图表工作台](demos/screenshots/studio_v114_graphs.png)
+
+**流程图：`diagram type=flow`（判断菱形、通过与拒绝分支、虚线重试回边绕行）**
+
+![v1.14 流程图](demos/screenshots/sample_v114_flow.png)
+
+**架构图：`diagram type=architecture`（四层平台分层、hex 网关、cylinder 数据库）**
+
+![v1.14 架构图](demos/screenshots/sample_v114_architecture.png)
+
+**泳道图：`diagram type=flow` + `lane`（报销审批跨角色泳道）**
+
+![v1.14 泳道图](demos/screenshots/sample_v114_swimlane.png)
+
+**组织架构图：`diagram type=org`（三级树结构）**
+
+![v1.14 组织架构图](demos/screenshots/sample_v114_org.png)
+
+**经济循环图：`diagram type=economic`（自动 TB 布局，回边通道清晰）**
+
+![v1.14 经济循环图](demos/screenshots/sample_v114_economic.png)
+
+**建筑平面图：`blueprint`（三居室：房间面积、墙体、门窗四分之一弧、尺寸标注）**
+
+![v1.14 建筑平面图](demos/screenshots/sample_v114_blueprint.png)
+
+**股票 K 线图：`kline`（30 个交易日蜡烛、成交量、MA5/10/20、价格与日期轴）**
+
+![v1.14 股票K线图](demos/screenshots/sample_v114_kline.png)
+
+**统计图表基础组合：折线 / 面积 / 分组柱 / 饼图**
+
+![v1.14 统计图表基础组合](demos/screenshots/sample_v114_charts.png)
+
+**统计图表高级组合：横向条形 / 环形 / 雷达 / 散点**
+
+![v1.14 统计图表高级组合](demos/screenshots/sample_v114_charts2.png)
+
+**堆叠柱状图：`chart type=stacked`（多系列堆叠）**
+
+![v1.14 堆叠柱状图](demos/screenshots/sample_v114_stacked.png)

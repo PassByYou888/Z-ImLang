@@ -2,7 +2,7 @@
 
 > **Development philosophy: human-centered, AI-assisted.** All of Lao Zhang's projects follow this principle: without AI, people can still competently take over and continue the existing development. A repository's source code, documentation and standard engineering workflow are enough to carry on independently of AI; AI is a force that accelerates development, not a barrier to taking over a project.
 
-**Z-ImLang is a pure Object Pascal image generation language**: plain one-line strings in the command line or a script file produce promo cards, card packs, posters, infographics and fused collages. It sits on the Z rendering stack (DrawEngine / MemoryRaster / Agg) and packages layout, palettes and drawing work behind a small text language, eight library units, a human-facing graphical workbench and a native MCP server for AI clients.
+**Z-ImLang is a pure Object Pascal image generation language**: plain one-line strings in the command line or a script file produce promo cards, card packs, posters, infographics and fused collages. It sits on the Z rendering stack (DrawEngine / MemoryRaster / Agg) and packages layout, palettes and drawing work behind a small text language, a modular core library, a human-facing graphical workbench and a native MCP server for AI clients.
 
 - Repository: <https://gitee.com/passbyyou888/Z-ImLang> · <https://github.com/PassByYou888/Z-ImLang>
 - Chinese main document: [`README.md`](README.md); machine-readable summary: [`llms.txt`](llms.txt)
@@ -24,15 +24,28 @@ Z-ImLang is the procedural image language branch of the Z graphics stack. It tar
 - **Card packs**: a `pack` block with `item` lines emits a numbered set of cards and inherits theme, author, tag and size
 - **Multi-image fusion**: `fuse` offers six layouts (grid / row / column / hero / mosaic / overlay) to combine existing pictures or freshly rendered cards; overlay supports mixed blending
 - **Drawing primitives**: canvas, rect / roundrect, ellipse / circle, line, polyline / polygon, star, image / photo, text, para, pill, vignette, noise, blur, stripes, grid, dots, rings, fade
+- **Graph language primitives (v1.14.0)**: `diagram` flowcharts / structure / architecture / logic / business / economic / org-tree / swimlane (12 node shapes, straight/ortho edges, solid/dashed/dotted, single/double arrowheads, edge labels, automatic layered layout with back-edge routing); `blueprint` floor plans (rooms, walls, doors with swing arcs, windows, dimensions, grid and scale bar); `kline` stock candlestick charts (OHLCV, volume, MA5/10/20, price/date axes); `chart` statistical charts (line / area / bar / stacked / hbar / pie / donut / radar / scatter), all honoring themes, titles and fonts
 - **Script features**: variables `let / var / set`, `$name` / `${name|default}` interpolation, `include` fragments, `theme`, `echo`, `end`
 - **Image compositing**: cover / contain / stretch fit, rounded corners, circular avatars, shadow, opacity, grayscale, tint, focus point and sixteen blend modes
 - **Multi-format export**: `export` / `exportall` / `save` write PNG, PNG24, WebP (lossless/lossy), JPG, BMP (32/24-bit), GIF and TGA (9 formats) with quality and matte colour controls
 - **Alpha channel**: `canvas ... bg=transparent`, RGBA colours, alpha-preserving fusion and transparent card backgrounds for game UI, icons and stickers
-- **Human workbench (Z.ImLang Studio 1.13.0)**: a dark professional IDE drawn entirely with Z.DrawEngine: example library (25 examples), 10 embedded tutorials, a dual style/template library (109 real style thumbnails + a scrollable list of all 2225 template presets with 8 category filters including HD/portrait aggregates and a template parameter form that inserts `card template=...`), syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard, 4 layouts and a detachable preview window, a 9-format export matrix, quality slider and an HSV/alpha color picker; integrated **Z-FontStudio** font library and one-click generation, with automatic `<project>.fonts/` packaging on save so projects render cross-platform; top-bar **Auto Match / SD Image / AI Compose** dialogs: Auto Match reads folders, files or pasted text, profiles the data, ranks all 2225 templates after detecting the industry, fills slots and emits a portable `.ims` script plus preview; one script works across Studio, CLI, API and MCP
+- **Human workbench (Z.ImLang Studio 1.14.0)**: a dark professional IDE drawn entirely with Z.DrawEngine: example library (35 examples including 10 v1.14 graph examples), 11 embedded tutorials (including Graph Language), a dual style/template library (109 real style thumbnails + a scrollable list of all 2225 template presets with 8 category filters including HD/portrait aggregates and a template parameter form that inserts `card template=...`), syntax-highlighted editor with 60 keywords (diagram / blueprint / kline / chart and more), live preview with rulers/grid/alpha checkerboard, 4 layouts and a detachable preview window, a 9-format export matrix, quality slider and an HSV/alpha color picker; integrated **Z-FontStudio** font library and one-click generation, with automatic `<project>.fonts/` packaging on save so projects render cross-platform; top-bar **Auto Match / SD Image / AI Compose** dialogs: Auto Match reads folders, files or pasted text, profiles the data, ranks all 2225 templates after detecting the industry, fills slots and emits a portable `.ims` script plus preview; one script works across Studio, CLI, API and MCP
 - **Embedded MCP in the GUI binary**: the normal Studio launch automatically exposes the built-in Streamable HTTP MCP server at `127.0.0.1:19892/mcp` (green status-bar pill toggles it); the same exe also runs headless as `--mcp` (stdio) or `--mcp-http`; the standalone `imlang-mcp.exe` exposes the same 16 tools (including `imlang_auto_compose`, `imlang_list_industries`, `imlang_sd_status`, `imlang_sd_generate` and `imlang_ai_compose`), 9 export formats and Alpha transparency
 - **Bundled Z-AgentHub agent loop**: the installer ships the Z-AgentHub runtime (`agenthub\`) and portable Python (`tools\python\`) and generates `agenthub\z_agenthub.json` pointing at `imlang-mcp.exe --stdio`; a user describes a card in Z-AgentHub, the agent writes Z.ImLang code, and MCP renders the image (offline-capable with any model backend the user configures)
 
 ---
+
+## What's new in Z.ImLang 1.14.0 (graph language: flow / architecture / floor plans / candlesticks / charts)
+
+- **`diagram` relation and flow primitive**: `node` supports 12 shapes (box / round / pill / diamond / hex / cylinder / ellipse / circle / parallelogram / document / subroutine / terminator); `edge` supports straight/ortho routing, solid/dashed/dotted styles, single/double arrowheads, labels and node/edge fonts; `type=flow|flowchart|structure|architecture|logic|business|economic|org|tree` selects colour and layout style; automatic layered layout uses DFS back-edge-safe ranking so loops and feedback edges route along side channels with labels, LR falls back to TB when too wide, and `lane` creates swimlane rows.
+- **`blueprint` floor plans**: `room` / `wall` / `door` / `window` / `dim` / `dimension` / `text` / `note` with grid, wall thickness, quarter-circle door swing arcs, dimension lines and scale bar; m²/㎡ falls back to 平米 to avoid missing glyphs.
+- **`kline` stock candlestick chart**: `data="date,open,high,low,close[,volume];..."` or `datafile=`; draws candles, wicks, volume bars, MA5/10/20, price/date axes and last-price tag, red up / green down, dark and paper themes.
+- **`chart` statistical charts**: `type=line|area|bar|stacked|hbar|pie|donut|radar|scatter` plus `linechart` / `barchart` / `piechart` / `areachart` / `radarchart` aliases; multi-series `series="Revenue:120,165,198|Profit:24,38,52"`, labels, custom colours, themes and titles; scatter points separated by `;`.
+- **Parser upgrades**: indented continuation lines starting with `key=value` join the previous statement (for long kline `data=` / `ma=` and series); fixed an infinite loop in comma-separated argument parsing.
+- **Studio 1.14.0 / examples / docs**: keyword highlighting expanded to 60 keywords; example library has 35 examples (new 26–35 graph examples) and 11 tutorials (new `11_图表语言.txt`); language reference gains section 19, synced to `--cheatsheet`, `--ref` and MCP `imlang_language_reference`.
+- **MCP sync**: `imlang_render` description covers diagram / blueprint / kline / chart and continuations; `imlang_capabilities.scene_primitives` adds `diagram/node/edge/lane/blueprint/room/wall/door/window/kline/chart`; service and language versions are `1.14.0`, tool count stays 16.
+- **Verification**: all eight Lazarus binaries rebuilt as `1.14.0.0 / 1.14.0`; CLI renders official examples 26–35 into ten reviewed samples (flow, architecture, swimlane, org, economic cycle, floor plan, K-line and basic/advanced/stacked charts) shown in the gallery at the end; `tests/test_templates.lpr`, `tests/test_automatch.lpr` and `scripts/test-mcp.ps1` pass.
+- **Release artifact**: `release/Z.ImLang-Workbench-Setup-1.14.0.exe` (44,220,796 bytes, SHA-256 `4ED3E187B6FE05E53D0A32AEAC8E5798C1EFA0BE1673D0D0A75618B9FF10E677`; Studio 1.14.0, CLI, MCP with 16 tools, 109 style thumbnails, 2225 template presets, 136 palettes/themes, 70-industry keyword library, 35 examples, 11 tutorials and all graph examples); installed end-to-end test `scripts/test-installed-flow.py` passes 27/27 (PASS=27 FAIL=0).
 
 ## What's new in Z.ImLang 1.13.0 (industry packs: 70 verticals / 420 industry templates / 2225 templates / 136 themes)
 
@@ -209,7 +222,8 @@ The status-bar `MCP · 已开启` pill shows the server state and toggles the li
 - `src/Z.ImLang.Catalog.pas`: registry of 109 card styles, 2225 scene templates (61 curated + 420 industry + 1744 full-size style presets incl. 2K/4K HD) and 136 palettes (`Catalog.Data/HD/Wide/Story/Skin/Registry/Industry/ExtraCommon.inc`).
 - `src/Z.ImLang.Industries.pas` / `src/Z.ImLang.Industries.Data.inc`: 70 industry verticals with Chinese/English keyword aliases, detection/scoring and catalog text (`ImDetectIndustries` / `ImIndustryLine` / `ImIndustryCatalogText`).
 - `src/Z.ImLang.Export.pas`: unified export layer for PNG / PNG24 / WebP lossless and lossy / JPG / BMP32 / BMP24 / GIF / TGA, including pure Pascal GIF and TGA encoders plus alpha/matte handling.
-- `src/Z.ImLang.Engine.pas`: interpreter for canvas, shapes, images, cards, packs, fusion, variables, include, export and exportall.
+- `src/Z.ImLang.Graphs.pas`: graph rendering and layout unit (v1.14.0) implementing `diagram` (nodes/edges/lanes/layering/back-edge routing), `blueprint` (rooms/walls/doors/windows/dimensions), `kline` (candles/volume/MA) and `chart` (9 statistical chart types).
+- `src/Z.ImLang.Engine.pas`: interpreter for canvas, shapes, images, cards, packs, fusion, graphs, variables, include, export and exportall.
 - `src/Z.ImLang.pas`: facade with `ImRunText`, `ImRunScriptFile`, `ImLanguageReference`, `ImCheatSheet`, `ImStyleListText`, `ImPaletteListText`, `ZImLangVersion`.
 - `src/Z.ImLang.ProjectFonts.pas`: project font packaging (`ImPackageProjectFonts`, directive parsing, ASCII-safe stems, collision suffixes, relative path rewriting).
 - `src/Z.ImLang.MCP.pas`: native MCP server unit with `TImMCPCore` (JSON-RPC dispatch, 16 tools, 7 embedded examples) and `TImMCPHttpServer` (cross-platform socket, `/health`, `/mcp`, Bearer auth).
@@ -227,7 +241,7 @@ Sources for all 8 demos are under [`demos/lazarus/`](demos/lazarus/); notes are 
 - `_340_ImLangFusion`: fusion lab with four source cards, six layouts, gap and radius sliders and one-click fusion.
 - `_341_ImLangBatch`: batch pipeline rendering 15 themed packs and a contact sheet.
 - `_342_ImLangAPI`: Pascal library API demo calling the facade directly.
-- `_343_ImLangWorkbench`: Z.ImLang Studio 1.13.0 human development environment (LCL host + Z.DrawEngine custom-drawn UI): the `.lfm` declares only the host form and OpenGL view while `ImLangStudioView` draws the activity rail, example library (25 examples), tutorial directory, dual style/template library (109 style thumbnails + 2225 template presets with 8 category filters, industry-aware auto-match and a template parameter form that inserts `card template=...`), editor, ruler/grid/checkerboard preview, inspector, color picker and the two-page Z-FontStudio font dialog, plus project-font packaging; **embedded native MCP server** (auto HTTP on launch, status-bar toggle, `--mcp` / `--mcp-http` headless modes); supports `--open FILE.ims`; dedicated icon and version resource embedded in the exe.
+- `_343_ImLangWorkbench`: Z.ImLang Studio 1.14.0 human development environment (LCL host + Z.DrawEngine custom-drawn UI): the `.lfm` declares only the host form and OpenGL view while `ImLangStudioView` draws the activity rail, example library (35 examples), tutorial directory (11 docs), dual style/template library (109 style thumbnails + 2225 template presets with 8 category filters, industry-aware auto-match and a template parameter form that inserts `card template=...`), editor, ruler/grid/checkerboard preview, inspector, color picker and the two-page Z-FontStudio font dialog, plus project-font packaging; **embedded native MCP server** (auto HTTP on launch, status-bar toggle, `--mcp` / `--mcp-http` headless modes); supports `--open FILE.ims`; dedicated icon and version resource embedded in the exe.
 - `_344_ImLangMCP`: standalone native MCP server executable (`imlang-mcp.exe`, Windows / Linux) with stdio and Streamable HTTP transports, 16 tools, Bearer auth and `/health`; icon and version resource embedded.
 - Font generation and library management are provided by the independent **Z-FontStudio** project (`zfontstudio-cli.exe`), installed at `tools\zfontstudio-cli.exe`; Z-ImLang no longer bundles a font builder. Sample `.zFont` files live in `demos/fonts/`.
 
@@ -599,3 +613,49 @@ GPL-3.0-or-later. Third-party components (AggPasMod / Anti-Grain Geometry 2.4, p
 **Agriculture industry template: `ind-agriculture-square` (1080x1080, agri theme)**
 
 ![Agriculture industry square sample](demos/screenshots/sample_v113_agriculture_sq.png)
+
+### v1.14.0 verification (graph language: flow / architecture / swimlane / org / economic / blueprint / K-line / charts)
+
+**Z.ImLang Studio 1.14.0: 35 examples (10 graph cases), live preview and graph syntax highlighting**
+
+![Z.ImLang Studio 1.14.0 graph workbench](demos/screenshots/studio_v114_graphs.png)
+
+**Flowchart: `diagram type=flow` (decision diamond, pass/reject branches, dashed retry loop routed around the side)**
+
+![v1.14 flowchart](demos/screenshots/sample_v114_flow.png)
+
+**Architecture: `diagram type=architecture` (four layers, hex gateway, cylinder database)**
+
+![v1.14 architecture](demos/screenshots/sample_v114_architecture.png)
+
+**Swimlane: `diagram type=flow` + `lane` (reimbursement approval across roles)**
+
+![v1.14 swimlane](demos/screenshots/sample_v114_swimlane.png)
+
+**Org chart: `diagram type=org` (three-level tree)**
+
+![v1.14 org chart](demos/screenshots/sample_v114_org.png)
+
+**Economic cycle: `diagram type=economic` (automatic TB layout with side-channel back edges)**
+
+![v1.14 economic cycle](demos/screenshots/sample_v114_economic.png)
+
+**Floor plan: `blueprint` (three-bedroom apartment: room areas, walls, door swing arcs, dimensions)**
+
+![v1.14 floor plan](demos/screenshots/sample_v114_blueprint.png)
+
+**Stock K-line: `kline` (30 trading days, volume, MA5/10/20, price and date axes)**
+
+![v1.14 stock K-line](demos/screenshots/sample_v114_kline.png)
+
+**Basic chart pack: line / area / grouped bar / pie**
+
+![v1.14 basic charts](demos/screenshots/sample_v114_charts.png)
+
+**Advanced chart pack: horizontal bar / donut / radar / scatter**
+
+![v1.14 advanced charts](demos/screenshots/sample_v114_charts2.png)
+
+**Stacked bar chart: `chart type=stacked`**
+
+![v1.14 stacked bar](demos/screenshots/sample_v114_stacked.png)
