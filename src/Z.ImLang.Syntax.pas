@@ -197,6 +197,7 @@ var
   Key, Val: string;
   Closed: Boolean;
   KWStart: Integer;
+  Q, Q2: Integer;
 
   procedure SkipSpaces;
   begin
@@ -317,7 +318,7 @@ begin
           LineStart := P;
           Continue;
         end;
-      if (C = ' ') or (C = #9) or (C = ';') then
+      if (C = ' ') or (C = #9) or (C = ';') or (C = ',') then
         begin
           Inc(P);
           Continue;
@@ -353,7 +354,9 @@ begin
       else
         begin
           { Not a word: report once and skip the token so parsing can go on. }
+          Q := P;
           ReadBare(Val);
+          if P = Q then Inc(P);
           ImAddDiag(Diags, Line, St.Col, 'unexpected token "' + Val + '"', False);
           Continue;
         end;
@@ -373,7 +376,26 @@ begin
               Continue;
             end;
           if C = #10 then
+            begin
+              { Allow indented continuation lines that begin with a key=value pair. }
+              Q := P + 1;
+              while (Q <= N) and ((Src[Q] = ' ') or (Src[Q] = #9)) do Inc(Q);
+              if (Q <= N) and IsIdentStart(Src[Q]) then
+                begin
+                  Q2 := Q;
+                  while (Q2 <= N) and IsIdentChar(Src[Q2]) do Inc(Q2);
+                  while (Q2 <= N) and ((Src[Q2] = ' ') or (Src[Q2] = #9)) do Inc(Q2);
+                  if (Q2 <= N) and ((Src[Q2] = '=') or ((Ord(Src[Q2]) = $EF) and (Copy(Src, Q2, 3) = #$EF#$BC#$9D))) then
+                    begin
+                      Inc(P);
+                      Inc(Line);
+                      LineStart := P;
+                      P := Q;
+                      Continue;
+                    end;
+                end;
               Break;
+            end;
           if C = ';' then
             begin
               Inc(P);

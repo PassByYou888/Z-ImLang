@@ -137,6 +137,10 @@ begin
     'arrow from="140,470" to="360,300" style=dashed curve=-40 color=#38bdf8 label="link A"' + #10 +
     'callout "说明文字" 120 520 w=420 target="360,300" accent=#38bdf8 bar=5 font="body"' + #10 +
     'hud 700 420 480 260 style=frame title="SYSTEM" subtitle="overlay" scan=true grid=true crosshair=true' + #10 +
+    'diagram type=flow x=40 y=40 w=1200 h=760 title="流程"  node a "接单" shape=round  node b "校验" shape=diamond  edge a b label="提交"  enddiagram' + #10 +
+    'blueprint x=40 y=40 w=1400 h=860 grid=true  room x=60 y=60 w=600 h=420 label="客厅" area="38.8 m²"  wall x1=60 y1=60 x2=1120 y2=60  door x=150 y=480 w=90 dir=h  endblueprint' + #10 +
+    'kline x=40 y=40 w=1200 h=700 data="2025-11-03,42.1,43.8,41.6,43.5,1280000;..." ma="5,10,20" volume=true' + #10 +
+    'chart type=bar x=40 y=40 w=1200 h=700 labels="Q1,Q2,Q3" series="营收:120,165,198|利润:24,38,52"' + #10 +
     'vignette 0.4   noise 6   stripes 0 520 1200 100 gap=28 thick=8 angle=-30' + #10 +
     'dots 0 0 400 200 gap=28 radius=3  rings 600 300 60 40 4  grid 0 0 800 600 step=40' + #10 +
     'blur 8   fade 0 500 1200 130 color=#000 opacity=0.6' + #10 +
@@ -241,6 +245,43 @@ begin
     Sb.AppendLine('      [gridstep=32] [crosshair=true] [targetr=] [title=] [subtitle=] [text=]');
     Sb.AppendLine('      [titlesize=] [subsize=] [titlecolor=] [subcolor=] [pad=16] [font=]');
     Sb.AppendLine('      HUD overlays brackets, reticle, scanlines, grid and labels over images.');
+    Sb.AppendLine('');
+    Sb.AppendLine('GRAPH, BLUEPRINT, KLINE AND CHART PRIMITIVES (v1.14)');
+    Sb.AppendLine('  diagram [type=flow|flowchart|structure|architecture|logic|business|economic|org|tree]');
+    Sb.AppendLine('      [kind=] [layout=LR|RL|TB|BT] [x=36 y=36 w=1328 h=828] [theme=] [title=] [subtitle=]');
+    Sb.AppendLine('      [grid=true] [pad=] [columns=] [gapx=] [gapy=] [nodew=] [nodeh=] [font=]');
+    Sb.AppendLine('    node ID "label" [shape=box|round|pill|diamond|hex|cylinder|ellipse|circle|parallelogram|document|terminator]');
+    Sb.AppendLine('         [accent=] [fill=] [textcolor=] [tag="..."] [lane="lane name"] [level=N] [x=] [y=] [w=] [h=] [font=]');
+    Sb.AppendLine('    edge FROM TO [label="..."] [style=solid|dashed|dotted|curve] [route=straight|ortho]');
+    Sb.AppendLine('         [color=] [lw=] [arrow=end|both|none] [double=true] [font=]');
+    Sb.AppendLine('    lane "name" [height=] [color=]');
+    Sb.AppendLine('  enddiagram');
+    Sb.AppendLine('      Auto layered layout with DFS back-edge-safe ranking: cycles and feedback edges are routed');
+    Sb.AppendLine('      around the side. LR switches to TB when columns overflow. Lanes become swimlane rows.');
+    Sb.AppendLine('');
+    Sb.AppendLine('  blueprint [x=36 y=36 w=1528 h=928] [theme=paper] [title=] [subtitle=] [grid=true]');
+    Sb.AppendLine('      [gridstep=32] [scale=80] [pad=] [bg=] [wallcolor=] [roomcolor=] [gridcolor=] [font=]');
+    Sb.AppendLine('    room x= y= w= h= [label=] [area=] [color=] [sub=]');
+    Sb.AppendLine('    wall x1= y1= x2= y2= [thick=] [color=]');
+    Sb.AppendLine('    door x= y= [w=] [dir=h|v] [thick=] [swing=90] [color=]');
+    Sb.AppendLine('    window x= y= [w=] [dir=h|v] [thick=] [color=]');
+    Sb.AppendLine('    dim|dimension x1= y1= x2= y2= [offset=-26] [label=]');
+    Sb.AppendLine('    text "..." x= y= [size=] [color=]    note "..." x= y= [size=] [color=]');
+    Sb.AppendLine('  endblueprint');
+    Sb.AppendLine('      Relative coordinates; m²/㎡ in room labels automatically becomes 平米 for font fallback.');
+    Sb.AppendLine('');
+    Sb.AppendLine('  kline x= y= w= h= [theme=dark|paper] [title=] [subtitle=]');
+    Sb.AppendLine('      data="date,open,high,low,close[,volume];..." | datafile="prices.csv"');
+    Sb.AppendLine('      [ma=5,10,20] [volume=true] [up=#ef4444] [down=#22c55e] [labelsize=13]');
+    Sb.AppendLine('      Candles + wicks + volume bars + moving averages + price/date axes + last price tag.');
+    Sb.AppendLine('');
+    Sb.AppendLine('  chart|linechart|barchart|piechart|areachart|radarchart [type=line|area|bar|stacked|hbar|pie|donut|radar|scatter]');
+    Sb.AppendLine('      x= y= w= h= [theme=dark|paper] [title=] [subtitle=] [labels="A,B,C"]');
+    Sb.AppendLine('      data="10,20,30" | series="Series A:10,20,30|Series B:5,8,12"');
+    Sb.AppendLine('      [colors=#38bdf8,#a78bfa,#34d399] [font=]');
+    Sb.AppendLine('      Scatter points are separated by ";" inside each series value list.');
+    Sb.AppendLine('');
+    Sb.AppendLine('  Multiline continuation: indented following lines beginning with key=value are joined.');
     Sb.AppendLine('');
     Sb.AppendLine('STYLED CARDS  (also `poster`)');
     Sb.AppendLine('  card style=NAME | template=NAME [title=] [subtitle=] [body=] [tag=] [author=] [date=] [footer=]');

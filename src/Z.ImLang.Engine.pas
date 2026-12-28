@@ -27,7 +27,7 @@ uses
   SysUtils, Classes, Math,
   Z.Core, Z.Geometry2D, Z.MemoryRaster,
   Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog,
-  Z.ImLang.Export, Z.ImLang.Integrations;
+  Z.ImLang.Graphs, Z.ImLang.Export, Z.ImLang.Integrations;
 
 type
   TImRunOptions = record
@@ -93,6 +93,8 @@ type
     FPackH: Integer;
     FPackSeq: Integer;
     FQuiet: Boolean;
+    FDiagram: TImDiagram;
+    FPlan: TImPlan;
     FActiveFontName: string;
     FActiveFontPath: string;
     FFontDirs: TImStringArray;
@@ -143,6 +145,10 @@ type
     procedure DoPill(const St: TImStmt);
     procedure DoGenerative(const St: TImStmt);
     procedure DoInclude(const St: TImStmt; var Stopped: Boolean);
+    procedure RenderOpenBlocks;
+    procedure ResolveGraphFonts;
+    procedure DoKLine(const St: TImStmt);
+    procedure DoChart(const St: TImStmt);
     procedure TmpPackDims(const St: TImStmt);
   public
     constructor Create(const Opt: TImRunOptions; const BaseDir: string);
@@ -168,7 +174,7 @@ end;
 
 function ImLangVersion: string;
 begin
-  Result := '1.13.0';
+  Result := '1.14.0';
 end;
 
 { --------------------------------------------------------------------------- }
@@ -362,6 +368,8 @@ begin
   FDepth := 0;
   FPack := False;
   FDefaultOut := Opt.OutputFile;
+  ImDiagramInit(FDiagram);
+  ImPlanInit(FPlan);
   SetLength(FFontDirs, 0);
   SetLength(FAliasNames, 0);
   SetLength(FAliasPaths, 0);
@@ -2737,8 +2745,6 @@ begin
       DoLLM(LSt)
   else if (K = 'llm_script') or (K = 'ai_script') then
       DoLLMScript(LSt, Stopped)
-  else if K = 'text' then
-      DoText(LSt)
   else if (K = 'para') or (K = 'paragraph') or (K = 'block') then
       DoPara(LSt)
   else if (K = 'pill') or (K = 'badge') or (K = 'chip') then
@@ -2777,6 +2783,90 @@ begin
     begin
       FPack := False;
     end
+  else if K = 'diagram' then
+    begin
+      EnsureCanvas(0, 0);
+      if FDiagram.Active then
+          AddDiag(LSt, 'diagram: a diagram block is already open (missing enddiagram?)', False)
+      else
+        begin
+          if FSurface <> nil then
+            begin
+              V := '';
+              if not ImDiagramBegin(FDiagram, A, FSurface.W, FSurface.H, FTheme, V) then
+                  AddDiag(LSt, 'diagram: ' + V, False);
+            end
+          else
+              AddDiag(LSt, 'diagram: no canvas', False);
+        end;
+    end
+  else if (K = 'node') or (K = 'diagram_node') then
+    begin
+      if FDiagram.Active then ImDiagramAddNode(FDiagram, A)
+      else AddDiag(LSt, 'node: must appear inside diagram ... enddiagram', False);
+    end
+  else if (K = 'edge') or (K = 'diagram_edge') then
+    begin
+      if FDiagram.Active then ImDiagramAddEdge(FDiagram, A)
+      else AddDiag(LSt, 'edge: must appear inside diagram ... enddiagram', False);
+    end
+  else if (K = 'lane') or (K = 'swimlane') then
+    begin
+      if FDiagram.Active then ImDiagramAddLane(FDiagram, A)
+      else AddDiag(LSt, K + ': must appear inside diagram ... enddiagram', False);
+    end
+  else if (K = 'enddiagram') or (K = 'endflow') then
+    begin
+      if FDiagram.Active then RenderOpenBlocks
+      else AddDiag(LSt, 'enddiagram: no diagram block is open', False);
+    end
+  else if (K = 'blueprint') or (K = 'floorplan') then
+    begin
+      EnsureCanvas(0, 0);
+      if FPlan.Active then
+          AddDiag(LSt, 'blueprint: a blueprint block is already open (missing endblueprint?)', False)
+      else
+        begin
+          if FSurface <> nil then
+            begin
+              V := '';
+              if not ImPlanBegin(FPlan, A, FSurface.W, FSurface.H, FTheme, V) then
+                  AddDiag(LSt, 'blueprint: ' + V, False);
+            end
+          else
+              AddDiag(LSt, 'blueprint: no canvas', False);
+        end;
+    end
+  else if (K = 'wall') or (K = 'room') or (K = 'door') or (K = 'window') or (K = 'dim') or (K = 'dimension') then
+    begin
+      if FPlan.Active then
+        begin
+          if K = 'dimension' then ImPlanAddItem(FPlan, 'dim', A)
+          else ImPlanAddItem(FPlan, K, A);
+        end
+      else
+          AddDiag(LSt, K + ': must appear inside blueprint ... endblueprint', False);
+    end
+  else if (K = 'text') and FPlan.Active then
+      ImPlanAddItem(FPlan, 'text', A)
+  else if (K = 'note') and FPlan.Active then
+      ImPlanAddItem(FPlan, 'text', A)
+  else if (K = 'endblueprint') or (K = 'endplan') then
+    begin
+      if FPlan.Active then RenderOpenBlocks
+      else AddDiag(LSt, 'endblueprint: no blueprint block is open', False);
+    end
+  else if K = 'text' then
+      DoText(LSt)
+  else if K = 'kline' then
+      DoKLine(LSt)
+  else if (K = 'chart') or (K = 'linechart') or (K = 'barchart') or (K = 'piechart') or (K = 'areachart') or (K = 'radarchart') then
+    begin
+      if (K = 'chart') and (LowerCase(ImTrim(ImArg(A, 'type', ''))) = 'kline') then
+          DoKLine(LSt)
+      else
+          DoChart(LSt);
+    end
   else if (K = 'fuse') or (K = 'collage') or (K = 'combine') then
     begin
       DoFuse(LSt, OK);
@@ -2796,6 +2886,119 @@ begin
     end
   else
       AddDiag(LSt, 'unknown command "' + LSt.KwRaw + '"', False);
+end;
+
+procedure TInterp.ResolveGraphFonts;
+var
+  I: Integer;
+  N, P: string;
+  PrevN, PrevP: string;
+begin
+  if FSurface = nil then Exit;
+  PrevN := FActiveFontName;
+  PrevP := FActiveFontPath;
+  if FDiagram.Active then
+    begin
+      if ImTrim(FDiagram.Query) <> '' then
+        begin
+          if EnsureSurfaceFont(FDiagram.Query, '', N, P) then FDiagram.FontAlias := N
+          else ImAddDiag(FDiags, 1, 1, 'diagram font not found: ' + FDiagram.Query, False);
+        end;
+      for I := 0 to High(FDiagram.Nodes) do
+          if ImTrim(FDiagram.Nodes[I].Query) <> '' then
+            begin
+              if EnsureSurfaceFont(FDiagram.Nodes[I].Query, '', N, P) then
+                  FDiagram.Nodes[I].FontAlias := N
+              else
+                  ImAddDiag(FDiags, 1, 1, 'diagram node font not found: ' + FDiagram.Nodes[I].Query, False);
+            end;
+      for I := 0 to High(FDiagram.Edges) do
+          if ImTrim(FDiagram.Edges[I].Query) <> '' then
+            begin
+              if EnsureSurfaceFont(FDiagram.Edges[I].Query, '', N, P) then
+                  FDiagram.Edges[I].FontAlias := N
+              else
+                  ImAddDiag(FDiags, 1, 1, 'diagram edge font not found: ' + FDiagram.Edges[I].Query, False);
+            end;
+    end;
+  if FPlan.Active then
+      if ImTrim(FPlan.Query) <> '' then
+        begin
+          if EnsureSurfaceFont(FPlan.Query, '', N, P) then FPlan.FontAlias := N
+          else ImAddDiag(FDiags, 1, 1, 'blueprint font not found: ' + FPlan.Query, False);
+        end;
+  PopFont(PrevN, PrevP);
+end;
+
+procedure TInterp.RenderOpenBlocks;
+var
+  PrevN, PrevP, Err: string;
+begin
+  EnsureCanvas(0, 0);
+  if FSurface = nil then Exit;
+  if FDiagram.Active then
+    begin
+      ResolveGraphFonts;
+      PushFont(FDiagram.Query, PrevN, PrevP);
+      if not ImDiagramRender(FSurface, FDiagram, Err) then
+          ImAddDiag(FDiags, 1, 1, 'diagram: ' + Err, False);
+      PopFont(PrevN, PrevP);
+    end;
+  if FPlan.Active then
+    begin
+      ResolveGraphFonts;
+      PushFont(FPlan.Query, PrevN, PrevP);
+      if not ImPlanRender(FSurface, FPlan, Err) then
+          ImAddDiag(FDiags, 1, 1, 'blueprint: ' + Err, False);
+      PopFont(PrevN, PrevP);
+    end;
+end;
+
+procedure TInterp.DoKLine(const St: TImStmt);
+var
+  A: TImArgs;
+  X, Y, W, H, Err: string;
+  PrevN, PrevP: string;
+begin
+  A := St.Args;
+  EnsureCanvas(0, 0);
+  if FSurface = nil then Exit;
+  X := ImArg(A, 'x', '0');
+  Y := ImArg(A, 'y', '0');
+  W := ImArg(A, 'w', '0');
+  H := ImArg(A, 'h', '0');
+  PrevN := FActiveFontName;
+  PrevP := FActiveFontPath;
+  PushFont(FontArgOf(A), PrevN, PrevP);
+  if not ImRenderKLine(FSurface, A, FTheme, Err) then
+      AddDiag(St, 'kline: ' + Err, False);
+  PopFont(PrevN, PrevP);
+end;
+
+procedure TInterp.DoChart(const St: TImStmt);
+var
+  A: TImArgs;
+  PrevN, PrevP, Err, Ty: string;
+begin
+  A := St.Args;
+  if not ImArgHas(A, 'type') then
+    begin
+      Ty := LowerCase(St.Kw);
+      if Ty = 'linechart' then Ty := 'line'
+      else if Ty = 'barchart' then Ty := 'bar'
+      else if Ty = 'piechart' then Ty := 'pie'
+      else if Ty = 'areachart' then Ty := 'area'
+      else if Ty = 'radarchart' then Ty := 'radar';
+      ImArgsAdd(A, 'type', Ty);
+    end;
+  EnsureCanvas(0, 0);
+  if FSurface = nil then Exit;
+  PrevN := FActiveFontName;
+  PrevP := FActiveFontPath;
+  PushFont(FontArgOf(A), PrevN, PrevP);
+  if not ImRenderChart(FSurface, A, FTheme, Err) then
+      AddDiag(St, 'chart: ' + Err, False);
+  PopFont(PrevN, PrevP);
 end;
 
 procedure TInterp.TmpPackDims(const St: TImStmt);
@@ -2830,6 +3033,8 @@ begin
       ImAddDiag(FDiags, D[I].Line, D[I].Col, D[I].Msg, D[I].Fatal);
   Stopped := False;
   ExecScript(Script, Stopped);
+  if FDiagram.Active or FPlan.Active then
+      RenderOpenBlocks;
   AutoSave;
   HasError := False;
   for I := 0 to High(FDiags) do

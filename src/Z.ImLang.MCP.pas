@@ -63,17 +63,18 @@ uses
 const
   C_IMLANG_MCP_PROTOCOL_DEFAULT = '2025-06-18';
   C_IMLANG_MCP_SERVER_DEFAULT = 'imlang-mcp';
-  C_IMLANG_MCP_VERSION = '1.13.0';
+  C_IMLANG_MCP_VERSION = '1.14.0';
   C_IMLANG_MCP_HTTP_PATH = '/mcp';
   C_IMLANG_MCP_MAX_BODY = 8 * 1024 * 1024;
   C_IMLANG_MCP_TOOL_COUNT = 16;
 
-  ScenePrimitives: array [0 .. 32] of string = (
+  ScenePrimitives: array [0 .. 43] of string = (
     'canvas', 'font', 'image', 'sd_image', 'text', 'para', 'pill', 'roundrect', 'rect',
     'ellipse', 'circle', 'line', 'polyline', 'polygon', 'star', 'arrow',
     'callout', 'hud', 'fade', 'vignette', 'noise', 'blur', 'stripes',
     'grid', 'dots', 'rings', 'card', 'pack', 'fuse', 'export', 'exportall',
-    'llm', 'llm_script');
+    'diagram', 'node', 'edge', 'lane', 'blueprint', 'room', 'wall', 'door', 'window',
+    'kline', 'chart', 'llm', 'llm_script');
 
 type
   TShellJsonKind = (jkNull, jkBool, jkNumber, jkString, jkArray, jkObject);
@@ -1218,7 +1219,7 @@ const
     '"format":{"type":"string","description":"Output format: png, png24, webp, webplossy, jpg, bmp, bmp24, gif, tga."},' +
     '"quality":{"type":"integer","description":"Quality 1-100 for lossy jpg/webplossy.","minimum":1,"maximum":100},' +
     '"matte":{"type":"string","description":"Matte color for formats without alpha, e.g. #ffffff."},' +
-    '"theme":{"type":"string","description":"Default palette name (64 palettes; see imlang_list_palettes)."},' +
+    '"theme":{"type":"string","description":"Default palette name (136 palettes; see imlang_list_palettes)."},' +
     '"width":{"type":"integer","description":"Default canvas width."},' +
     '"height":{"type":"integer","description":"Default canvas height."}' +
     '},"additionalProperties":false}';
@@ -1317,9 +1318,9 @@ begin
     ToolToJson('imlang_capabilities',
       'Report Z.ImLang MCP version, supported export formats, card styles, palettes, fusion layouts and workspace.', S_NOARGS) + ',' +
     ToolToJson('imlang_render',
-      'Run a full Z.ImLang script (inline script or script_file). Supports canvas, shapes, text, card, pack, fuse, export, exportall, Alpha, candidate fonts (font_dir/file/name), arrows/connectors, callouts, HUD, image layers and blend modes.', S_RENDER) + ',' +
+      'Run a full Z.ImLang script (inline script or script_file). Supports canvas, shapes, text, card, pack, fuse, export, exportall, Alpha, candidate fonts (font_dir/file/name), arrows/connectors, callouts, HUD, image layers, blend modes, plus v1.14 graph primitives: diagram (flow/structure/architecture/org/swimlane/economic/logic with node shapes and edges), blueprint (rooms/walls/doors/windows/dimensions), kline (OHLCV candles + volume + MA) and chart (line/area/bar/stacked/hbar/pie/donut/radar/scatter).', S_RENDER) + ',' +
     ToolToJson('imlang_render_card',
-      'Render one styled card or scene template (v1.13: 109 styles + 2225 templates, 136 palettes, 70 industries, 720p/1080p/2K/4K/portrait presets) from structured fields (template or style, title, subtitle, body, images, theme, font, output format). No DSL syntax needed.', S_CARD) + ',' +
+      'Render one styled card or scene template (v1.14: 109 styles + 2225 templates, 136 palettes, 70 industries, 720p/1080p/2K/4K/portrait presets) from structured fields (template or style, title, subtitle, body, images, theme, font, output format). No DSL syntax needed.', S_CARD) + ',' +
     ToolToJson('imlang_render_pack',
       'Render a card pack: one item object per card, numbered outputs written into a folder.', S_PACK) + ',' +
     ToolToJson('imlang_fuse_images',
