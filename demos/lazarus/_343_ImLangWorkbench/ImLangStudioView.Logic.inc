@@ -1366,6 +1366,16 @@ begin
     FAutoFocus := 1;
     AutoRunMatching;
   end
+  else if T = 'autoindustry' then
+  begin
+    OpenAutoModal;
+    FAutoText :=
+      '标题: 市中心医院门诊排班通知' + #10 +
+      '正文: 门诊、住院与体检安排，请患者提前预约，医保窗口正常办理。';
+    FAutoIntent := '医院医疗通知';
+    FAutoFocus := 1;
+    AutoRunMatching;
+  end
   else if T = 'autoinsert' then
   begin
     OpenAutoModal;

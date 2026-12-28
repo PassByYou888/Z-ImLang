@@ -19,7 +19,7 @@ uses
   {$IFDEF MSWINDOWS}Windows, ShellAPI,{$ENDIF}
   SysUtils, Classes, Z.Core, Z.Geometry2D, Z.MemoryRaster,
   Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog,
-  Z.ImLang.Engine, Z.ImLang.Integrations, Z.ImLang.AutoMatch, Z.ImLang;
+  Z.ImLang.Engine, Z.ImLang.Integrations, Z.ImLang.AutoMatch, Z.ImLang.Industries, Z.ImLang;
 
 function ArgUtf8(const S: string): string;
 begin
@@ -96,7 +96,7 @@ begin
   WriteLn('  _337_ImLangCLI --auto data_folder --intent "季度汇报 数据看板" --top 3 -d out');
   WriteLn('  _337_ImLangCLI --auto-text "标题: ...\n- 要点1\n- 要点2" --intent "海报"');
   WriteLn('  _337_ImLangCLI --sd-status | --llm-status');
-  WriteLn('  _337_ImLangCLI --list-styles | --list-templates | --list-palettes | --cheatsheet | --ref | --version');
+  WriteLn('  _337_ImLangCLI --list-styles | --list-templates | --list-palettes | --list-industries | --cheatsheet | --ref | --version');
   WriteLn('');
   WriteLn('Integrated services:');
   WriteLn('  zSD Studio : Z_SD_API_URL (default http://127.0.0.1:8795), script sd_image "prompt" out="ai.png"');
@@ -223,6 +223,11 @@ begin
           WriteLn(ImPaletteListText(' '));
           Exit;
         end
+      else if Arg = '--list-industries' then
+        begin
+          Write(ImIndustryCatalogText);
+          Exit;
+        end
       else if Arg = '-e' then
           Src := NextArg(K, '-e')
       else if Arg = '-f' then
@@ -271,6 +276,8 @@ begin
           Halt(1);
         end;
       WriteLn('auto: ', AutoRes.Profile.Summary);
+      if AutoRes.IndustryLine <> '' then
+        WriteLn('industry: ', AutoRes.IndustryLine);
       for J := 0 to High(AutoRes.Candidates) do
         WriteLn(Format('  #%d %-24s score=%-3d %dx%d  %s', [J + 1,
           AutoRes.Candidates[J].Template, AutoRes.Candidates[J].Score,

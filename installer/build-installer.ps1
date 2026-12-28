@@ -1,11 +1,11 @@
-param(
+﻿param(
   [Parameter(Mandatory=$true)][string]$IsccPath,
   [string]$RepoRoot = '',
   [Parameter(Mandatory=$true)][string]$WorkbenchExe,
   [Parameter(Mandatory=$true)][string]$CliExe,
   [Parameter(Mandatory=$true)][string]$McpExe,
   [string]$OutputDir = '',
-  [string]$Version = '1.12.0',
+  [string]$Version = '1.13.0',
   [string]$AppIcon = '',
   [string]$AgentHubDir = '',
   [string]$PythonDir = '',

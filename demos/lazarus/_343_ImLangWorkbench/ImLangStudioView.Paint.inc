@@ -2598,6 +2598,8 @@ begin
   else
     begin
       S := ImAutoProfileLine(FAutoResult.Profile);
+      if FAutoResult.IndustryLine <> '' then
+        S := '行业 · ' + FAutoResult.IndustryLine + ' · ' + S;
       TxtLeft(D, BX + 14, BY + 8, BW - 28, 16,
         ClipText(D, '画像 · ' + S, 9.5, BW - 28), 9.5, CText3);
       RowY := BY + 26;
