@@ -23,11 +23,11 @@ uses
   Z.PascalStrings,
   ZUIDemo.Host, ZUIDemo.GDIText,
   Z.ImLang.Types, Z.ImLang.Catalog, Z.ImLang.Engine, Z.ImLang.Export, Z.ImLang,
-  Z.ImLang.Integrations, Z.ImLang.ProjectFonts, ImLangWorkbenchData;
+  Z.ImLang.Integrations, Z.ImLang.AutoMatch, Z.ImLang.ProjectFonts, ImLangWorkbenchData;
 
 type
   TStudioPanel = (spExamples, spStyles, spEffects, spAbout);
-  TStudioModal = (smNone, smColor, smLearn, smHelp, smDiags, smFont, smStyleForm, smAI);
+  TStudioModal = (smNone, smColor, smLearn, smHelp, smDiags, smFont, smStyleForm, smAI, smAuto);
   TStudioDrag = (drNone, drSelect, drPan, drQuality, drSV, drHue, drAlpha,
     drSplitEditor, drSplitLibrary, drSplitInspector, drSplitStack);
 
@@ -138,6 +138,14 @@ type
     FAIBusy, FAIOk: Boolean;
     RAIModal, RAIClose, RAIPrompt, RAISD, RAICompose: TUIRect;
 
+    { ---- auto match modal (v1.10) ---- }
+    FAutoPath, FAutoText, FAutoIntent, FAutoStatus: string;
+    FAutoFocus: Integer;
+    FAutoBusy, FAutoOk: Boolean;
+    FAutoResult: TImAutoResult;
+    RAutoModal, RAutoClose, RAutoPath, RAutoDir, RAutoFile, RAutoText,
+      RAutoIntent, RAutoRun, RAutoInsert, RAutoResultBox: TUIRect;
+
     { ---- effects panel ---- }
     FEffectRects: array of TUIRect;
 
@@ -183,7 +191,8 @@ type
     RW, RH: TDEFloat;
     RTop, RRail, RLib, RPanelBody, REditor, RPreview, RInspector, RStatus: TUIRect;
     RTopRender, RTopLive, RTopExport, RTopExportAll, RTopHelp, RTopOpen,
-      RTopSave, RTopPanel, RRailHelp, RTopLayout, RTopPopout, RTopFont, RTopSD, RTopAI: TUIRect;
+      RTopSave, RTopPanel, RRailHelp, RTopLayout, RTopPopout, RTopFont, RTopSD, RTopAI,
+      RTopAuto: TUIRect;
     RStatusMcp: TUIRect;
     RSearchBox, RSearchClear: TUIRect;
     REditorTabBar, RDiagBar: TUIRect;
@@ -268,9 +277,15 @@ type
     procedure PaintDiagsModal(D: TDrawEngine);
     procedure PaintFontModal(D: TDrawEngine);
     procedure PaintAIModal(D: TDrawEngine);
+    procedure PaintAutoModal(D: TDrawEngine);
     procedure PaintStyleFormModal(D: TDrawEngine);
     procedure OpenAIModal(Kind: Integer);
     procedure AIModalAction(Compose: Boolean);
+    procedure OpenAutoModal;
+    procedure AutoRunMatching;
+    procedure AutoInsertResult;
+    procedure AutoBrowseDir;
+    procedure AutoBrowseFile;
     procedure PaintEffectsPanel(D: TDrawEngine);
 
   protected

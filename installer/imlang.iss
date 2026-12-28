@@ -1,10 +1,10 @@
 ; Z.ImLang Workbench installer (Inno Setup 6)
 ; Build through build-installer.ps1, or call ISCC directly with:
-;   ISCC.exe /DAppVersion=1.9.0 /DStageDir=<staged files> /DOutputDir=<out> /DAppIcon=<imlang.ico> imlang.iss
+;   ISCC.exe /DAppVersion=1.10.0 /DStageDir=<staged files> /DOutputDir=<out> /DAppIcon=<imlang.ico> imlang.iss
 ; The staged tree includes agenthub\ (Z-AgentHub runtime), tools\zfontstudio-cli.exe and tools\python\ (bundled Python).
 
 #ifndef AppVersion
-  #define AppVersion "1.9.0"
+  #define AppVersion "1.10.0"
 #endif
 #ifndef StageDir
   #define StageDir "stage"

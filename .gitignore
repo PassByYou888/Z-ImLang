@@ -27,3 +27,4 @@ __recovery/
 !src/*.zFont
 !dep/*.obj
 !dep/*.asm
+demos/lazarus/**/*.res

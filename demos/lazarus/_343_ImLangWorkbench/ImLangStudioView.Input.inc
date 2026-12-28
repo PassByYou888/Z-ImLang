@@ -184,6 +184,59 @@ begin
     Exit;
   end;
 
+  if FModal = smAuto then
+  begin
+    if not UIContains(RAutoModal, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RAutoClose, P.X, P.Y) then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if UIContains(RAutoDir, P.X, P.Y) then
+    begin
+      AutoBrowseDir;
+      Exit;
+    end;
+    if UIContains(RAutoFile, P.X, P.Y) then
+    begin
+      AutoBrowseFile;
+      Exit;
+    end;
+    if UIContains(RAutoRun, P.X, P.Y) then
+    begin
+      AutoRunMatching;
+      Exit;
+    end;
+    if UIContains(RAutoInsert, P.X, P.Y) then
+    begin
+      AutoInsertResult;
+      Exit;
+    end;
+    if UIContains(RAutoPath, P.X, P.Y) then
+    begin
+      FAutoFocus := 0;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    if UIContains(RAutoText, P.X, P.Y) then
+    begin
+      FAutoFocus := 1;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    if UIContains(RAutoIntent, P.X, P.Y) then
+    begin
+      FAutoFocus := 2;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    Exit;
+  end;
+
   if FModal = smAI then
   begin
     if not UIContains(RAIModal, P.X, P.Y) then
@@ -339,6 +392,7 @@ begin
   if UIContains(RTopLayout, P.X, P.Y) then begin CycleLayout; Exit; end;
   if UIContains(RTopPopout, P.X, P.Y) then begin PopOutPreview; Exit; end;
   if UIContains(RTopFont, P.X, P.Y) then begin OpenFontModal; Exit; end;
+  if UIContains(RTopAuto, P.X, P.Y) then begin OpenAutoModal; Exit; end;
   if UIContains(RTopAI, P.X, P.Y) then begin OpenAIModal(1); Exit; end;
   if UIContains(RTopSD, P.X, P.Y) then begin OpenAIModal(0); Exit; end;
   if UIContains(RTopRender, P.X, P.Y) then begin RenderNow(True); Exit; end;
@@ -893,6 +947,64 @@ begin
     Exit;
   end;
 
+  if FModal = smAuto then
+  begin
+    if K.Key = ST_KEY_ESCAPE then
+    begin
+      CloseModal;
+      Exit;
+    end;
+    if K.Key = ST_KEY_RETURN then
+    begin
+      if K.Ctrl then
+      begin
+        AutoRunMatching;
+        Exit;
+      end;
+      if FAutoFocus = 1 then
+      begin
+        if Length(FAutoText) < 2399 then
+          FAutoText := FAutoText + #10;
+        if Scene <> nil then Repaint;
+        Exit;
+      end;
+      AutoRunMatching;
+      Exit;
+    end;
+    if K.Key = ST_KEY_TAB then
+    begin
+      FAutoFocus := (FAutoFocus + 1) mod 3;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    if K.Key = ST_KEY_BACK then
+    begin
+      case FAutoFocus of
+        0: FAutoPath := StudioTrimUTF8Last(FAutoPath);
+        1: FAutoText := StudioTrimUTF8Last(FAutoText);
+        2: FAutoIntent := StudioTrimUTF8Last(FAutoIntent);
+      end;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    if K.Ctrl and (K.Key = Ord('V')) then
+    begin
+      S := StringReplace(UIClipboardGet, #13, '', [rfReplaceAll]);
+      if FAutoFocus = 1 then
+        S := StringReplace(S, #10, #10, [rfReplaceAll])
+      else
+        S := StringReplace(StringReplace(S, #10, ' ', [rfReplaceAll]), #9, ' ', [rfReplaceAll]);
+      case FAutoFocus of
+        0: if Length(FAutoPath) + Length(S) <= 480 then FAutoPath := FAutoPath + S;
+        1: if Length(FAutoText) + Length(S) <= 2400 then FAutoText := FAutoText + S;
+        2: if Length(FAutoIntent) + Length(S) <= 240 then FAutoIntent := FAutoIntent + S;
+      end;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+    Exit;
+  end;
+
   if FModal = smAI then
   begin
     if K.Key = ST_KEY_ESCAPE then
@@ -1282,6 +1394,19 @@ begin
     TryApplyHexEdit;
     if Scene <> nil then
         Repaint;
+    Exit;
+  end;
+
+  if FModal = smAuto then
+  begin
+    T := StringReplace(T, #13, ' ', [rfReplaceAll]);
+    T := StringReplace(T, #10, ' ', [rfReplaceAll]);
+    case FAutoFocus of
+      0: if Length(FAutoPath) + Length(T) <= 480 then FAutoPath := FAutoPath + T;
+      1: if Length(FAutoText) + Length(T) <= 2400 then FAutoText := FAutoText + T;
+      2: if Length(FAutoIntent) + Length(T) <= 240 then FAutoIntent := FAutoIntent + T;
+    end;
+    if Scene <> nil then Repaint;
     Exit;
   end;
 

@@ -19,7 +19,7 @@ uses
   {$IFDEF MSWINDOWS}Windows, ShellAPI,{$ENDIF}
   SysUtils, Classes, Z.Core, Z.Geometry2D, Z.MemoryRaster,
   Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog,
-  Z.ImLang.Engine, Z.ImLang.Integrations, Z.ImLang;
+  Z.ImLang.Engine, Z.ImLang.Integrations, Z.ImLang.AutoMatch, Z.ImLang;
 
 function ArgUtf8(const S: string): string;
 begin
@@ -78,6 +78,10 @@ var
   Opt: TImRunOptions;
   R: TImRunResult;
   Arg: string;
+  AutoPath, AutoText, Intent, AutoName: string;
+  AutoTop: Integer;
+  AutoNoRender, AutoMode: Boolean;
+  AutoRes: TImAutoResult;
 
 procedure Usage;
 begin
@@ -89,6 +93,8 @@ begin
   WriteLn('  _337_ImLangCLI "<script>" [-o out.png]');
   WriteLn('  _337_ImLangCLI --card "style=hero title=Hello out=hello.png"');
   WriteLn('  _337_ImLangCLI --ai "一张赛博朋克风格的产品海报" --theme ocean -o poster.png');
+  WriteLn('  _337_ImLangCLI --auto data_folder --intent "季度汇报 数据看板" --top 3 -d out');
+  WriteLn('  _337_ImLangCLI --auto-text "标题: ...\n- 要点1\n- 要点2" --intent "海报"');
   WriteLn('  _337_ImLangCLI --sd-status | --llm-status');
   WriteLn('  _337_ImLangCLI --list-styles | --list-templates | --list-palettes | --cheatsheet | --ref | --version');
   WriteLn('');
@@ -119,6 +125,13 @@ begin
   FontDir := '';
   Quiet := False;
   Mode := '';
+  AutoPath := '';
+  AutoText := '';
+  Intent := '';
+  AutoName := '';
+  AutoTop := 3;
+  AutoNoRender := False;
+  AutoMode := False;
   K := 1;
   while K <= ParamCount do
     begin
@@ -162,6 +175,24 @@ begin
           Mode := 'ai';
           Src := 'llm_script "' + AiPrompt + '" out="ai_cli.ims"';
         end
+      else if Arg = '--auto' then
+        begin
+          AutoPath := NextArg(K, '--auto');
+          AutoMode := True;
+        end
+      else if Arg = '--auto-text' then
+        begin
+          AutoText := NextArg(K, '--auto-text');
+          AutoMode := True;
+        end
+      else if Arg = '--intent' then
+          Intent := NextArg(K, '--intent')
+      else if Arg = '--top' then
+          AutoTop := StrToIntDef(NextArg(K, '--top'), 3)
+      else if Arg = '--name' then
+          AutoName := NextArg(K, '--name')
+      else if Arg = '--no-render' then
+          AutoNoRender := True
       else if Arg = '--ref' then
         begin
           Write(ImLanguageReference);
@@ -225,6 +256,33 @@ begin
           Halt(2);
         end;
       Inc(K);
+    end;
+
+  if AutoMode then
+    begin
+      if not ImAutoRun(AutoPath, AutoText, Intent, Theme, OutDir, AutoName,
+        AutoTop, not AutoNoRender, AutoRes) then
+        begin
+          WriteLn('auto: FAIL: ', AutoRes.Error);
+          for J := 0 to High(AutoRes.Candidates) do
+            WriteLn(Format('  #%d %-24s score=%d  %s', [J + 1,
+              AutoRes.Candidates[J].Template, AutoRes.Candidates[J].Score,
+              AutoRes.Candidates[J].Reason]));
+          Halt(1);
+        end;
+      WriteLn('auto: ', AutoRes.Profile.Summary);
+      for J := 0 to High(AutoRes.Candidates) do
+        WriteLn(Format('  #%d %-24s score=%-3d %dx%d  %s', [J + 1,
+          AutoRes.Candidates[J].Template, AutoRes.Candidates[J].Score,
+          AutoRes.Candidates[J].W, AutoRes.Candidates[J].H,
+          AutoRes.Candidates[J].Reason]));
+      WriteLn('selected: ', AutoRes.Selected.Template);
+      WriteLn('script: ', AutoRes.ScriptPath);
+      if AutoRes.RenderOk then
+        WriteLn('out: ', AutoRes.ImagePath)
+      else
+        WriteLn('render: skipped');
+      if AutoRes.Ok then Halt(0) else Halt(1);
     end;
 
   if (Src = '') and (ScriptFile = '') then

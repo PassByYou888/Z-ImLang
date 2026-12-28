@@ -57,15 +57,15 @@ uses
   SysUtils, Classes, Math,
   Z.Core, Z.Geometry2D, Z.MemoryRaster,
   Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog,
-  Z.ImLang.Engine, Z.ImLang.Export, Z.ImLang.Integrations, Z.ImLang;
+  Z.ImLang.Engine, Z.ImLang.Export, Z.ImLang.Integrations, Z.ImLang.AutoMatch, Z.ImLang;
 
 const
   C_IMLANG_MCP_PROTOCOL_DEFAULT = '2025-06-18';
   C_IMLANG_MCP_SERVER_DEFAULT = 'imlang-mcp';
-  C_IMLANG_MCP_VERSION = '1.9.0';
+  C_IMLANG_MCP_VERSION = '1.10.0';
   C_IMLANG_MCP_HTTP_PATH = '/mcp';
   C_IMLANG_MCP_MAX_BODY = 8 * 1024 * 1024;
-  C_IMLANG_MCP_TOOL_COUNT = 14;
+  C_IMLANG_MCP_TOOL_COUNT = 15;
 
   ScenePrimitives: array [0 .. 32] of string = (
     'canvas', 'font', 'image', 'sd_image', 'text', 'para', 'pill', 'roundrect', 'rect',
@@ -139,6 +139,7 @@ type
     function ToolSDStatus(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolSDGenerate(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolAICompose(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
+    function ToolAutoCompose(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
   public
     constructor Create(const AServerName, AWorkspace: string);
     function HandleJson(const AReqText: string; out ARespText: string): Boolean;
@@ -1271,6 +1272,17 @@ const
   S_REF =
     '{"type":"object","properties":{"mode":{"type":"string","enum":["cheatsheet","full"],"description":"Default cheatsheet."}},' +
     '"additionalProperties":false}';
+  S_AUTO =
+    '{"type":"object","properties":{' +
+    '"data_path":{"type":"string","description":"Folder or file path to profile (images, markdown, txt, csv, json, yaml...)."},' +
+    '"text":{"type":"string","description":"Inline text/data alternative to data_path."},' +
+    '"intent":{"type":"string","description":"Optional intent keywords, e.g. quarterly report dashboard, product poster 1080, vertical story cover."},' +
+    '"top":{"type":"integer","description":"Number of candidate templates to return, 1-10, default 3."},' +
+    '"theme":{"type":"string","description":"Optional palette override for the selected template."},' +
+    '"output_file":{"type":"string","description":"Optional rendered PNG path, relative to workspace; its folder/name also sets the script path."},' +
+    '"script_file":{"type":"string","description":"Optional generated .ims path; default auto_match.ims in workspace."},' +
+    '"render":{"type":"boolean","description":"Render preview after writing script; default true."}' +
+    '},"additionalProperties":false}';
   S_SD_STATS = '{"type":"object","properties":{},"additionalProperties":false}';
   S_SD_GEN =
     '{"type":"object","properties":{' +
@@ -1322,7 +1334,9 @@ begin
     ToolToJson('imlang_sd_generate',
       'Generate one image with local zSD Studio diffusion and save it to output_file. Use this for photos/illustrations/backgrounds, then embed with imlang_render or imlang_render_card image fields.', S_SD_GEN) + ',' +
     ToolToJson('imlang_ai_compose',
-      'Use the local OpenAI-compatible LLM to turn a natural-language request into a Z.ImLang script, save the .ims file, and optionally render it (scripts may call sd_image for diffusion images and sd_image will call zSD Studio).', S_AI_COMPOSE) +
+      'Use the local OpenAI-compatible LLM to turn a natural-language request into a Z.ImLang script, save the .ims file, and optionally render it (scripts may call sd_image for diffusion images and sd_image will call zSD Studio).', S_AI_COMPOSE) + ',' +
+    ToolToJson('imlang_auto_compose',
+      'Auto-match data to a template: profile a folder, file, or inline text (title, body, images, metrics, tables, intent keywords), score all 61 templates, fill the winning slots, write a portable .ims script and optionally render the preview. No LLM required.', S_AUTO) +
     ']';
 end;
 
@@ -2117,6 +2131,101 @@ begin
   end;
 end;
 
+function TImMCPCore.ToolAutoCompose(Args: TShellJson; out AText: string;
+  out AIsError: Boolean): Boolean;
+var
+  DataPath, Text, Intent, Theme, ScriptFile, OutFile, OutDir, OutName: string;
+  Top: Integer;
+  DoRender, Ok: Boolean;
+  Res: TImAutoResult;
+  Root, ProfNode, CandArr, Item, SelNode, OutArr: TShellJson;
+  I: Integer;
+begin
+  DataPath := Trim(Args.GetString('data_path', ''));
+  Text := Args.GetString('text', '');
+  Intent := Trim(Args.GetString('intent', ''));
+  Theme := Trim(Args.GetString('theme', ''));
+  Top := Integer(Args.GetInt('top', 3));
+  DoRender := Args.GetBool('render', True);
+  ScriptFile := Trim(Args.GetString('script_file', ''));
+  OutFile := Trim(Args.GetString('output_file', ''));
+  OutDir := FWorkspace;
+  OutName := 'auto_match';
+  if ScriptFile <> '' then
+    begin
+      ScriptFile := ResolvePath(ScriptFile);
+      if ExtractFileExt(ScriptFile) = '' then ScriptFile := ScriptFile + '.ims';
+      OutDir := ExtractFileDir(ScriptFile);
+      OutName := ChangeFileExt(ExtractFileName(ScriptFile), '');
+    end
+  else if OutFile <> '' then
+    begin
+      OutFile := ResolvePath(OutFile);
+      OutDir := ExtractFileDir(OutFile);
+      OutName := ChangeFileExt(ExtractFileName(OutFile), '');
+    end;
+
+  Ok := ImAutoRun(DataPath, Text, Intent, Theme, OutDir, OutName, Top, DoRender, Res);
+  Root := JsonObj;
+  try
+    Root.AddObjectItem('ok', jkBool).BoolVal := Ok and Res.Ok;
+    if Res.Error <> '' then
+      Root.AddObjectItem('error', jkString).StrVal := Res.Error;
+    Root.AddObjectItem('source_kind', jkString).StrVal := Res.Profile.SourceKind;
+    Root.AddObjectItem('source_path', jkString).StrVal := Res.Profile.SourcePath;
+    Root.AddObjectItem('summary', jkString).StrVal := Res.Profile.Summary;
+
+    ProfNode := Root.AddObjectItem('profile', jkObject);
+    ProfNode.AddObjectItem('title', jkString).StrVal := Res.Profile.Title;
+    ProfNode.AddObjectItem('subtitle', jkString).StrVal := Res.Profile.Subtitle;
+    ProfNode.AddObjectItem('tag', jkString).StrVal := Res.Profile.Tag;
+    ProfNode.AddObjectItem('body', jkString).StrVal := Res.Profile.Body;
+    ProfNode.AddObjectItem('number', jkString).StrVal := Res.Profile.Number;
+    ProfNode.AddObjectItem('image_count', jkNumber).NumVal := Length(Res.Profile.Images);
+    ProfNode.AddObjectItem('text_chars', jkNumber).NumVal := Res.Profile.TextChars;
+    ProfNode.AddObjectItem('metric_count', jkNumber).NumVal := Res.Profile.MetricCount;
+    ProfNode.AddObjectItem('table_rows', jkNumber).NumVal := Res.Profile.TableRowCount;
+    ProfNode.AddObjectItem('bullets', jkNumber).NumVal := Res.Profile.BulletCount;
+
+    CandArr := Root.AddObjectItem('candidates', jkArray);
+    for I := 0 to High(Res.Candidates) do
+      begin
+        Item := CandArr.AddArrayItem(jkObject);
+        Item.AddObjectItem('rank', jkNumber).NumVal := I + 1;
+        Item.AddObjectItem('template', jkString).StrVal := Res.Candidates[I].Template;
+        Item.AddObjectItem('style', jkString).StrVal := Res.Candidates[I].Style;
+        Item.AddObjectItem('theme', jkString).StrVal := Res.Candidates[I].Theme;
+        Item.AddObjectItem('width', jkNumber).NumVal := Res.Candidates[I].W;
+        Item.AddObjectItem('height', jkNumber).NumVal := Res.Candidates[I].H;
+        Item.AddObjectItem('score', jkNumber).NumVal := Res.Candidates[I].Score;
+        Item.AddObjectItem('reason', jkString).StrVal := Res.Candidates[I].Reason;
+        Item.AddObjectItem('selected', jkBool).BoolVal := I = Res.SelectedIndex;
+      end;
+
+    SelNode := Root.AddObjectItem('selected', jkObject);
+    SelNode.AddObjectItem('template', jkString).StrVal := Res.Selected.Template;
+    SelNode.AddObjectItem('style', jkString).StrVal := Res.Selected.Style;
+    SelNode.AddObjectItem('theme', jkString).StrVal := Res.Selected.Theme;
+    SelNode.AddObjectItem('width', jkNumber).NumVal := Res.Selected.W;
+    SelNode.AddObjectItem('height', jkNumber).NumVal := Res.Selected.H;
+    SelNode.AddObjectItem('score', jkNumber).NumVal := Res.Selected.Score;
+    SelNode.AddObjectItem('reason', jkString).StrVal := Res.Selected.Reason;
+
+    Root.AddObjectItem('script_file', jkString).StrVal := Res.ScriptPath;
+    Root.AddObjectItem('script', jkString).StrVal := Res.Script;
+    Root.AddObjectItem('image_file', jkString).StrVal := Res.ImagePath;
+    Root.AddObjectItem('rendered', jkBool).BoolVal := DoRender and Res.RenderOk;
+    OutArr := Root.AddObjectItem('outputs', jkArray);
+    for I := 0 to High(Res.Outputs) do
+      OutArr.AddArrayItem(jkString).StrVal := Res.Outputs[I];
+    AText := Root.AsJson;
+    AIsError := not (Ok and Res.Ok);
+    Result := not AIsError;
+  finally
+    Root.Free;
+  end;
+end;
+
 function TImMCPCore.ExecuteTool(const AName: string; Args: TShellJson; out AText: string;
   out AIsError: Boolean): Boolean;
 begin
@@ -2152,6 +2261,8 @@ begin
         Result := ToolSDGenerate(Args, AText, AIsError)
     else if AName = 'imlang_ai_compose' then
         Result := ToolAICompose(Args, AText, AIsError)
+    else if AName = 'imlang_auto_compose' then
+        Result := ToolAutoCompose(Args, AText, AIsError)
     else
       begin
         AText := '{"ok":false,"error":' + JsonQuote('unknown tool: ' + AName) + '}';

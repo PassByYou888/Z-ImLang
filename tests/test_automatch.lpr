@@ -1,0 +1,128 @@
+program test_automatch;
+{$MODE DELPHI}{$H+}
+{$CODEPAGE UTF8}
+uses
+  SysUtils, Classes, Z.ImLang, Z.ImLang.Engine, Z.ImLang.AutoMatch;
+var
+  Failures: Integer = 0;
+  Root, GalleryDir: string;
+
+procedure Check(const Name: string; Cond: Boolean; const Detail: string = '');
+begin
+  if Cond then WriteLn('PASS  ', Name)
+  else
+    begin
+      Inc(Failures);
+      WriteLn('FAIL  ', Name);
+      if Detail <> '' then WriteLn('      ', Detail);
+    end;
+end;
+
+function HasText(const S, Sub: string): Boolean;
+begin
+  Result := Pos(LowerCase(Sub), LowerCase(S)) > 0;
+end;
+
+procedure MakeImage(const Sub, OutDir, FileName: string);
+var
+  R: TImRunResult;
+  Src: string;
+begin
+  Src :=
+    'canvas 640x360 bg=#16324f' + #10 +
+    'rect 0 0 640 360 color=#2a6ea8' + #10 +
+    'text "' + Sub + '" 40 160 size=48 color=#ffffff' + #10 +
+    'save "' + FileName + '"';
+  R := ImRunText(Src, OutDir);
+  if not R.Ok then
+    begin
+      Inc(Failures);
+      WriteLn('FAIL  make image ', FileName);
+    end;
+end;
+
+procedure CheckOne(const LabelName, Text, Intent, Expect: string);
+var
+  Res: TImAutoResult;
+  Ok: Boolean;
+begin
+  Ok := ImAutoAnalyze('', Text, Intent, 3, Res);
+  Check(LabelName, Ok and Res.Ok and (Length(Res.Candidates) > 0) and
+    (Res.Candidates[0].Template = Expect),
+    Res.Error + ' got=' + Res.Candidates[0].Template);
+  Check(LabelName + ' has reason', (Length(Res.Candidates) > 0) and
+    (Trim(Res.Candidates[0].Reason) <> ''));
+end;
+
+var
+  Res: TImAutoResult;
+  Ok: Boolean;
+  S, KpiText, PricingText: string;
+begin
+  Root := IncludeTrailingPathDelimiter(GetEnvironmentVariable('TEMP'));
+  if Root = '' then Root := IncludeTrailingPathDelimiter('.');
+  Root := Root + 'imlang110_automatch_test' + PathDelim;
+  ForceDirectories(Root);
+
+  KpiText :=
+    '标题: 2026 Q4 经营指标' + #10 +
+    '- 营收: 1280万' + #10 +
+    '- 活跃用户: 42万' + #10 +
+    '- 留存率: 68%' + #10 +
+    '- 交付项目: 36' + #10 +
+    '- 客户满意度: 96%';
+
+  CheckOne('analyze: KPI intent -> kpi-dashboard-fhd', KpiText,
+    '季度数据看板 汇报 KPI 1080', 'kpi-dashboard-fhd');
+
+  PricingText :=
+    '套餐方案' + #10 +
+    '- 基础版: 99元/月' + #10 +
+    '- 专业版: 299元/月' + #10 +
+    '- 企业版: 999元/月';
+  CheckOne('analyze: pricing text -> pricing-fhd', PricingText,
+    '价格套餐 报价 pricing', 'pricing-fhd');
+
+  CheckOne('analyze: portrait cover -> story-cover-1080', '标题: 新品发布' + #10 + '副标题: 轻薄与性能兼得',
+    '小红书封面 竖屏 story 手机', 'story-cover-1080');
+
+  Ok := ImAutoAnalyze('', KpiText, '季度数据看板 KPI 1080', 5, Res);
+  Check('analyze: TopN=5 returns 5 candidates', Ok and (Length(Res.Candidates) = 5),
+    IntToStr(Length(Res.Candidates)));
+
+  Ok := ImAutoRun('', KpiText, '季度数据看板 汇报 KPI 1080', '', Root, 'kpi_test', 3, True, Res);
+  Check('run: KPI selected + rendered', Ok and Res.Ok and Res.RenderOk and
+    (Res.Selected.Template = 'kpi-dashboard-fhd') and FileExists(Root + 'kpi_test.png'),
+    Res.Error + ' ' + Res.Selected.Template + ' render=' + BoolToStr(Res.RenderOk, True));
+  S := Res.Script;
+  Check('run: script carries template and auto size', HasText(S, 'template=kpi-dashboard-fhd') and
+    HasText(S, 'w=1920') and HasText(S, 'h=1080'));
+
+  { image folder scenario }
+  GalleryDir := Root + 'gallery' + PathDelim;
+  ForceDirectories(GalleryDir);
+  MakeImage('COVER', GalleryDir, 'cover_hero.png');
+  MakeImage('GALLERY 2', GalleryDir, 'gallery_02.png');
+  MakeImage('PHOTO 3', GalleryDir, 'photo_03.png');
+  with TStringList.Create do
+  try
+    Text := '标题: 产品图集' + #10 + '副标题: 现场与细节' + #10 + '- 轻量设计' + #10 + '- 高效交付';
+    SaveToFile(GalleryDir + 'brief.md');
+  finally
+    Free;
+  end;
+
+  Ok := ImAutoRun(GalleryDir, '', '多图画廊 拼图 1080', '', Root + 'out_gallery', 'gallery_test',
+    3, True, Res);
+  Check('run: gallery folder selects gallery-1080', Ok and Res.Ok and Res.RenderOk and
+    (Res.Selected.Template = 'gallery-1080'),
+    Res.Error + ' got=' + Res.Selected.Template);
+  Check('run: gallery copies assets', DirectoryExists(Root + 'out_gallery' + PathDelim + 'gallery_test.assets'),
+    'assets dir missing');
+  Check('run: gallery script uses relative assets', HasText(Res.Script, 'gallery_test.assets/') and
+    (Pos(ExtractFileDrive(Root), Res.Script) = 0));
+  Check('run: gallery renders PNG', FileExists(Root + 'out_gallery' + PathDelim + 'gallery_test.png'));
+
+  WriteLn('SUCCESS=', Failures = 0, ' failures=', Failures);
+  if Failures > 0 then Halt(1);
+end.

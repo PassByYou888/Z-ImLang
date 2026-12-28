@@ -215,6 +215,7 @@ begin
       PaintTopButton(D, RTopLive, '○ 实时', 1);
   PaintTopButton(D, RTopRender, '渲染 Ctrl+Enter', 2);
   PaintTopButton(D, RTopFont, '字体', 1);
+  PaintTopButton(D, RTopAuto, '自动匹配', 1);
   PaintTopButton(D, RTopSD, 'SD 生图', 1);
   PaintTopButton(D, RTopAI, 'AI 编排', 1);
   PaintTopButton(D, RTopPopout, '独立预览', 1);
@@ -2395,6 +2396,145 @@ begin
     'Enter 插入 sd_image · Ctrl+Enter LLM 编排 · Esc 关闭', 9.5, CText3);
 end;
 
+procedure TImLangStudioView.PaintAutoModal(D: TDrawEngine);
+var
+  X, Y, W, H, BX, BY, BW, BH, RowY: TDEFloat;
+  I: Integer;
+  Hov, En, Sel: Boolean;
+  S, S1, S2, Main, Sub: string;
+begin
+  X := RX0(RAutoModal); Y := RY0(RAutoModal);
+  W := RWid(RAutoModal); H := RHei(RAutoModal);
+  FillRoundRect(D, X, Y, W, H, 14, CPanel);
+  DrawRoundBorder(D, X, Y, W, H, 14, CBorder2, 1);
+  TxtLeft(D, X + 24, Y + 14, W - 90, 26, '自动匹配 · 数据 → 模板 → 脚本', 16, CText1);
+  TxtLeft(D, X + 24, Y + 44, W - 48, 16, 'Z.ImLang 1.10 · 自动分析数据画像并匹配 61 个模板', 10, CText3);
+  TxtLeft(D, X + 24, Y + 70, W - 48, 20,
+    '支持文件夹 / 单文件 / 内联文本 / 图片 / Markdown / CSV / JSON；结果脚本带相对资源路径，可直接保存与搬移。',
+    10, CText2);
+  DrawCross(D, RX0(RAutoClose) + 15, RY0(RAutoClose) + 15, 5, CText2, 1.7);
+
+  { path }
+  TxtLeft(D, X + 24, Y + 104, W - 48, 16, '数据源 · 文件夹或文件（可选）', 10, CText3);
+  DrawRoundRect(D, RX0(RAutoPath), RY0(RAutoPath), RWid(RAutoPath), RHei(RAutoPath), 8,
+    CPanel2, IfCol(FAutoFocus = 0, CAccent, CBorder), 1.8);
+  if FAutoPath = '' then
+    TxtLeft(D, RX0(RAutoPath) + 10, RY0(RAutoPath) + 9, RWid(RAutoPath) - 20, 18,
+      '例如 data\samples 或 data\brief.md', 10.5, CText3)
+  else
+    TxtLeft(D, RX0(RAutoPath) + 10, RY0(RAutoPath) + 9, RWid(RAutoPath) - 20, 18,
+      ClipText(D, FAutoPath, 10.5, RWid(RAutoPath) - 20), 10.5, CText1);
+
+  Hov := UIContains(RAutoDir, FMouseX, FMouseY);
+  DrawRoundRect(D, RX0(RAutoDir), RY0(RAutoDir), RWid(RAutoDir), RHei(RAutoDir), 8,
+    IfCol(Hov, CPanel3, CPanel2), IfCol(Hov, CBorder2, CBorder), 1);
+  TxtCenter(D, RX0(RAutoDir), RY0(RAutoDir), RWid(RAutoDir), RHei(RAutoDir), '选目录…', 10.5, CText1);
+  Hov := UIContains(RAutoFile, FMouseX, FMouseY);
+  DrawRoundRect(D, RX0(RAutoFile), RY0(RAutoFile), RWid(RAutoFile), RHei(RAutoFile), 8,
+    IfCol(Hov, CPanel3, CPanel2), IfCol(Hov, CBorder2, CBorder), 1);
+  TxtCenter(D, RX0(RAutoFile), RY0(RAutoFile), RWid(RAutoFile), RHei(RAutoFile), '选文件…', 10.5, CText1);
+
+  { inline text }
+  TxtLeft(D, X + 24, Y + 166, W - 48, 16, '或粘贴文本 / 数据（可选）', 10, CText3);
+  DrawRoundRect(D, RX0(RAutoText), RY0(RAutoText), RWid(RAutoText), RHei(RAutoText), 8,
+    CPanel2, IfCol(FAutoFocus = 1, CAccent, CBorder), 1.8);
+  if FAutoText = '' then
+    begin
+      TxtLeft(D, RX0(RAutoText) + 10, RY0(RAutoText) + 9, RWid(RAutoText) - 20, 18,
+        '例如：标题: 2026 Q4 经营指标', 10.5, CText3);
+      TxtLeft(D, RX0(RAutoText) + 10, RY0(RAutoText) + 30, RWid(RAutoText) - 20, 18,
+        '- 营收: 1280万   - 活跃用户: 42万   - 留存率: 68%', 10.5, CText3);
+      TxtLeft(D, RX0(RAutoText) + 10, RY0(RAutoText) + 51, RWid(RAutoText) - 20, 18,
+        '也支持 Markdown / CSV / JSON；有路径时优先生效。', 10, CText3);
+    end
+  else
+    begin
+      S := FAutoText;
+      if Pos(#10, S) > 0 then
+        begin
+          S1 := Copy(S, 1, Pos(#10, S) - 1);
+          S2 := Copy(S, Pos(#10, S) + 1, MaxInt);
+          if Pos(#10, S2) > 0 then S2 := Copy(S2, 1, Pos(#10, S2) - 1);
+        end
+      else
+        begin
+          S1 := S;
+          S2 := '';
+        end;
+      TxtLeft(D, RX0(RAutoText) + 10, RY0(RAutoText) + 9, RWid(RAutoText) - 20, 18,
+        ClipText(D, S1, 10.5, RWid(RAutoText) - 20), 10.5, CText1);
+      if S2 <> '' then
+        TxtLeft(D, RX0(RAutoText) + 10, RY0(RAutoText) + 30, RWid(RAutoText) - 20, 18,
+          ClipText(D, S2, 10.5, RWid(RAutoText) - 20), 10.5, CText2);
+      if (Pos(#10, S2) > 0) or (Length(FAutoText) > Length(S1) + Length(S2)) then
+        TxtLeft(D, RX0(RAutoText) + 10, RY0(RAutoText) + 51, RWid(RAutoText) - 20, 18,
+          '… 按 Enter 换行继续输入，Ctrl+Enter 立即匹配', 9.5, CText3);
+    end;
+
+  { intent }
+  TxtLeft(D, X + 24, Y + 280, W - 48, 16, '意图关键词（可选，帮助模板排序）', 10, CText3);
+  DrawRoundRect(D, RX0(RAutoIntent), RY0(RAutoIntent), RWid(RAutoIntent), RHei(RAutoIntent), 8,
+    CPanel2, IfCol(FAutoFocus = 2, CAccent, CBorder), 1.8);
+  if FAutoIntent = '' then
+    TxtLeft(D, RX0(RAutoIntent) + 10, RY0(RAutoIntent) + 9, RWid(RAutoIntent) - 20, 18,
+      '季度看板 / 产品海报 / 竖屏封面 / 报价单 / 金句 / 拼图…', 10.5, CText3)
+  else
+    TxtLeft(D, RX0(RAutoIntent) + 10, RY0(RAutoIntent) + 9, RWid(RAutoIntent) - 20, 18,
+      ClipText(D, FAutoIntent, 10.5, RWid(RAutoIntent) - 20), 10.5, CText1);
+
+  { result box }
+  BX := RX0(RAutoResultBox); BY := RY0(RAutoResultBox);
+  BW := RWid(RAutoResultBox); BH := RHei(RAutoResultBox);
+  DrawRoundRect(D, BX, BY, BW, BH, 10, CPanel2, CBorder, 1);
+  if not FAutoOk then
+    begin
+      TxtLeft(D, BX + 14, BY + 14, BW - 28, 20, '匹配结果 · Top 3 候选模板', 11, CText2);
+      TxtLeft(D, BX + 14, BY + 44, BW - 28, 20,
+        '点击「开始匹配」后，这里显示数据画像摘要、候选模板、匹配得分和理由。', 10, CText3);
+    end
+  else
+    begin
+      S := ImAutoProfileLine(FAutoResult.Profile);
+      TxtLeft(D, BX + 14, BY + 8, BW - 28, 16,
+        ClipText(D, '画像 · ' + S, 9.5, BW - 28), 9.5, CText3);
+      RowY := BY + 26;
+      for I := 0 to High(FAutoResult.Candidates) do
+        begin
+          if RowY + 44 > BY + BH - 4 then Break;
+          Sel := (I = FAutoResult.SelectedIndex);
+          DrawRoundRect(D, BX + 10, RowY, BW - 20, 42, 8,
+            IfCol(Sel, CPanel3, CPanel), IfCol(Sel, CAccent, CBorder), 1.6);
+          Main := Format('#%d  %s   %d 分   %dx%d', [I + 1,
+            FAutoResult.Candidates[I].Template, FAutoResult.Candidates[I].Score,
+            FAutoResult.Candidates[I].W, FAutoResult.Candidates[I].H]);
+          TxtLeft(D, BX + 20, RowY + 3, BW - 40, 18, ClipText(D, Main, 11, BW - 40),
+            11, IfCol(Sel, CAccent2, CText1));
+          Sub := FAutoResult.Candidates[I].Reason;
+          TxtLeft(D, BX + 20, RowY + 22, BW - 40, 16, ClipText(D, Sub, 9.5, BW - 40), 9.5, CText3);
+          RowY := RowY + 46;
+        end;
+    end;
+
+  { bottom actions }
+  TxtLeft(D, X + 24, Y + H - 50, RX0(RAutoRun) - X - 38, 18,
+    ClipText(D, FAutoStatus, 10, RX0(RAutoRun) - X - 38), 10,
+    IfCol(FAutoBusy, CWarn, IfCol(FAutoOk, CGood, CText2)));
+  En := (not FAutoBusy) and ((Trim(FAutoPath) <> '') or (Trim(FAutoText) <> ''));
+  Hov := En and UIContains(RAutoRun, FMouseX, FMouseY);
+  DrawRoundRect(D, RX0(RAutoRun), RY0(RAutoRun), RWid(RAutoRun), RHei(RAutoRun), 8,
+    IfCol(En, IfCol(Hov, CAccent, CAccent2), CPanel3), IfCol(En, CAccentLine, CBorder), 1);
+  if FAutoBusy then S := '正在匹配…' else S := '开始匹配';
+  TxtCenter(D, RX0(RAutoRun), RY0(RAutoRun), RWid(RAutoRun), RHei(RAutoRun), S, 11.5,
+    IfCol(En, CText1, CText3));
+
+  En := FAutoOk and (not FAutoBusy);
+  Hov := En and UIContains(RAutoInsert, FMouseX, FMouseY);
+  DrawRoundRect(D, RX0(RAutoInsert), RY0(RAutoInsert), RWid(RAutoInsert), RHei(RAutoInsert), 8,
+    IfCol(En, IfCol(Hov, CBorder2, CPanel3), CPanel2), IfCol(En, CAccentLine, CBorder), 1);
+  TxtCenter(D, RX0(RAutoInsert), RY0(RAutoInsert), RWid(RAutoInsert), RHei(RAutoInsert),
+    '插入脚本并渲染', 11.5, IfCol(En, CText1, CText3));
+end;
+
 procedure TImLangStudioView.PaintModal(D: TDrawEngine);
 begin
   if FModal = smNone then
@@ -2408,6 +2548,7 @@ begin
     smFont: PaintFontModal(D);
     smStyleForm: PaintStyleFormModal(D);
     smAI: PaintAIModal(D);
+    smAuto: PaintAutoModal(D);
   end;
 end;
 

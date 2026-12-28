@@ -1240,6 +1240,36 @@ begin
   else if T = 'font' then OpenFontModal
   else if T = 'sdai' then OpenAIModal(0)
   else if T = 'aiai' then OpenAIModal(1)
+  else if T = 'auto' then OpenAutoModal
+  else if T = 'autorun' then
+  begin
+    OpenAutoModal;
+    FAutoText :=
+      '标题: 2026 Q4 经营指标' + #10 +
+      '- 营收: 1280万' + #10 +
+      '- 活跃用户: 42万' + #10 +
+      '- 留存率: 68%' + #10 +
+      '- 交付项目: 36' + #10 +
+      '- 客户满意度: 96%';
+    FAutoIntent := '季度数据看板 汇报 KPI 1080';
+    FAutoFocus := 1;
+    AutoRunMatching;
+  end
+  else if T = 'autoinsert' then
+  begin
+    OpenAutoModal;
+    FAutoText :=
+      '标题: 2026 Q4 经营指标' + #10 +
+      '- 营收: 1280万' + #10 +
+      '- 活跃用户: 42万' + #10 +
+      '- 留存率: 68%' + #10 +
+      '- 交付项目: 36' + #10 +
+      '- 客户满意度: 96%';
+    FAutoIntent := '季度数据看板 汇报 KPI 1080';
+    FAutoFocus := 1;
+    AutoRunMatching;
+    if FAutoOk then AutoInsertResult;
+  end
   else if T = 'fontgen' then
   begin
     OpenFontModal;
@@ -1778,6 +1808,7 @@ begin
   RTopSave := UIRectWH(X - 66, 11, 66, 34); X := X - 66 - 8;
   RTopOpen := UIRectWH(X - 66, 11, 66, 34); X := X - 66 - 8;
   RTopFont := UIRectWH(X - 56, 11, 56, 34); X := X - 56 - 8;
+  RTopAuto := UIRectWH(X - 78, 11, 78, 34); X := X - 78 - 6;
   RTopAI := UIRectWH(X - 66, 11, 66, 34); X := X - 66 - 6;
   RTopSD := UIRectWH(X - 66, 11, 66, 34); X := X - 66 - 8;
   RTopPopout := UIRectWH(X - 78, 11, 78, 34); X := X - 78 - 8;
@@ -1920,6 +1951,21 @@ begin
   RAIPrompt := UIRectWH(RX0(RAIModal) + 24, RY0(RAIModal) + 120, ModalW - 48, 72);
   RAISD := UIRectWH(RX0(RAIModal) + 24, RY1(RAIModal) - 64, 190, 38);
   RAICompose := UIRectWH(RX1(RAIModal) - 24 - 220, RY1(RAIModal) - 64, 220, 38);
+
+  { auto match modal (v1.10) }
+  ModalW := Min(840, Max(720, W - 120));
+  ModalH := Min(620, Max(520, H - 100));
+  RAutoModal := UIRectWH((W - ModalW) / 2, (H - ModalH) / 2, ModalW, ModalH);
+  X := RX0(RAutoModal); Y := RY0(RAutoModal);
+  RAutoClose := UIRectWH(X + ModalW - 44, Y + 12, 30, 30);
+  RAutoPath := UIRectWH(X + 24, Y + 122, ModalW - 48 - 182, 34);
+  RAutoDir := UIRectWH(RX1(RAutoPath) + 8, Y + 122, 82, 34);
+  RAutoFile := UIRectWH(RX1(RAutoDir) + 6, Y + 122, 82, 34);
+  RAutoText := UIRectWH(X + 24, Y + 184, ModalW - 48, 86);
+  RAutoIntent := UIRectWH(X + 24, Y + 298, ModalW - 48, 34);
+  RAutoResultBox := UIRectWH(X + 24, Y + 346, ModalW - 48, ModalH - 346 - 70);
+  RAutoInsert := UIRectWH(X + ModalW - 24 - 184, Y + ModalH - 54, 184, 38);
+  RAutoRun := UIRectWH(RX0(RAutoInsert) - 10 - 152, Y + ModalH - 54, 152, 38);
 
   { font library / Z-FontStudio modal }
   ModalW := Min(940, Max(760, W - 100));
@@ -2269,6 +2315,145 @@ begin
   AfterCodeChange;
   RenderNow(False);
   AddToast('AI 编排完成', '模型 ' + Info + ' 已生成 ImLang 脚本并渲染', 1);
+  if Scene <> nil then Repaint;
+end;
+
+procedure TImLangStudioView.OpenAutoModal;
+begin
+  FAutoPath := '';
+  FAutoText := '';
+  FAutoIntent := '';
+  FAutoStatus := '选择数据文件夹或文件，或粘贴文本 / 数据，然后点击「开始匹配」';
+  FAutoFocus := 0;
+  FAutoBusy := False;
+  FAutoOk := False;
+  FAutoResult := Default(TImAutoResult);
+  FDrag := drNone;
+  FModal := smAuto;
+  UpdateLayout;
+  if Scene <> nil then Repaint;
+end;
+
+procedure TImLangStudioView.AutoRunMatching;
+var
+  Ok: Boolean;
+begin
+  if FAutoBusy then Exit;
+  if (Trim(FAutoPath) = '') and (Trim(FAutoText) = '') then
+    begin
+      FAutoStatus := '请先选择数据文件夹/文件，或粘贴一段文本 / 数据';
+      FAutoOk := False;
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+  FAutoBusy := True;
+  FAutoOk := False;
+  FAutoStatus := '正在分析数据画像并匹配 61 个模板…';
+  if Scene <> nil then Repaint;
+  try
+    Ok := ImAutoRun(Trim(FAutoPath), FAutoText, Trim(FAutoIntent), '',
+      ExcludeTrailingPathDelimiter(FPreviewDir), 'auto_match', 3, True, FAutoResult);
+  except
+    on E: Exception do
+      begin
+        Ok := False;
+        FAutoResult := Default(TImAutoResult);
+        FAutoResult.Error := E.Message;
+      end;
+  end;
+  FAutoBusy := False;
+  FAutoOk := Ok and FAutoResult.Ok;
+  if FAutoOk then
+    FAutoStatus := '已匹配 ' + FAutoResult.Selected.Template + ' · 得分 ' +
+      IntToStr(FAutoResult.Selected.Score) + ' · 已生成脚本和预览'
+  else
+    begin
+      if FAutoResult.Error <> '' then
+        FAutoStatus := '匹配失败：' + FAutoResult.Error
+      else
+        FAutoStatus := '匹配失败：未找到可用模板';
+    end;
+  UpdateLayout;
+  if Scene <> nil then Repaint;
+end;
+
+procedure TImLangStudioView.AutoInsertResult;
+var
+  Src: string;
+begin
+  if not FAutoOk then
+    begin
+      FAutoStatus := '请先点击「开始匹配」生成候选脚本';
+      if Scene <> nil then Repaint;
+      Exit;
+    end;
+  Src := FAutoResult.Script;
+  if Trim(Src) = '' then Exit;
+  CloseModal;
+  PushUndo;
+  FCode := Src;
+  FCaret := Length(FCode) + 1;
+  FSelAnchor := -1;
+  if FAutoResult.ScriptPath <> '' then
+    begin
+      FCurrentFile := FAutoResult.ScriptPath;
+      FDisplayName := ExtractFileName(FCurrentFile);
+      FDirty := False;
+    end;
+  AfterCodeChange;
+  RenderNow(False);
+  AddToast('自动匹配完成', '已插入 ' + FAutoResult.Selected.Template + ' 脚本并渲染', 1);
+  if Scene <> nil then Repaint;
+end;
+
+procedure TImLangStudioView.AutoBrowseDir;
+var
+  Dlg: TSelectDirectoryDialog;
+begin
+  if OwnerForm = nil then Exit;
+  Dlg := TSelectDirectoryDialog.Create(OwnerForm);
+  try
+    Dlg.Title := '选择数据文件夹（图片 / 文本 / CSV / JSON）';
+    if Trim(FAutoPath) <> '' then
+      begin
+        if DirectoryExists(FAutoPath) then Dlg.InitialDir := FAutoPath
+        else if DirectoryExists(ExtractFileDir(FAutoPath)) then Dlg.InitialDir := ExtractFileDir(FAutoPath);
+      end
+    else if DirectoryExists(FDataDir) then
+      Dlg.InitialDir := FDataDir;
+    if Dlg.Execute then
+      begin
+        FAutoPath := Dlg.FileName;
+        FAutoFocus := 0;
+      end;
+  finally
+    Dlg.Free;
+  end;
+  if Scene <> nil then Repaint;
+end;
+
+procedure TImLangStudioView.AutoBrowseFile;
+var
+  Dlg: TOpenDialog;
+begin
+  if OwnerForm = nil then Exit;
+  Dlg := TOpenDialog.Create(OwnerForm);
+  try
+    Dlg.Title := '选择数据文件（图片 / 文本 / CSV / JSON）';
+    Dlg.Filter := '支持的数据 (*.png;*.jpg;*.jpeg;*.webp;*.md;*.txt;*.csv;*.tsv;*.json)|*.png;*.jpg;*.jpeg;*.webp;*.md;*.txt;*.csv;*.tsv;*.json|所有文件 (*.*)|*.*';
+    Dlg.Options := [ofFileMustExist, ofEnableSizing];
+    if (Trim(FAutoPath) <> '') and DirectoryExists(ExtractFileDir(FAutoPath)) then
+      Dlg.InitialDir := ExtractFileDir(FAutoPath)
+    else if DirectoryExists(FDataDir) then
+      Dlg.InitialDir := FDataDir;
+    if Dlg.Execute then
+      begin
+        FAutoPath := Dlg.FileName;
+        FAutoFocus := 0;
+      end;
+  finally
+    Dlg.Free;
+  end;
   if Scene <> nil then Repaint;
 end;
 
