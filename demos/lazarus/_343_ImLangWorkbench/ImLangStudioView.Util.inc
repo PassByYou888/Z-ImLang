@@ -54,11 +54,12 @@ const
   FmtKeepsAlpha: array[0..8] of Boolean =
     (True, False, True, True, False, True, False, True, True);
 
-  ExampleCats: array[0..24] of string =
+  ExampleCats: array[0..34] of string =
     ('透明', '透明', '卡片', '卡片', '卡片', '卡片', '卡片', '卡片', '卡片',
      '批量', '融合', '导出', '进阶', '进阶', '进阶', '进阶', '融合', '卡片',
-     '卡片', '进阶', '进阶', '模板', '模板', '模板', '模板');
-  ExampleBlurbs: array[0..24] of string =
+     '卡片', '进阶', '进阶', '模板', '模板', '模板', '模板',
+     '图表', '图表', '图表', '图表', '图表', '图表', '图表', '图表', '图表', '图表');
+  ExampleBlurbs: array[0..34] of string =
     ('透明画布 · 渐变圆角按钮 · 游戏素材',
      '圆环 + 五角星 + 胶囊标签',
      '标题 / 副标题 / 作者页脚',
@@ -83,9 +84,19 @@ const
      '模板 kpi-dashboard-fhd · 1080P 数据看板',
      '模板 keynote-1080 · 1080P 发布会封面',
      '模板 story-cover · 1080x1920 竖屏封面',
-     '模板 neon-poster-fhd · 霓虹皮肤海报');
-  ExampleDocMap: array[0..9] of Integer =
-    (0, 13, 13, 4, 9, 10, 12, 11, 12, 0);
+     '模板 neon-poster-fhd · 霓虹皮肤海报',
+     '流程图 · 订单履约 · 判断分支与反馈',
+     '架构图 · 平台分层 · 分组与跨层连线',
+     '泳道图 · 报销审批 · 多角色职责划分',
+     '组织架构图 · 树形层级关系',
+     '经济循环图 · 产业循环与资金流',
+     '建筑平面图 · 三居室 · 门/窗/尺寸/网格',
+     '股票 K 线图 · OHLCV · 均线与成交量',
+     '统计图表 · 折线/柱/饼/环/雷达组合',
+     '统计图表 · 面积/散点/甜甜圈/多系列',
+     '统计图表 · 堆叠柱图与多系列对比');
+  ExampleDocMap: array[0..11] of Integer =
+    (0, 13, 13, 4, 9, 10, 12, 11, 12, 20, 20, 26);
 
 var
   CBg, CPanel, CPanel2, CPanel3, CCard, CInset, CEditorBg, CHover: TDEColor;
@@ -437,13 +448,18 @@ end;
 
 function CodeKeyword(const W: string): Boolean;
 const
-  KWs: array[0..39] of string =
-    ('card', 'poster', 'pack', 'endpack', 'item', 'canvas', 'out', 'save',
-     'export', 'exportall', 'fuse', 'collage', 'combine', 'let', 'var', 'set',
-     'include', 'echo', 'end', 'stop', 'rect', 'box', 'roundrect', 'rrect',
-     'panel', 'ellipse', 'circle', 'line', 'polyline', 'polygon', 'star',
-     'text', 'para', 'paragraph', 'block', 'pill', 'badge', 'chip',
-     'vignette', 'noise');
+  KWs: array[0..59] of string =
+    (
+     'card', 'poster', 'pack', 'endpack', 'item', 'canvas',
+     'out', 'save', 'export', 'exportall', 'fuse', 'collage',
+     'combine', 'let', 'var', 'set', 'include', 'echo',
+     'end', 'stop', 'rect', 'box', 'roundrect', 'rrect',
+     'panel', 'ellipse', 'circle', 'line', 'polyline', 'polygon',
+     'star', 'text', 'para', 'paragraph', 'block', 'pill',
+     'badge', 'chip', 'vignette', 'noise', 'diagram', 'enddiagram',
+     'node', 'edge', 'lane', 'blueprint', 'endblueprint', 'room',
+     'wall', 'door', 'window', 'dim', 'dimension', 'kline',
+     'chart', 'linechart', 'barchart', 'piechart', 'areachart', 'radarchart');
 var
   I: Integer;
 begin

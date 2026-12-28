@@ -1791,7 +1791,7 @@ begin
   DrawRoundBorder(D, X, Y, W, H, 14, CBorder2, 1);
   TxtLeft(D, X + 26, Y + 14, 360, 26, '学习中心', 17, CText1);
   TxtLeft(D, X + 26, Y + 38, 500, 16,
-    '掌握 Z.ImLang · 9 篇入门教程 + 完整语言参考 · 右侧可滚动阅读', 10.5, CText3);
+    '掌握 Z.ImLang · 11 篇入门教程 + 完整语言参考 · 右侧可滚动阅读', 10.5, CText3);
   PaintTopButton(D, RLearnUse, '载入示例试用', 1);
   DrawCross(D, RX0(RLearnClose) + 16, RY0(RLearnClose) + 16, 5, CText2, 1.7);
   DBox(D, X, Y + 58, W, 1, CBorder);

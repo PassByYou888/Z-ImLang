@@ -1,0 +1,5 @@
+# v1.14 图表语言：堆叠柱状图
+canvas 1200x700 bg=#0b1220
+out "sample_v114_stacked.png"
+chart type=stacked x=30 y=30 w=1140 h=640 theme=dark title="季度收入结构" subtitle="单位：万元 · 堆叠柱图"
+  labels="Q1,Q2,Q3,Q4" series="云服务:120,160,190,240|企业软件:80,95,110,140|技术服务:40,55,70,90" colors=#38bdf8,#a78bfa,#34d399

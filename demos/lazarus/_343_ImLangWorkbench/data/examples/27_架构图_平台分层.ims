@@ -1,0 +1,24 @@
+# v1.14 图表语言：平台架构图 / 分层结构图 / 数据库圆柱节点
+canvas 1600x1000 bg=#0b1220 theme=dark
+out "sample_v114_architecture.png"
+diagram type=structure kind=architecture x=36 y=36 w=1528 h=928 title="Z 系平台架构" subtitle="前端 / 网关 / 核心服务 / 数据层" layout=TB pad=36 gapx=42 gapy=70 nodew=250 nodeh=92 grid=true
+  node web "Web 控制台" shape=round accent=#38bdf8 tag="UI"
+  node desktop "桌面客户端" shape=round accent=#38bdf8 tag="UI"
+  node cli "CLI / 脚本" shape=round accent=#38bdf8 tag="UI"
+  node gw "API 网关" shape=hex accent=#a78bfa
+  node auth "鉴权 / 租户" shape=round accent=#fbbf24
+  node core "核心业务服务" shape=round accent=#34d399
+  node ai "AI 编排服务" shape=round accent=#34d399
+  node db "PostgreSQL" shape=cylinder accent=#22d3ee
+  node cache "Redis 缓存" shape=cylinder accent=#22d3ee
+  node mq "消息队列" shape=cylinder accent=#fb7185
+  edge web gw
+  edge desktop gw
+  edge cli gw
+  edge gw auth
+  edge gw core
+  edge gw ai
+  edge core db
+  edge core cache
+  edge ai mq
+enddiagram

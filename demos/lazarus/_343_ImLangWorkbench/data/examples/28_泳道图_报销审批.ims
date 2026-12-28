@@ -1,0 +1,17 @@
+# v1.14 图表语言：跨角色泳道图（lane + node lane=）
+canvas 1400x900 bg=#0b1220
+out "sample_v114_swimlane.png"
+diagram type=business kind=swimlane x=36 y=36 w=1328 h=828 theme=dark layout=LR title="报销审批泳道" subtitle="财务共享中心 · 跨角色协同"
+  lane "申请人"
+  lane "主管"
+  lane "财务"
+  node n1 "填写报销单" shape=round lane="申请人" accent=#38bdf8
+  node n2 "提交票据" shape=round lane="申请人" accent=#60a5fa
+  node n3 "主管审批" shape=diamond lane="主管" accent=#fbbf24
+  node n4 "财务复核" shape=round lane="财务" accent=#34d399
+  node n5 "打款到账" shape=pill lane="财务" accent=#22d3ee
+  edge n1 n2 label="提交"
+  edge n2 n3 label="流转"
+  edge n3 n4 label="通过"
+  edge n4 n5 label="付款"
+enddiagram

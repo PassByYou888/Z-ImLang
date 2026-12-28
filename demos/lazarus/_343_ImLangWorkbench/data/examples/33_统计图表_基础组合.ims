@@ -1,0 +1,11 @@
+# v1.14 图表语言：折线 / 面积 / 分组柱 / 饼图 组合面板
+canvas 1600x1000 bg=#0b1220
+out "sample_v114_charts.png"
+chart type=line x=36 y=36 w=760 h=450 theme=dark title="营收与利润趋势" subtitle="单位：万元"
+  labels="Q1,Q2,Q3,Q4,Q5,Q6" series="营收:120,165,198,245,310,380|利润:24,38,52,66,88,112" colors=#38bdf8,#34d399
+chart type=area x=804 y=36 w=760 h=450 theme=dark title="月度活跃用户" subtitle="MAU · 万人"
+  labels="1月,2月,3月,4月,5月,6月,7月,8月" data="42,48,55,61,68,74,88,96" colors=#a78bfa
+chart type=bar x=36 y=510 w=760 h=450 theme=dark title="区域销售对比" subtitle="2025 Q4 · 亿元"
+  labels="华东,华南,华北,西南,西北,东北" series="2024:32,26,22,14,8,6|2025:41,33,28,18,11,8" colors=#38bdf8,#fbbf24
+chart type=pie x=804 y=510 w=760 h=450 theme=dark title="收入结构占比" subtitle="按业务线"
+  labels="云服务,企业软件,智能硬件,技术服务,其他" data="46,28,14,8,4" colors=#38bdf8,#a78bfa,#34d399,#fbbf24,#fb7185

@@ -1,0 +1,11 @@
+# v1.14 图表语言：条形图 / 环形图 / 雷达图 / 散点图 组合面板
+canvas 1600x900 bg=#f8fafc
+out "sample_v114_charts2.png"
+chart type=hbar x=36 y=36 w=760 h=410 theme=paper title="各渠道获客数量" subtitle="2025 · 人"
+  labels="自然搜索,社交媒体,合作伙伴,线下活动,口碑推荐" series="Q3:320,260,180,120,90|Q4:410,310,220,150,130" colors=#0ea5e9,#8b5cf6
+chart type=donut x=804 y=36 w=760 h=410 theme=paper title="市场份额" subtitle="2025 年度"
+  labels="甲,乙,丙,丁" data="42,26,20,12" colors=#0ea5e9,#22c55e,#f59e0b,#ef4444
+chart type=radar x=36 y=470 w=760 h=400 theme=paper title="产品能力雷达" subtitle="与竞品对比"
+  labels="性能,易用性,扩展性,生态,安全,成本" series="当前产品:8,9,7,8,9,8|竞品 A:6,7,8,6,7,6|竞品 B:7,6,6,9,6,7" colors=#0ea5e9,#8b5cf6,#f59e0b
+chart type=scatter x=804 y=470 w=760 h=400 theme=paper title="投放费用与转化率" subtitle="散点图"
+  series="样本 A:1.2,2.1;2.0,2.8;2.8,3.2;3.6,4.1;4.4,4.8;5.2,5.1;6.0,6.2|样本 B:1.5,1.5;2.6,2.1;3.8,2.7;4.8,3.0;5.6,3.4" colors=#0ea5e9,#ef4444

@@ -1,0 +1,47 @@
+Z.ImLang 1.14.0 图表语言：结构图 / 流程图 / 建筑图 / K 线 / 统计图
+============================================================
+
+一、diagram 关系与流程块
+  diagram type=flow|flowchart|structure|architecture|logic|business|economic|org|tree
+          layout=LR|RL|TB|BT title="..." subtitle="..." w=1328 h=828 theme=dark
+    node ID "节点文字" shape=round|box|pill|diamond|hex|cylinder|ellipse|circle|parallelogram|document|terminator accent=#38bdf8 tag="UI" lane="泳道名"
+    edge FROM TO label="连线说明" style=dashed|dotted|solid arrow=end|both route=straight|ortho
+    lane "角色名"          # 泳道；节点通过 lane="角色名" 归属
+  enddiagram
+  - 自动按边关系分层（DFS 回边安全，支持环路）；LR 列太多时自动切换 TB。
+  - 支持菱形判断节点、圆柱数据库节点、折线/回边绕行、节点与边级字体 font=。
+
+二、blueprint 建筑平面图块
+  blueprint x=36 y=36 w=1528 h=928 theme=paper grid=true gridstep=32 scale=80 title="..." subtitle="..."
+    room x=60 y=60 w=620 h=430 label="客厅" area="38.8 m²" color=#38bdf8
+    wall x1=60 y1=60 x2=1140 y2=60 thick=14
+    door x=150 y=490 w=90 dir=h thick=10
+    window x=240 y=60 w=140 dir=h thick=14
+    dim x1=60 y1=60 x2=1140 y2=60 offset=-30 label="总宽 13.5m"
+    text "入户" x=150 y=505 size=16 color=#0ea5e9
+  endblueprint
+  - 坐标相对平面图内容区；room 是空间色块+标签，wall/door/window 叠加墙体与门窗符号。
+  - door 自动绘制门扇线与四分之一门弧；area 中的 m² 自动转为“平米”避免字体缺字。
+
+三、kline 股票 K 线图
+  kline x=36 y=36 w=1328 h=828 theme=dark title="..." subtitle="..."
+    data="2025-11-03,42.10,43.80,41.60,43.50,1280000;..."
+    ma="5,10,20" volume=true up=#ef4444 down=#22c55e
+  - data 每行/每段为 date,open,high,low,close[,volume]，分号或换行分隔；也可以用 datafile="xxx.csv"。
+  - 自动绘制蜡烛、影线、成交量、MA 均线、价格轴、日期轴、最新价标签。
+
+四、chart 统计图表
+  chart type=line|area|bar|stacked|hbar|pie|donut|radar|scatter x= y= w= h= theme=dark|paper
+        labels="Q1,Q2,Q3" data="10,20,30"
+        series="营收:10,20,30|利润:2,5,8" colors=#38bdf8,#34d399 title="..." subtitle="..."
+  - 多系列用 | 分隔；series 每项写成“名称:值1,值2”；散点图用分号分隔坐标点。
+  - 也支持简写 linechart / barchart / piechart / areachart / radarchart。
+
+五、换行续写
+  语句参数可换行缩进续写，例如 kline 的 data= / ma= 单独成行；
+  解析器会合并缩进且以 key=value 开头的续行。
+
+六、相关示例
+  26_流程图_订单履约 / 27_架构图_平台分层 / 28_泳道图_报销审批 / 29_组织架构图
+  30_经济循环图 / 31_建筑平面图_三居室 / 32_股票K线图
+  33_统计图表_基础组合 / 34_统计图表_高级组合 / 35_统计图表_堆叠柱图

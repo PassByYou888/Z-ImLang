@@ -1,0 +1,16 @@
+# v1.14 图表语言：经济循环 / 逻辑回流图（环边安全分层）
+canvas 1400x900 bg=#0b1220
+out "sample_v114_economic.png"
+diagram type=economic kind=cycle x=36 y=36 w=1328 h=828 theme=dark layout=LR title="经济循环传导图" subtitle="消费 → 生产 → 就业 → 收入"
+  node demand "消费需求" shape=round accent=#38bdf8
+  node output "企业产出" shape=round accent=#a78bfa
+  node jobs "就业岗位" shape=round accent=#34d399
+  node income "居民收入" shape=pill accent=#fbbf24
+  node invest "投资扩产" shape=round accent=#22d3ee
+  edge demand output label="订单"
+  edge output jobs label="用工"
+  edge jobs income label="工资"
+  edge income demand label="购买力"
+  edge income invest label="储蓄"
+  edge invest output label="产能"
+enddiagram

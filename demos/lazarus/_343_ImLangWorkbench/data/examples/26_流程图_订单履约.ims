@@ -1,0 +1,21 @@
+# v1.14 图表语言：流程图（菱形判断、回边绕行、自动分层）
+canvas 1400x900 bg=#0b1220
+out "sample_v114_flow.png"
+diagram type=flow kind=flowchart x=36 y=36 w=1328 h=828 title="订单履约流程" subtitle="从下单到签收的跨部门协同 · Z.ImLang diagram"
+  node start "下单" shape=pill accent=#38bdf8
+  node pay "支付校验" shape=diamond accent=#a78bfa
+  node ok "支付成功" shape=round accent=#34d399
+  node fail "支付失败" shape=round accent=#fb7185
+  node stock "库存锁定" shape=round accent=#fbbf24
+  node ship "仓库拣货" shape=round accent=#22d3ee
+  node deliver "配送签收" shape=round accent=#60a5fa
+  node end1 "完成" shape=pill accent=#34d399
+  edge start pay label="提交订单"
+  edge pay ok label="通过"
+  edge pay fail label="拒绝"
+  edge ok stock label="锁定库存"
+  edge stock ship label="生成波次"
+  edge ship deliver label="出库发运"
+  edge deliver end1 label="签收"
+  edge fail start label="重试" style=dashed
+enddiagram

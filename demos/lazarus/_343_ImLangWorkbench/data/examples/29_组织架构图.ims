@@ -1,0 +1,26 @@
+# v1.14 图表语言：组织结构图 / 树形关系图
+canvas 1400x900 bg=#0b1220
+out "sample_v114_org.png"
+diagram type=structure kind=org x=36 y=36 w=1328 h=828 theme=dark layout=TB title="Z 系组织架构" subtitle="产品 / 研发 / 运营 · 三级架构"
+  node ceo "总经理" shape=round accent=#38bdf8
+  node tech "技术中心" shape=round accent=#a78bfa
+  node prod "产品中心" shape=round accent=#34d399
+  node ops "运营中心" shape=round accent=#fbbf24
+  node fe "前端组" shape=box accent=#60a5fa
+  node be "后端组" shape=box accent=#60a5fa
+  node qa "测试组" shape=box accent=#60a5fa
+  node pm "产品设计" shape=box accent=#22d3ee
+  node ux "交互体验" shape=box accent=#22d3ee
+  node mkt "市场推广" shape=box accent=#fb7185
+  node cs "客户成功" shape=box accent=#fb7185
+  edge ceo tech
+  edge ceo prod
+  edge ceo ops
+  edge tech fe
+  edge tech be
+  edge tech qa
+  edge prod pm
+  edge prod ux
+  edge ops mkt
+  edge ops cs
+enddiagram
