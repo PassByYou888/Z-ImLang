@@ -277,3 +277,90 @@ card template=ind-healthcare-report theme="medcare" title="市中心医院智慧
 ```
 
 - CLI `--list-industries` 查看 70 行业；MCP `imlang_list_industries` 返回 `{ok,industries:[{code,name,keywords[]}],count:70}`；`imlang_auto_compose` 返回新增 `industry_line` 与 `industries[]`。
+
+## 19. v1.14.0 增量：图表语言（diagram / blueprint / kline / chart）
+
+### 19.1 `diagram ... enddiagram`（流程图 / 结构图 / 架构图 / 逻辑流 / 业务流 / 经济循环 / 组织树 / 泳道图）
+
+```text
+diagram [type=flow|flowchart|structure|architecture|logic|business|economic|org|tree]
+    [kind=] [layout=LR|RL|TB|BT] [x=36 y=36 w=1328 h=828] [theme=dark|paper]
+    [title="..."] [subtitle="..."] [grid=true] [pad=] [gapx=] [gapy=] [nodew=] [nodeh=] [font=]
+  node ID "label" [shape=box|round|pill|diamond|hex|cylinder|ellipse|circle|parallelogram|document|subroutine|terminator]
+      [fill=] [accent=] [textcolor=] [tag="副文本"] [lane="泳道名"] [level=N] [x=] [y=] [w=] [h=] [font=]
+  edge FROM TO [label="..."] [style=solid|dashed|dotted|curve] [route=straight|ortho]
+      [color=] [lw=] [arrow=end|both|none] [double=true] [font=]
+  lane "泳道名" [height=] [color=]
+enddiagram
+```
+
+- 小例：
+
+```text
+canvas w=1400 h=820 bg=#0b1220
+diagram type=flow layout=TB x=30 y=30 w=1340 h=760 theme=dark title="订单履约流程" grid=true
+  node start "下单" shape=pill lane="用户"
+  node check "库存校验" shape=diamond lane="系统"
+  node pay "支付" shape=round lane="系统"
+  node ship "发货" shape=round lane="仓库"
+  node end "完成" shape=pill lane="用户"
+  edge start check label="提交"
+  edge check pay label="通过"
+  edge pay ship
+  edge ship end
+  edge check start label="重试" style=dashed
+enddiagram
+save out="flow.png"
+```
+
+- 自动分层布局：DFS 三色标记识别回边，回边不参与前向分层；若目标层级不高于源层级，则从左右侧边通道折线绕行并放置标签，避免穿过中间节点。LR 列数超过画布时自动切 TB。
+- 泳道：`lane` 或节点 `lane=` 建立泳道行，节点按层级列 + 泳道行定位；泳道背景与标题同步内容区偏移。
+- 节点与边可单独指定 `font=`（候选字体名或别名）。
+
+### 19.2 `blueprint ... endblueprint`（建筑平面图）
+
+```text
+blueprint [x=36 y=36 w=1528 h=928] [theme=paper] [title=] [subtitle=] [grid=true] [gridstep=32]
+    [scale=80] [pad=] [bg=] [wallcolor=] [roomcolor=] [gridcolor=] [font=]
+  room x= y= w= h= [label=] [area=] [color=] [sub=]
+  wall x1= y1= x2= y2= [thick=] [color=]
+  door x= y= [w=] [dir=h|v] [thick=] [swing=90] [color=]
+  window x= y= [w=] [dir=h|v] [thick=] [color=]
+  dim|dimension x1= y1= x2= y2= [offset=-26] [label=]
+  text "文字" x= y= [size=] [color=]
+  note "备注" x= y= [size=] [color=]
+endblueprint
+```
+
+- 坐标为相对内容区坐标；房间 `label` / `sub` 中的 `m²`、`㎡` 自动回退为「平米」，避免字体缺字。
+- 门由 16 段四分之一圆弧折线 + 门扇线绘制；窗为墙体双线开口；`dim` 自动生成尺寸界线、箭头与标注文本；右下角绘制比例尺。
+
+### 19.3 `kline`（股票 K 线图）
+
+```text
+kline x=40 y=40 w=1240 h=720 [theme=dark|paper] [title=] [subtitle=]
+    data="date,open,high,low,close[,volume];..." | datafile="prices.csv"
+    [ma=5,10,20] [volume=true] [up=#ef4444] [down=#22c55e] [labelsize=13]
+```
+
+- `data` 记录以 `;` 分隔，字段以 `,` 分隔；支持续行（如 `data=` 单独一行，后续缩进行以 `key=value` 出现）。
+- 输出蜡烛、上下影线、成交量柱、MA5/10/20 均线、价格轴（5 档）、日期轴（自动抽稀）、最新价标签；红涨绿跌。
+
+### 19.4 `chart`（统计图）
+
+```text
+chart|linechart|barchart|piechart|areachart|radarchart
+    [type=line|area|bar|stacked|hbar|pie|donut|radar|scatter]
+    x= y= w= h= [theme=dark|paper] [title=] [subtitle=]
+    [labels="A,B,C"] [data="10,20,30" | series="系列A:10,20,30|系列B:5,8,12"]
+    [colors=#38bdf8,#a78bfa,#34d399] [font=]
+```
+
+- 支持单系列 `data=` 与多系列 `series=`（系列名与数值用 `:`，系列间用 `|`，数值用 `,`）；散点图每个系列内部用 `;` 分隔 `x,y` 点。
+- 折线 / 面积 / 柱状 / 堆叠柱 / 横向条形 / 饼图 / 环形图 / 雷达图 / 散点图共 9 类；未命名单系列自动隐藏图例，饼图图例显示 `值 · 百分比`，环形图中心显示总计。
+
+### 19.5 解析器增强与 MCP
+
+- 语句续行：下一条缩进行以 `key=value` 开头时并入上一条语句。
+- `imlang_capabilities.scene_primitives` 新增 `diagram/node/edge/lane/blueprint/room/wall/door/window/kline/chart`；`imlang_render` 工具描述同步说明图表语句。
+- 官方示例：`demos/lazarus/_343_ImLangWorkbench/data/examples/26_*.ims` 至 `35_*.ims`；样张见 README 文末 v1.14.0 图库。

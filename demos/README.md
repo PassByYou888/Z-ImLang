@@ -11,7 +11,7 @@
 - `lazarus/_341_ImLangBatch`：批量卡包生产线（控制台）。
 - `lazarus/_342_ImLangAPI`：门面 API 调用示例（控制台）。
 - `lazarus/_343_ImLangWorkbench`：人类图片生成语言工作台（LCL 图形界面，代码编辑 + 学习文档 + 实时预览 + 案例库 + 多格式导出）。
-- `lazarus/_344_ImLangMCP`：原生 MCP 服务（控制台，stdio + Streamable HTTP，11 个工具）。
+- `lazarus/_344_ImLangMCP`：原生 MCP 服务（控制台，stdio + Streamable HTTP，16 个工具）。
 - `lazarus/Common`：LCL 图形界面演示使用的宿主公共单元（`ZUIDemo.Host.pas`、`ZUIDemo.GDIText.pas`、`ZUIDemo.IME.pas`）。
 - `examples`：可直接运行的 `.ims` 脚本示例。
 - `screenshots`：演示截图与示例输出图。
@@ -73,7 +73,7 @@ _337_ImLangCLI.exe --list-templates
 
 人类图片生成语言工作台（窗体在 `_343_ImLangWorkbenchForm.lfm` 中设计，正文不小于 12pt）：
 
-- Studio 1.13.0 人类图片生成语言开发环境：深色专业界面，活动栏、案例库（25 个示例，含 4 个模板示例）、内嵌教程与完整语言参考、109 套样式真实缩略图（8 类筛选）、2225 个模板预设（含 420 个行业模板）、70 行业自动匹配弹窗、语法着色编辑器、带标尺/网格/透明棋盘格的实时预览、检查器、HSV/Alpha 颜色选择器。
+- Studio 1.14.0 人类图片生成语言开发环境：深色专业界面，活动栏、案例库（35 个示例，含 10 个图表语言示例）、11 篇内嵌教程与完整语言参考、109 套样式真实缩略图（8 类筛选）、2225 个模板预设（含 420 个行业模板）、70 行业自动匹配弹窗、语法着色编辑器、带标尺/网格/透明棋盘格的实时预览、检查器、HSV/Alpha 颜色选择器。
 - 4 种可切换布局：标准布局、宽预览、上下分栏、专注预览；分栏线可拖拽，窗口缩放自适应；顶栏「独立预览」可把预览拖到第二显示器，轮询刷新、Esc 关闭。
 - 样式库按「全部 / 文字 / 图文 / 叠图 / 数据 / 高清 / 竖屏 / 皮肤」筛选；点击样式打开参数表单，逐字段填写后生成可编辑脚本并插入编辑器。
 - 「效果」面板内置 10 个文字特效、图片滤镜、混合片段，一键插入脚本。
@@ -89,9 +89,9 @@ _337_ImLangCLI.exe --list-templates
 
 - 传输：`--stdio`（默认，按行 JSON-RPC 2.0）或 `--http 127.0.0.1:19892`（Streamable HTTP：`POST /mcp`、`GET /health`）。
 - 常用参数：`--http-path /mcp`、`--token TOKEN`（Bearer 鉴权）、`--workspace DIR`（相对路径基准）、`--server-name NAME`、`--run-ms N`（到时停止，测试用）、`--version`、`--help`。
-- 工具（11）：`imlang_capabilities`、`imlang_render`、`imlang_render_card`（支持 `template` / `image2`）、`imlang_render_pack`、`imlang_fuse_images`、`imlang_list_styles`、`imlang_list_templates`、`imlang_list_palettes`、`imlang_list_examples`、`imlang_get_example`、`imlang_language_reference`。
-- 内嵌 25 个可运行示例（含 4 个 v1.8 模板示例）；支持 `font_dir`/`font_file`、`arrow`/`callout`/`hud` 复合场景原语与 `template` 场景模板。
-- 点击路径 / 调用路径：启动 `imlang-mcp.exe --http 127.0.0.1:19892 --token mcp-demo-token` → 浏览器或 curl 访问 `http://127.0.0.1:19892/health` 确认 `tools=11` → MCP 客户端接入 `http://127.0.0.1:19892/mcp`，或按 `integrations/z-agenthub/` 注册到 Z-AgentHub。
+- 工具（16）：`imlang_capabilities`、`imlang_render`、`imlang_render_card`（支持 `template` / `image2`）、`imlang_render_pack`、`imlang_fuse_images`、`imlang_list_styles`、`imlang_list_templates`、`imlang_list_palettes`、`imlang_list_examples`、`imlang_get_example`、`imlang_language_reference`。
+- 内嵌 35 个可运行示例（含 10 个 v1.14 图表示例）；支持 `font_dir`/`font_file`、`arrow`/`callout`/`hud` 复合场景原语、diagram/blueprint/kline/chart 图表原语与 `template` 场景模板。
+- 点击路径 / 调用路径：启动 `imlang-mcp.exe --http 127.0.0.1:19892 --token mcp-demo-token` → 浏览器或 curl 访问 `http://127.0.0.1:19892/health` 确认 `tools=16` → MCP 客户端接入 `http://127.0.0.1:19892/mcp`，或按 `integrations/z-agenthub/` 注册到 Z-AgentHub。
 - 测试：`powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1`（真实 HTTP/stdio/Z-AgentHub 进程，49 项断言）。
 - 文档：[`docs/MCP_API.md`](../docs/MCP_API.md)、[`docs/MCP_PRODUCT_DESIGN.md`](../docs/MCP_PRODUCT_DESIGN.md)。
 

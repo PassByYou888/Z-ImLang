@@ -1,6 +1,6 @@
-# Z.ImLang MCP API 参考（v1.13.0）
+# Z.ImLang MCP API 参考（v1.14.0）
 
-> 服务名：`imlang-mcp` · MCP 协议版本：`2025-06-18` · 语言版本：`1.13.0`
+> 服务名：`imlang-mcp` · MCP 协议版本：`2025-06-18` · 语言版本：`1.14.0`
 > 基础库单元：`src/Z.ImLang.MCP.pas`（`TImMCPCore`、`TImMCPHttpServer`）  
 > 可执行文件：`Z.ImLang.Workbench.exe`（GUI 自带同款 MCP）与 `imlang-mcp.exe`（独立命令行服务，Windows x64 / Linux x86_64）
 
@@ -22,9 +22,9 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 - `--http-listen HOST:PORT` 等价于 `--http`。
 - `--token TOKEN` 启用 Bearer 鉴权：请求头 `Authorization: Bearer <TOKEN>`（也接受 `X-MCP-Token: <TOKEN>`）；未带或错误返回 HTTP 401。`GET /health` 不需要鉴权。
 - `OPTIONS` 返回 204；请求体上限 8 MiB；`--run-ms` > 0 时到时优雅停止（测试用），0 表示常驻。
-- `--version` 打印 `Z.ImLang MCP 1.13.0 language 1.13.0`；`--help` 打印用法。
+- `--version` 打印 `Z.ImLang MCP 1.14.0 language 1.14.0`；`--help` 打印用法。
 
-### 1.1 工作台 GUI 自带 MCP（v1.4.0 起，当前 v1.13.0）
+### 1.1 工作台 GUI 自带 MCP（v1.4.0 起，当前 v1.14.0）
 
 `Z.ImLang.Workbench.exe` 与 `imlang-mcp.exe` 链接同一套 `Z.ImLang.MCP` 单元，因此 GUI 程序本体就是 MCP 服务：
 
@@ -292,3 +292,10 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 - `imlang_auto_compose` 返回新增 `industry_line`（例如 `行业 医疗健康 62 医院/医疗/门诊/住院`）与 `industries:[{code,name,score,matched}]`；只有行业评分 `Score >= 20` 且行业不是 `data` 时才给行业模板优先加分，单关键词命中不会误抢 KPI/看板模板。
 - `imlang_render_card` 可直接传行业模板名，例如 `template=ind-healthcare-report`、`template=ind-restaurant-slide`。
 - 服务版本与语言版本升至 `1.13.0`，工具数 16；`scripts/test-mcp.ps1` 49 项全部通过。
+
+## v1.14.0 图表语言原语（diagram / blueprint / kline / chart）
+
+- `imlang_render` 工具描述补充 v1.14 图表原语：`diagram`（流程图/结构图/架构图/组织树/泳道/经济循环/逻辑流）、`blueprint`（房间/墙体/门窗/尺寸）、`kline`（OHLCV 蜡烛 + 成交量 + 均线）、`chart`（line/area/bar/stacked/hbar/pie/donut/radar/scatter），以及缩进续行。
+- `imlang_capabilities.scene_primitives` 新增：`diagram`、`node`、`edge`、`lane`、`blueprint`、`room`、`wall`、`door`、`window`、`kline`、`chart`。
+- `imlang_language_reference`（`cheatsheet` 与 `full`）同步图表语法：`cheatsheet` 增加 4 条示例行（diagram / blueprint / kline / chart），`full` 增加「GRAPH, BLUEPRINT, KLINE AND CHART PRIMITIVES (v1.14)」章节。
+- 服务版本与语言版本升至 `1.14.0`，工具数保持 16；`imlang_render` 可直接执行官方示例 26–35（流程图、架构图、泳道、组织、经济循环、建筑平面、K 线、基础/高级/堆叠统计图）。

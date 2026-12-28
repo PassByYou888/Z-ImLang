@@ -1,10 +1,10 @@
-# Z.ImLang API 参考（v1.13.0）
+# Z.ImLang API 参考（v1.14.0）
 
 十个基础库单元位于 `src/`（含原生 MCP 服务单元、工程字体打包单元与自动匹配单元），门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
 
 ## 1. 门面函数（Z.ImLang.pas）
 
-- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.13.0`。
+- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.14.0`。
 - `function ImRunText(const Src: string; const OutputDir: string = ''): TImRunResult;` 执行一段脚本文本；`OutputDir` 为空时使用当前目录。返回 `TImRunResult`，含 `Ok`、`Outputs`、`Diags`、`StmtCount`。
 - `function ImRunScriptFile(const FileName: string; const OutputDir: string = ''): TImRunResult;` 读取并执行脚本文件。
 - `function ImLanguageReference: string;` 返回多行语言参考文本（由结构化的单元信息生成）。
@@ -72,7 +72,7 @@ end;
 
 - `TImMCPCore`：构造 `Create(const AServerName, AWorkspace: string)`；`HandleJson(const AReqText: string; out ARespText: string): Boolean` 处理一行 JSON-RPC 2.0（无回复的通知返回 False 且 `ARespText` 为空）；属性 `Workspace`。内部实现 MCP `initialize`、`notifications/*`、`tools/list`、`tools/call`，内置 16 个工具、7 个可运行示例与语言参考。
 - `TImMCPHttpServer`：构造 `Create(ACore: TImMCPCore; const ABindAddr: string; const APath: string = '/mcp'; const AToken: string = '')`（`ABindAddr` 形如 `127.0.0.1:19892`）；`Start: Boolean` / `Stop`；属性 `BindHost`、`Port`、`Path`、`LastError`、`RequestCount`。提供 `POST <Path>`（JSON-RPC）、`GET /health`（健康状态，无需鉴权）、`OPTIONS` 204 与 Bearer / `X-MCP-Token` 鉴权。
-- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.13.0'`、`C_IMLANG_MCP_TOOL_COUNT=16`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
+- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.14.0'`、`C_IMLANG_MCP_TOOL_COUNT=16`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
 - 工具调用的返回信封与各工具参数见 [`MCP_API.md`](MCP_API.md)。
 
 ## 3. 典型集成方式
@@ -167,3 +167,12 @@ end;
 - `Z.ImLang.AutoMatch`：先按 70 行业关键词识别并累计行业加分，`TImAutoResult` 新增 `IndustryLine` 与 `Industries` 列表；仅在 `Score >= 20` 且非 `data` 行业时命中行业模板，保留 2K/4K 意图约束。
 - `Z.ImLang.Engine`：`ImLangVersion = '1.13.0'`；CLI 新增 `--list-industries`；`Z.ImLang.MCP`：`C_IMLANG_MCP_VERSION = '1.13.0'`、`C_IMLANG_MCP_TOOL_COUNT = 16`，新增 `imlang_list_industries`，`imlang_capabilities` 新增 `industry_count=70`。
 - 测试：`tests/test_templates.lpr`（2225 模板 / 136 色板）、`tests/test_automatch.lpr`（2225 模板 / 70 行业）、`scripts/test-mcp.ps1`（49 项）通过。
+
+## v1.14.0 接口增量（图表语言）
+
+- 新增单元 `src/Z.ImLang.Graphs.pas`：实现 `diagram`（节点形状、边、泳道、自动分层与回边绕行）、`blueprint`（房间、墙体、门窗、尺寸）、`kline`（蜡烛、成交量、均线）与 `chart`（9 类统计图）的解析结果渲染与布局。
+- `Z.ImLang.Engine`：`ImLangVersion = '1.14.0'`；ExecStmt 新增 `diagram` / `blueprint` / `kline` / `chart` 及 `linechart/barchart/piechart/areachart/radarchart` 分支，支持缩进 `key=value` 续行。
+- `Z.ImLang.Syntax`：修复逗号分隔参数死循环；新增续行合并。
+- `Z.ImLang.MCP`：`C_IMLANG_MCP_VERSION = '1.14.0'`、`C_IMLANG_MCP_TOOL_COUNT = 16`；`scene_primitives` 增加图表关键字；工具数不变。
+- `Z.ImLang.pas`：`ImCheatSheet` 与 `ImLanguageReference` 补充图表语法与示例。
+- 测试：8 个 Lazarus 工程重编为 `1.14.0.0 / 1.14.0`；`tests/test_templates.lpr`、`tests/test_automatch.lpr`、`scripts/test-mcp.ps1` 回归通过。

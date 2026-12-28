@@ -89,3 +89,8 @@
 
 - Windows x64 上 8 个 Lazarus 工程（`_337`–`_344`）已重编为 `1.13.0.0 / 1.13.0` 并通过单元测试与 MCP 回归；模板库扩充为 2225 个、主题扩充为 136 套、行业库 70 个，未新增平台相关依赖（`Z.ImLang.Industries` 仅使用 FPC RTL，仍仅使用 FPC RTL 与既有 Z.DrawEngine）。
 - 自动匹配新增行业识别与 24 套行业主题，均为纯数据/纯 Pascal 逻辑，不引入 GPU、网络或平台 API 依赖；Studio 新增无头状态 `--ui-state=autoindustry`。
+
+## v1.14.0 平台验证备注
+
+- 新增 `src/Z.ImLang.Graphs.pas` 仅依赖 `Z.ImLang.Surface` 与基础类型，未引入任何平台相关 API；`Z.ImLang.Syntax` / `Z.ImLang.Engine` / `Z.ImLang.MCP` / 门面单元同步更新。
+- Windows x64（Lazarus 4.8 / FPC 3.2.2）8 个 Lazarus 工程重编为 `1.14.0.0 / 1.14.0`，CLI 实跑官方示例 26–35 输出 10 张图表样张；`tests/test_templates.lpr`、`tests/test_automatch.lpr` 与 `scripts/test-mcp.ps1` 回归通过。

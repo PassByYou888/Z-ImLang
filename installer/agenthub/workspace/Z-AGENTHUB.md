@@ -26,3 +26,10 @@ zSD Studio（stable-diffusion.cpp）是独立工具：启动 `zSDStudio.exe --ap
 - 用户资料带有明显行业属性（医院门诊、证券基金、学校招生、工厂良率、农业收成、餐厅菜单、物流网点、零售门店、政务公告等）时，`mcp__imlang__imlang_auto_compose` 会自动识别行业并返回 `industry_line`、`industries[]`；优先采用返回的 `selected.template`（`ind-<code>-*` 行业模板），不要把行业资料硬套成通用 `data` 模板。
 - 需要列行业或人工确认行业代码时调用 `mcp__imlang__imlang_list_industries`，不要猜测行业代码或模板名。
 - 交付时如实说明识别到的行业、选中的行业模板名与输出图片路径。
+
+## v1.14.0 图表能力提示
+
+- 用户需要流程图、结构图、架构图、逻辑/业务/经济循环、组织架构、泳道图时，用 `diagram ... node ... edge ... enddiagram`（节点形状：box/round/pill/diamond/hex/cylinder/ellipse/circle/parallelogram/document/subroutine/terminator；边支持 label/style/arrow）。
+- 用户需要户型图、平面布置时，用 `blueprint ... room/wall/door/window/dim/text/note ... endblueprint`。
+- 用户给股票/行情 OHLCV 数据时，用 `kline data="date,open,high,low,close[,volume];..." ma=5,10,20 volume=true`。
+- 用户给统计数字时，用 `chart type=line|area|bar|stacked|hbar|pie|donut|radar|scatter labels="..." series="系列:1,2,3|..."`，一次渲染多图可用同一画布排版并用 `save out="final.png"` 输出。

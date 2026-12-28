@@ -291,7 +291,7 @@ try {
     Write-Host ('agenthub : ' + $AgentHubDir)
 
     $verOut = & $Exe --version 2>&1
-    Check 'cli: --version reports imlang-mcp 1.13.0' ((($verOut -join ' ') -match 'Z\.ImLang MCP 1\.13\.0'))
+    Check 'cli: --version reports imlang-mcp 1.14.0' ((($verOut -join ' ') -match 'Z\.ImLang MCP 1\.14\.0'))
 
     # 1) MCP HTTP server ---------------------------------------------------
     $mcpProc = Start-Process -FilePath $Exe -PassThru -WindowStyle Hidden `
@@ -300,7 +300,7 @@ try {
     Check 'mcp http: server ready' (Wait-FileMatch $mcpErr '\[ready\] Z\.ImLang MCP http=' 20) 'mcp.err'
 
     $r = Invoke-HttpJson -Method 'GET' -Url $healthUrl
-    Check 'mcp http: GET /health ok (tools=16, auth=true)' ($r.Status -eq 200 -and $r.Json.ok -eq $true -and $r.Json.tools -eq 16 -and $r.Json.auth -eq $true -and $r.Json.version -eq '1.13.0') ('status=' + $r.Status)
+    Check 'mcp http: GET /health ok (tools=16, auth=true)' ($r.Status -eq 200 -and $r.Json.ok -eq $true -and $r.Json.tools -eq 16 -and $r.Json.auth -eq $true -and $r.Json.version -eq '1.14.0') ('status=' + $r.Status)
 
     $initPayload = @{ jsonrpc = '2.0'; id = 1; method = 'initialize'; params = @{ protocolVersion = '2025-06-18'; capabilities = @{}; clientInfo = @{ name = 'imlang-test'; version = '1.0' } } }
     $r = Mcp-Post -Url $mcpUrl -Token '' -Payload $initPayload
@@ -309,7 +309,7 @@ try {
     Check 'mcp auth: wrong token -> 401' ($r.Status -eq 401) ('status=' + $r.Status)
 
     $r = Mcp-Post -Url $mcpUrl -Token $McpToken -Payload $initPayload
-    Check 'mcp initialize: protocol 2025-06-18 + serverInfo imlang-mcp 1.13.0' ($r.Status -eq 200 -and $r.Json.result.protocolVersion -eq '2025-06-18' -and $r.Json.result.serverInfo.name -eq 'imlang-mcp' -and $r.Json.result.serverInfo.version -eq '1.13.0' -and $null -ne $r.Json.result.capabilities.tools) ('status=' + $r.Status)
+    Check 'mcp initialize: protocol 2025-06-18 + serverInfo imlang-mcp 1.14.0' ($r.Status -eq 200 -and $r.Json.result.protocolVersion -eq '2025-06-18' -and $r.Json.result.serverInfo.name -eq 'imlang-mcp' -and $r.Json.result.serverInfo.version -eq '1.14.0' -and $null -ne $r.Json.result.capabilities.tools) ('status=' + $r.Status)
 
     $r = Mcp-Post -Url $mcpUrl -Token $McpToken -Payload @{ jsonrpc = '2.0'; method = 'notifications/initialized'; params = @{} }
     Check 'mcp notifications/initialized -> 202 empty' ($r.Status -eq 202 -and $r.Body -eq '') ('status=' + $r.Status)
@@ -336,7 +336,7 @@ try {
     $fmt = @($cap.formats)
     $expectFormats = @('png', 'png24', 'webp', 'webplossy', 'jpg', 'bmp', 'bmp24', 'gif', 'tga')
     $missFmt = @($expectFormats | Where-Object { $fmt -notcontains $_ })
-    Check 'capabilities: ok, 9 formats, 109 styles, 136 palettes, 2225 templates, 16 tools' ($r.Status -eq 200 -and $cap.ok -eq $true -and $missFmt.Count -eq 0 -and @($cap.styles).Count -eq 109 -and @($cap.templates).Count -eq 2225 -and $cap.style_count -eq 109 -and $cap.template_count -eq 2225 -and @($cap.palettes).Count -eq 136 -and $cap.palette_count -eq 136 -and @($cap.scene_primitives).Count -ge 20 -and $cap.font_system -match 'candidate' -and $cap.version -eq '1.13.0' -and $cap.tool_count -eq 16) ('formats=' + ($fmt -join ','))
+    Check 'capabilities: ok, 9 formats, 109 styles, 136 palettes, 2225 templates, 16 tools' ($r.Status -eq 200 -and $cap.ok -eq $true -and $missFmt.Count -eq 0 -and @($cap.styles).Count -eq 109 -and @($cap.templates).Count -eq 2225 -and $cap.style_count -eq 109 -and $cap.template_count -eq 2225 -and @($cap.palettes).Count -eq 136 -and $cap.palette_count -eq 136 -and @($cap.scene_primitives).Count -ge 20 -and $cap.font_system -match 'candidate' -and $cap.version -eq '1.14.0' -and $cap.tool_count -eq 16) ('formats=' + ($fmt -join ','))
 
     $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_auto_compose' -Arguments @{
         text = "Title: Quarterly KPI`n- Revenue: 1280`n- Active users: 42`n- Retention: 68%`n- Projects: 36"

@@ -150,3 +150,9 @@
 - 模板库扩至 2225 个（61 精选 + 420 行业模板 + 1744 生成预设），主题库扩至 136 套（新增 24 套行业主题）；行业识别内置于 `Z.ImLang.AutoMatch`，无需额外外部服务。
 - 智能体收到医疗、金融、教育、制造、农业、餐饮、物流、零售等行业资料时，先调用 `mcp__imlang__imlang_list_industries` 了解 70 个行业代码与关键词，再调用 `mcp__imlang__imlang_auto_compose`；返回的 `industry_line` 与 `industries[]` 可核实识别结果，`selected.template` 应优先落在 `ind-<code>-*`。
 - Studio 1.13.0 模板页计数为 2225，自动匹配弹窗新增行业匹配展示与 `--ui-state=autoindustry` 无头状态；服务/语言版本 `1.13.0`，工具数 16。
+
+## v1.14.0 增量：图表语言（diagram / blueprint / kline / chart）
+
+- `imlang_render` 新增图表语句：`diagram`（流程图 / 结构图 / 架构图 / 逻辑流 / 业务流 / 经济循环 / 组织树 / 泳道图）、`blueprint`（建筑平面图）、`kline`（股票 K 线图）、`chart`（折线 / 面积 / 柱状 / 堆叠柱 / 条形 / 饼图 / 环形 / 雷达 / 散点）。
+- 智能体收到流程、架构、组织、循环、平面、K 线或统计数据时，可直接写上述脚本一次渲染成图；多节点图支持 `node` 形状与 `edge` 标签/虚线/双向箭头，长数据可用缩进续行。
+- Studio / CLI / MCP 版本升至 `1.14.0`：CLI 可运行 26–35 官方图表示例，Studio 关键字高亮 60 项、案例库 35 个、教程 11 篇；安装包更新为 `Z.ImLang-Workbench-Setup-1.14.0.exe`。
