@@ -2,7 +2,7 @@ unit Z.ImLang.AutoMatch;
 
 { Z.ImLang.AutoMatch - automatic data profile analysis and template matching.
   Given a folder, an image/text file, or inline text, it profiles the content
-  (title, body, images, metrics, tables, intent keywords), scores the full 582-preset
+  (title, body, images, metrics, tables, intent keywords), scores the full 1805-preset
   Z.ImLang template catalog, fills the best-matching template slots, writes a
   reproducible .ims script and optionally renders a preview image. }
 
@@ -1733,7 +1733,7 @@ begin
         end;
     end;
 
-  { generic keyword affinity: helps the large preset catalog (582 templates)
+  { generic keyword affinity: helps the large preset catalog (1805 templates)
     surface scene-appropriate layouts beyond the hand-curated branches }
   if AutoHasAny(LowerI, '人物|团队|简历|个人|作者|关于|成员|profile|resume|about|team|member') and
      AutoHasAny(LowerN, 'profile|team|testimonial|photo-badge|人物|团队|证言|徽章|头像') then
@@ -1853,6 +1853,17 @@ begin
   else if AutoHasAny(LowerI, '1080|全高清|fullhd|fhd') then
     begin
       if (W = 1920) and (H = 1080) then begin Inc(Result, 10); AddWhy('1080P'); end;
+    end;
+  { explicit 2K / 4K request; otherwise keep 1080P as the default landscape size }
+  if (W = 2560) and (H = 1440) then
+    begin
+      if AutoHasAny(LowerI, '2k|1440|qhd|2。5k|2.5k') then begin Inc(Result, 14); AddWhy('2K'); end
+      else Dec(Result, 1);
+    end
+  else if (W = 3840) and (H = 2160) then
+    begin
+      if AutoHasAny(LowerI, '4k|2160|uhd|超清') then begin Inc(Result, 14); AddWhy('4K'); end
+      else Dec(Result, 2);
     end;
 
   Reason := ImTrim(Scene);

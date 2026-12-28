@@ -2,7 +2,7 @@
 
 > 适用项目：`Z-ImLang`（Gitee：`passbyyou888/Z-ImLang`）
 > 规范版本：Z 系 Gitee 开源项目《平台与编译器兼容性统一规范》v1.0（2026-12-21）
-> 整理基线：`main` 分支 `v1.11.0` 版本
+> 整理基线：`main` 分支 `v1.12.0` 版本
 
 ## 1. 规范摘要
 
@@ -11,7 +11,7 @@
 - 已验证平台与编译器：见第 3 节（只列仓库有记录者）。
 - 源码设计或可移植目标：见第 4 节。
 - 明确不支持或未实测：见第 4 节。
-- 统一结论：Windows x64 上 Lazarus 4.8 / FPC 3.2.2 v1.11.0 八个演示（`_337`–`_344`）编译通过并逐一运行验证（MCP 端到端 46 项断言、CLI 自动匹配 5 类场景冒烟、自动匹配单元测试 13 项、模板单元测试 15 项、安装版端到端 27 项全部通过）；`Z.ImLang.AutoMatch` 仅依赖 SysUtils/Classes/Math 等 FPC RTL 单元，并随 CLI / MCP / Studio 编译验证；字体生成与入库由独立 Z-FontStudio 项目提供，不再随本仓库编译。Linux x86_64（Ubuntu 22.04）上 FPC 3.2.2 于 v1.6.1 验证 CLI / Batch / API / MCP 四个控制台程序与 Z.ImLang 基础库（L1），MCP 完成 stdio 与 HTTP 实际渲染；v1.7.0 新增的 `Z.ImLang.ProjectFonts` 与 v1.11.0 新增的 `Z.ImLang.AutoMatch` 只依赖 FPC RTL，本轮未在 Linux 重编复测；3 个 LCL 图形界面演示与人类工作台未在 Linux 编译（未装 LCL）；macOS、FreeBSD、ARM64 与 Delphi 未验证。
+- 统一结论：Windows x64 上 Lazarus 4.8 / FPC 3.2.2 v1.12.0 八个演示（`_337`–`_344`）编译通过并逐一运行验证（MCP 端到端 46 项断言、CLI 自动匹配 5 类场景冒烟、自动匹配单元测试 15 项、模板单元测试 19 项、安装版端到端 27 项全部通过）；`Z.ImLang.AutoMatch` 仅依赖 SysUtils/Classes/Math 等 FPC RTL 单元，并随 CLI / MCP / Studio 编译验证；字体生成与入库由独立 Z-FontStudio 项目提供，不再随本仓库编译。Linux x86_64（Ubuntu 22.04）上 FPC 3.2.2 于 v1.6.1 验证 CLI / Batch / API / MCP 四个控制台程序与 Z.ImLang 基础库（L1），MCP 完成 stdio 与 HTTP 实际渲染；v1.7.0 新增的 `Z.ImLang.ProjectFonts` 与 v1.11.0 新增的 `Z.ImLang.AutoMatch` 只依赖 FPC RTL，本轮未在 Linux 重编复测；3 个 LCL 图形界面演示与人类工作台未在 Linux 编译（未装 LCL）；macOS、FreeBSD、ARM64 与 Delphi 未验证。
 
 ## 2. 兼容性分级图例
 
@@ -79,3 +79,8 @@
 - 2026-12-27：v1.6.0。① 字体体系统一到独立 Z-FontBuilder：删除 `_345_ImLangFontBuilder` 源码/二进制/打包引用，运行时只读 `.zFont` 并光栅化；新增候选字体目录与多字体注册表（`font dir/name/family/file/list` + `text/para/pill/card/pack font=`），CLI `--font-dir`，MCP `font_dir/font_file/font`；Studio 字体弹窗改调外部 `zfontbuilder-cli.exe`；② 调色板 15→46 套；③ 新增 `arrow/connector`、`callout/bubble`、`hud/overlay` 复合场景原语与 `canvas theme=` 渐变起底；④ 8 个演示与安装脚本升级至 1.6.0，PE 资源版本 1.6.0，`scripts/test-mcp.ps1` 42/42 通过；Workbench 内嵌 21 个示例与 10 篇教程；Linux 沿用 v1.2.0 控制台验证结论，本轮未重编。
 - 2026-12-27：v1.6.1。① Studio 字体弹窗修复中文系统字体名：CLI 入口 UTF-8 参数解码、.zFont 文件名采用 ASCII 安全 stem（非 ASCII 码元 `U<hex4>`，族名仍保留在 FontInfo）、MCP stdio 改用原始 UTF-8 字节读写；随包 Z-FontBuilder 升级至 1.1.2；② 8 个演示重编并嵌入 1.6.1 图标/PE 资源，安装包 `Z.ImLang-Workbench-Setup-1.6.1.exe` 构建并静默安装验收，`scripts/test-mcp.ps1` 42/42、`scripts/test-installed-flow.py` 24/24 通过；Linux x86_64 四个控制台演示重编并完成 CLI 21 示例、Batch/API、MCP stdio/HTTP 实跑；Linux GUI 与工作台仍不在支持范围（未安装 LCL，文字宿主依赖 GDI）。
 - 2026-12-28：v1.7.0。① 字体体系接入独立 Z-FontStudio：新增 `src/Z.ImLang.ProjectFonts.pas` 工程字体打包单元（ASCII 安全命名、同内容复用、同名追加 `_2/_3`、相对路径改写、缺失报告），`TImRunOptions.BaseDir` 支持脚本基准目录；② Studio 字体弹窗升级为「字库 / 生成字体」双页，字库扫描用户与内置目录，生成页提供 6 预设调用 `zfontstudio-cli.exe` 入库；保存工程自动打包 `<工程名>.fonts/` 并显示统计；新增 `--open FILE.ims` 与无头 QA 钩子 `fontgen/fontapply/fontbuildfast/save`；③ 运行时版本、PE 资源、安装器与测试脚本升至 1.7.0，安装包随带 `tools\zfontstudio-cli.exe`（Z-FontStudio 1.0.0）、Z-AgentHub 与便携 Python；④ 验证：8 个演示重编为 1.7.0.0/1.7.0，`tests/test_project_fonts.lpr` 17 项 ALL PASS，`scripts/test-mcp.ps1` 42/42，Studio 无头全链路（FontStudio 真实生成 → 入库 → 应用 → 保存打包 → 工程拷出后用 CLI 便携渲染）通过；v1.7.0 Linux 未重编复测（沿用 v1.6.1 控制台结论）。
+
+## v1.12.0 平台验证备注
+
+- Windows x64 上 8 个 Lazarus 工程（`_337`–`_344`）已重编为 `1.12.0.0 / 1.12.0` 并通过单元测试与 MCP 回归；模板库扩充为 1805 个、主题扩充为 112 套，未新增平台相关依赖（仍仅使用 FPC RTL 与既有 Z.DrawEngine）。
+- Linux/macOS 等平台的既有验证基线见上；本次未在非 Windows 平台重编复测。

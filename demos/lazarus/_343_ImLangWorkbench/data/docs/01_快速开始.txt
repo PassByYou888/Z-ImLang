@@ -1,4 +1,4 @@
-Z.ImLang Studio 1.11.0 快速开始
+Z.ImLang Studio 1.12.0 快速开始
 ==============================
 
 这是一个面向人类的图片生成语言开发环境：左边写代码，中间实时预览，右边选择格式并导出。
@@ -26,4 +26,4 @@ Z.ImLang Studio 1.11.0 快速开始
    顶栏「字体」打开 Z-FontStudio 集成弹窗：左页「字库」列出用户字库与内置字库中的 .zFont，选中别名 title/body/mono/studio 后点「应用到脚本」；右页「生成字体」可从系统字体选择 6 个预设，一键调用 zfontstudio-cli.exe 生成 .zFont 并入库。
    保存工程时，脚本实际引用的字体自动复制到工程旁的「<工程名>.fonts/」目录（同名不同内容追加 _2/_3，同内容自动复用），并把脚本路径改写为相对路径。整个工程目录可以直接拷贝到其他电脑或平台，CLI 与 MCP 都能独立渲染。
 6. v1.8.0 模板库
-   新增 40 套样式（data-* 数据报告、hd-* 1080P、wide-* 720P、story-* 1080x1920 竖屏、skin-* 皮肤）、18 套新色板（共 64 套）与 582 个场景模板。CLI 用 --list-templates 查看；脚本里写 card template=kpi-dashboard-fhd ... 即可自动套用样式、默认尺寸和推荐主题；MCP 调用 imlang_list_templates 或给 imlang_render_card 传 template 参数。Studio 的样式库已按 8 个分类分页展示全部 109 套真实缩略图。
+   新增 40 套样式（data-* 数据报告、hd-* 1080P、wide-* 720P、story-* 1080x1920 竖屏、skin-* 皮肤）、18 套新色板（共 64 套）与 1805 个场景模板。CLI 用 --list-templates 查看；脚本里写 card template=kpi-dashboard-fhd ... 即可自动套用样式、默认尺寸和推荐主题；MCP 调用 imlang_list_templates 或给 imlang_render_card 传 template 参数。Studio 的样式库已按 8 个分类分页展示全部 109 套真实缩略图。

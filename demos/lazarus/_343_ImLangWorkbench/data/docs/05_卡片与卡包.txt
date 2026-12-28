@@ -27,7 +27,7 @@ pack dir="cards" theme=candy author="Z.Studio" tag="PACK" w=1000 h=560
 endpack
 三、v1.8 模板库与 v1.6–1.7 更新
 - v1.8：色板扩展到 64 套（新增 matcha、terracotta、cobalt、burgundy、seafoam、mustard、lilac、mocha、emerald、tangerine、pearl、graphite、electric、festival、vapor、paperink、nordic、blush），见 --list-palettes。
-- v1.8：新增 582 个场景模板（1920x1080 / 1280x720 / 1080x1920 / 1080x1080 / 1200x630 / 640x360 低清）。脚本写 card template=kpi-dashboard-fhd title="..." out="kpi.png" 即可自动选择基样式、默认宽高与推荐主题；--list-templates 列出全部模板，--list-styles 列出全部 109 套样式（带分类与默认尺寸）。
+- v1.8：新增 1805 个场景模板（1920x1080 / 1280x720 / 1080x1920 / 1080x1080 / 1200x630 / 640x360 低清）。脚本写 card template=kpi-dashboard-fhd title="..." out="kpi.png" 即可自动选择基样式、默认宽高与推荐主题；--list-templates 列出全部模板，--list-styles 列出全部 109 套样式（带分类与默认尺寸）。
 - 色板扩展到 46 套（v1.7，aurora、synthwave、nebula、hologram、blueprint、obsidian 等），见 --list-palettes。
 - card/pack 支持 font=别名；pack 可在语句级指定 font="title"。
 - 字体来自候选目录中的 .zFont 文件，由独立开源项目 Z-FontStudio 生成（v1.7.0 起安装包随带 tools\zfontstudio-cli.exe）；保存工程时引用字体会随工程复制到 <工程名>.fonts/ 并改为相对路径。

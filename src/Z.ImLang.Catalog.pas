@@ -272,13 +272,109 @@ begin
       Result := MkPal('#f4f7fb', '#e4ecf5', '#335c81', '#5a8ab5', '#12263a', '#334e68', '#627d98', '#ffffff', '#bcccdc', False)
   else if N = 'blush' then
       Result := MkPal('#fff5f7', '#ffe3ea', '#e11d48', '#fb7185', '#3b0a15', '#881337', '#9f5f6d', '#ffffff', '#fecdd3', False)
+  else if N = 'hdr' then
+      Result := MkPal('#020617', '#0b1e3a', '#00e5ff', '#ff2d95', '#f8fafc', '#bae6fd', '#7dd3fc', '#0b1e3a', '#1d4ed8', True)
+  else if N = 'imax' then
+      Result := MkPal('#050505', '#111827', '#f59e0b', '#ef4444', '#fff7ed', '#fde68a', '#f59e0b', '#111827', '#78350f', True)
+  else if N = 'quantum' then
+      Result := MkPal('#020617', '#1e1b4b', '#818cf8', '#22d3ee', '#eef2ff', '#c7d2fe', '#a5b4fc', '#1e1b4b', '#4338ca', True)
+  else if N = 'titan' then
+      Result := MkPal('#0b1120', '#1f2937', '#facc15', '#e5e7eb', '#f9fafb', '#d1d5db', '#9ca3af', '#1f2937', '#854d0e', True)
+  else if N = 'chrome' then
+      Result := MkPal('#111827', '#374151', '#e5e7eb', '#38bdf8', '#f9fafb', '#d1d5db', '#9ca3af', '#1f2937', '#64748b', True)
+  else if N = 'infrared' then
+      Result := MkPal('#1a0505', '#3b0a0a', '#ff3b5c', '#ff8a00', '#fff1f2', '#fecdd3', '#fb7185', '#3b0a0a', '#9f1239', True)
+  else if N = 'ultraviolet' then
+      Result := MkPal('#10002b', '#240046', '#b388ff', '#00f5d4', '#f3e8ff', '#e9d5ff', '#c084fc', '#240046', '#7b2cbf', True)
+  else if N = 'prism' then
+      Result := MkPal('#0b1020', '#1e293b', '#ff6b6b', '#4ecdc4', '#ffffff', '#e2e8f0', '#94a3b8', '#1e293b', '#6366f1', True)
+  else if N = 'skyline' then
+      Result := MkPal('#0c1445', '#1e3a8a', '#60a5fa', '#f472b6', '#eff6ff', '#bfdbfe', '#93c5fd', '#1e3a8a', '#2563eb', True)
+  else if N = 'reactor' then
+      Result := MkPal('#06140f', '#0f3d2e', '#a3e635', '#06b6d4', '#ecfdf5', '#bbf7d0', '#86efac', '#0f3d2e', '#15803d', True)
+  else if N = 'hyper' then
+      Result := MkPal('#14051f', '#3a0d5c', '#f43f5e', '#22d3ee', '#fff1ff', '#f5d0fe', '#e879f9', '#3a0d5c', '#a21caf', True)
+  else if N = 'vortex' then
+      Result := MkPal('#001219', '#083344', '#00b4d8', '#ffd166', '#f0f9ff', '#caf0f8', '#90e0ef', '#083344', '#0e7490', True)
+  else if N = 'luminous' then
+      Result := MkPal('#0f0c29', '#302b63', '#ffd60a', '#ff6d00', '#ffffff', '#e0e0ff', '#b8b8d4', '#302b63', '#4f46e5', True)
+  else if N = 'cinematic' then
+      Result := MkPal('#0a0a0a', '#262626', '#e11d48', '#eab308', '#fafafa', '#d4d4d4', '#a3a3a3', '#262626', '#525252', True)
+  else if N = 'noir' then
+      Result := MkPal('#030303', '#141414', '#f5f5f5', '#ff4d4d', '#ffffff', '#d4d4d4', '#8a8a8a', '#141414', '#404040', True)
+  else if N = 'prestige' then
+      Result := MkPal('#1a1200', '#3d2b00', '#d4af37', '#f7e7ce', '#fffaf0', '#f3e5c3', '#c9a86a', '#3d2b00', '#8b6914', True)
+  else if N = 'stealth' then
+      Result := MkPal('#050709', '#14181f', '#00ffa3', '#00c2ff', '#f0fdfa', '#a7f3d0', '#5eead4', '#14181f', '#134e4a', True)
+  else if N = 'spectrum' then
+      Result := MkPal('#111827', '#312e81', '#f97316', '#06b6d4', '#fff7ed', '#fed7aa', '#fdba74', '#312e81', '#f97316', True)
+  else if N = 'neonwave' then
+      Result := MkPal('#0d0221', '#261447', '#ff2a6d', '#05d9e8', '#fdf0ff', '#f7c6ff', '#d580ff', '#261447', '#7b2cbf', True)
+  else if N = 'deepblue' then
+      Result := MkPal('#010b1a', '#0b2a4a', '#00c2ff', '#7dd3fc', '#f0f9ff', '#bae6fd', '#7dd3fc', '#0b2a4a', '#0369a1', True)
+  else if N = 'thunder' then
+      Result := MkPal('#0f172a', '#334155', '#facc15', '#60a5fa', '#f8fafc', '#cbd5e1', '#94a3b8', '#334155', '#475569', True)
+  else if N = 'magma' then
+      Result := MkPal('#1c0505', '#4a1207', '#ff5e00', '#ffd000', '#fff7ed', '#fed7aa', '#fdba74', '#4a1207', '#9a3412', True)
+  else if N = 'abyss' then
+      Result := MkPal('#020a0f', '#052e3a', '#14e0c8', '#3b82f6', '#ecfeff', '#a5f3fc', '#67e8f9', '#052e3a', '#0e7490', True)
+  else if N = 'polar' then
+      Result := MkPal('#0b1220', '#1e3a5f', '#e0f2fe', '#7dd3fc', '#f8fafc', '#bae6fd', '#93c5fd', '#1e3a5f', '#3b82f6', True)
+  else if N = 'agentblue' then
+      Result := MkPal('#f0f7ff', '#dbeafe', '#2563eb', '#0ea5e9', '#0f172a', '#334155', '#64748b', '#ffffff', '#bfdbfe', False)
+  else if N = 'agentmint' then
+      Result := MkPal('#f0fdf9', '#d1fae5', '#059669', '#0891b2', '#064e3b', '#115e59', '#4b7f79', '#ffffff', '#a7f3d0', False)
+  else if N = 'agentamber' then
+      Result := MkPal('#fffbeb', '#fef3c7', '#d97706', '#ef4444', '#451a03', '#78350f', '#92400e', '#ffffff', '#fde68a', False)
+  else if N = 'report' then
+      Result := MkPal('#ffffff', '#f8fafc', '#1d4ed8', '#0f766e', '#0f172a', '#334155', '#64748b', '#f8fafc', '#e2e8f0', False)
+  else if N = 'brief' then
+      Result := MkPal('#f8fafc', '#eef2ff', '#4f46e5', '#06b6d4', '#1e1b4b', '#3730a3', '#6366f1', '#ffffff', '#c7d2fe', False)
+  else if N = 'memo' then
+      Result := MkPal('#fffdf5', '#fef9e7', '#b45309', '#be123c', '#292524', '#57534e', '#78716c', '#ffffff', '#e7e5e4', False)
+  else if N = 'ledger' then
+      Result := MkPal('#f7f7f5', '#e7e5e4', '#0f766e', '#1e40af', '#1c1917', '#44403c', '#78716c', '#ffffff', '#d6d3d1', False)
+  else if N = 'digest' then
+      Result := MkPal('#f5f7fa', '#e4e9f0', '#2563eb', '#7c3aed', '#111827', '#374151', '#6b7280', '#ffffff', '#d1d5db', False)
+  else if N = 'canvas' then
+      Result := MkPal('#fafaf9', '#f5f5f4', '#ea580c', '#0d9488', '#1c1917', '#44403c', '#78716c', '#ffffff', '#e7e5e4', False)
+  else if N = 'snow' then
+      Result := MkPal('#ffffff', '#f1f5f9', '#0284c7', '#6366f1', '#0f172a', '#475569', '#94a3b8', '#ffffff', '#e2e8f0', False)
+  else if N = 'linen' then
+      Result := MkPal('#faf6f0', '#f1e8db', '#9a3412', '#0f766e', '#2a1a12', '#57534e', '#8a7968', '#fffdf9', '#e7dacc', False)
+  else if N = 'oat' then
+      Result := MkPal('#fbf8f1', '#f3ead8', '#a16207', '#3f6212', '#292524', '#57534e', '#78716c', '#fffdf7', '#e5dbc5', False)
+  else if N = 'sage' then
+      Result := MkPal('#f4f8f2', '#e1eedd', '#3f6212', '#0f766e', '#1a2e05', '#365314', '#65764a', '#ffffff', '#cbd5b0', False)
+  else if N = 'clay' then
+      Result := MkPal('#fdf3ee', '#f6ded0', '#c2410c', '#9f1239', '#3b1a0c', '#7c2d12', '#9a5b3a', '#fffaf7', '#f1c9b7', False)
+  else if N = 'slateblue' then
+      Result := MkPal('#eef2f9', '#dbe4f0', '#334155', '#2563eb', '#0f172a', '#334155', '#64748b', '#ffffff', '#cbd5e1', False)
+  else if N = 'tealbright' then
+      Result := MkPal('#effcfc', '#cffafe', '#0d9488', '#0284c7', '#083344', '#155e75', '#0e7490', '#ffffff', '#a5f3fc', False)
+  else if N = 'amberlight' then
+      Result := MkPal('#fff8e6', '#ffedc2', '#ca8a04', '#dc2626', '#422006', '#713f12', '#a16207', '#fffdf5', '#fde68a', False)
+  else if N = 'rose' then
+      Result := MkPal('#fff1f4', '#ffe0e8', '#be123c', '#7c3aed', '#4c0519', '#881337', '#9f5f6d', '#ffffff', '#fecdd3', False)
+  else if N = 'grape' then
+      Result := MkPal('#f6f1ff', '#e9dcff', '#7c3aed', '#db2777', '#2e1065', '#4c1d95', '#6d28d9', '#ffffff', '#ddd6fe', False)
+  else if N = 'fresh' then
+      Result := MkPal('#f0fdf4', '#dcfce7', '#16a34a', '#0ea5e9', '#052e16', '#166534', '#4d7c0f', '#ffffff', '#bbf7d0', False)
+  else if N = 'meadow' then
+      Result := MkPal('#f7fee7', '#ecfccb', '#65a30d', '#0d9488', '#1a2e05', '#3f6212', '#4d7c0f', '#ffffff', '#d9f99d', False)
+  else if N = 'harbor' then
+      Result := MkPal('#eff6ff', '#dbeafe', '#0369a1', '#0f766e', '#0c4a6e', '#075985', '#64748b', '#ffffff', '#bae6fd', False)
+  else if N = 'cloud' then
+      Result := MkPal('#f8fafc', '#e2e8f0', '#475569', '#0284c7', '#0f172a', '#334155', '#64748b', '#ffffff', '#cbd5e1', False)
+  else if N = 'sunbeam' then
+      Result := MkPal('#fffbeb', '#fff3c4', '#f59e0b', '#f97316', '#422006', '#854d0e', '#b45309', '#fffdf5', '#fde68a', False)
   else
       Result := MkPal('#0f172a', '#1e293b', '#38bdf8', '#a855f7', '#f8fafc', '#cbd5e1', '#94a3b8', '#1e293b', '#334155', True);
 end;
 
 function ImPaletteNames: string;
 begin
-  Result := 'dark, ocean, sunset, forest, candy, mono, gold, cyber, pastel, crimson, mint, ink, sand, lavender, plum, aurora, synthwave, ember, glacier, volcano, midnightblue, coral, sky, lime, peach, nebula, coffee, steel, toxic, hologram, solar, ice, magenta, teal, indigo, rosewood, bamboo, safari, porcelain, blueprint, arcade, dusk, dawn, ivory, obsidian, neonlime, matcha, terracotta, cobalt, burgundy, seafoam, mustard, lilac, mocha, emerald, tangerine, pearl, graphite, electric, festival, vapor, paperink, nordic, blush';
+  Result := 'dark, ocean, sunset, forest, candy, mono, gold, cyber, pastel, crimson, mint, ink, sand, lavender, plum, aurora, synthwave, ember, glacier, volcano, midnightblue, coral, sky, lime, peach, nebula, coffee, steel, toxic, hologram, solar, ice, magenta, teal, indigo, rosewood, bamboo, safari, porcelain, blueprint, arcade, dusk, dawn, ivory, obsidian, neonlime, matcha, terracotta, cobalt, burgundy, seafoam, mustard, lilac, mocha, emerald, tangerine, pearl, graphite, electric, festival, vapor, paperink, nordic, blush, hdr, imax, quantum, titan, chrome, infrared, ultraviolet, prism, skyline, reactor, hyper, vortex, luminous, cinematic, noir, prestige, stealth, spectrum, neonwave, deepblue, thunder, magma, abyss, polar, agentblue, agentmint, agentamber, report, brief, memo, ledger, digest, canvas, snow, linen, oat, sage, clay, slateblue, tealbright, amberlight, rose, grape, fresh, meadow, harbor, cloud, sunbeam';
 end;
 
 { --------------------------------------------------------------------------- }
@@ -720,7 +816,7 @@ begin
   PY := M;
   if F.Tag <> '' then
     begin
-      Pill(S, M, PY, F.Tag, 22 * U, ImRGBA(255, 255, 255, 235), P.Bg1, 0, PW, PH);
+      Pill(S, M, PY, F.Tag, 22 * U, ImRGBA(255, 255, 255, 235), ImRGBA(15, 23, 42, 255), 0, PW, PH);
       PY := PY + 52 * U;
     end
     else

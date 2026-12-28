@@ -1,4 +1,4 @@
-# Z.ImLang 语言参考（v1.11.0）
+# Z.ImLang 语言参考（v1.12.0）
 
 Z.ImLang 是一种面向程序制图的文本语言：一行一条语句，直接用简单字符串描述画布、图形、图片、卡片、卡包与多图融合。本页是语言手册；也可以运行 `_337_ImLangCLI.exe --ref` 或 `--cheatsheet` 查看内置版本。v1.2.0 起同一套语法可通过原生 MCP 服务调用（`imlang_render` 接受完整脚本，`imlang_render_card` / `imlang_render_pack` / `imlang_fuse_images` 接受结构化字段；详见 [`MCP_API.md`](MCP_API.md)）。
 
@@ -84,7 +84,7 @@ card style=hero title="..." subtitle="..." body="..." tag="..." author="..."
 - `card`（别名 `poster`）根据 `style` 选择版式，把字段填入模板并输出；默认输出 `card_<style>.png`。
 - `body` 中以 `- ` 或圆点开头的行会绘制成项目符号列表。
 - 109 套样式（v1.5 + v1.8 扩充，分 `text` / `photo` / `layer` / `data` / `hd` / `wide` / `story` / `skin`）：经典 29 套为 `hero`、`blog`、`minimal`、`quote`、`stat`、`magazine`、`product`、`event`、`social`、`profile`、`terminal`、`code`、`newsletter`、`changelog`、`checklist`、`podcast`、`promo`、`pricing`、`steps`、`note`、`tweet`、`art`、`split`、`emblem`、`video`、`launch`、`glass`、`banner`、`end`；新增 40 套及分类见 §10.5。
-- 64 套调色板：新增 `matcha`、`terracotta`、`cobalt`、`burgundy`、`seafoam`、`mustard`、`lilac`、`mocha`、`emerald`、`tangerine`、`pearl`、`graphite`、`electric`、`festival`、`vapor`、`paperink`、`nordic`、`blush`；完整清单以 `--list-palettes` 为准。原 46 套：`dark`、`ocean`、`sunset`、`forest`、`candy`、`mono`、`gold`、`cyber`、`pastel`、`crimson`、`mint`、`ink`、`sand`、`lavender`、`plum`，以及 `aurora`、`synthwave`、`ember`、`glacier`、`volcano`、`midnightblue`、`coral`、`sky`、`lime`、`peach`、`nebula`、`coffee`、`steel`、`toxic`、`hologram`、`solar`、`ice`、`magenta`、`teal`、`indigo`、`rosewood`、`bamboo`、`safari`、`porcelain`、`blueprint`、`arcade`、`dusk`、`dawn`、`ivory`、`obsidian`、`neonlime`；完整列表见 `--list-palettes`。
+- 112 套调色板：在原有 64 套基础上，v1.12 新增 24 套高清/高级主题（`hdr`、`imax`、`quantum`、`titan`、`chrome`、`infrared`、`ultraviolet`、`prism`、`skyline`、`reactor`、`hyper`、`vortex`、`luminous`、`cinematic`、`noir`、`prestige`、`stealth`、`spectrum`、`neonwave`、`deepblue`、`thunder`、`magma`、`abyss`、`polar`）与 24 套普清/办公报告主题（`agentblue`、`agentmint`、`agentamber`、`report`、`brief`、`memo`、`ledger`、`digest`、`canvas`、`snow`、`linen`、`oat`、`sage`、`clay`、`slateblue`、`tealbright`、`amberlight`、`rose`、`grape`、`fresh`、`meadow`、`harbor`、`cloud`、`sunbeam`）；完整清单以 `--list-palettes` 为准。原 64 套包含：`matcha`、`terracotta`、`cobalt`、`burgundy`、`seafoam`、`mustard`、`lilac`、`mocha`、`emerald`、`tangerine`、`pearl`、`graphite`、`electric`、`festival`、`vapor`、`paperink`、`nordic`、`blush` 及早期 46 套。原 46 套：`dark`、`ocean`、`sunset`、`forest`、`candy`、`mono`、`gold`、`cyber`、`pastel`、`crimson`、`mint`、`ink`、`sand`、`lavender`、`plum`，以及 `aurora`、`synthwave`、`ember`、`glacier`、`volcano`、`midnightblue`、`coral`、`sky`、`lime`、`peach`、`nebula`、`coffee`、`steel`、`toxic`、`hologram`、`solar`、`ice`、`magenta`、`teal`、`indigo`、`rosewood`、`bamboo`、`safari`、`porcelain`、`blueprint`、`arcade`、`dusk`、`dawn`、`ivory`、`obsidian`、`neonlime`；完整列表见 `--list-palettes`。
 
 卡包：
 
@@ -193,9 +193,9 @@ hud|overlay X Y W H [style=frame|panel|scan|reticle|crosshair] [color=] [accent=
 card template=kpi-dashboard-fhd title="季度经营数据看板" subtitle="核心指标与趋势一览" body="- 月活 128.4K\n- 付费转化 6.8%" out="kpi.png"
 ```
 - `template=NAME` 一次设定基样式、默认宽高与推荐色板；显式 `w=` / `h=` / `theme=` 可覆盖。
-- `--list-templates`（CLI）或 `imlang_list_templates`（MCP）列出 582 个模板的名称、宽高、主题、基样式与场景。
+- `--list-templates`（CLI）或 `imlang_list_templates`（MCP）列出 1805 个模板的名称、宽高、主题、基样式与场景。
 - 模板名与样式重名时（如 `story-cover`），优先按模板解析以套用推荐主题。
-- 61 个精选模板覆盖：数据/报告 13 个、高清/方图/OG 16 个、720P 演示 10 个、竖屏 10 个、低清 compact 6 个、皮肤海报 6 个；v1.11.0 追加 521 个全尺寸样式预设（`tpl-<style>-classic|1080|720|square|story`，自动跳过与样式默认尺寸重复的档位），合计 582 个。
+- 61 个精选模板覆盖：数据/报告 13 个、高清/方图/OG 16 个、720P 演示 10 个、竖屏 10 个、低清 compact 6 个、皮肤海报 6 个；v1.11.0 追加 521 个全尺寸样式预设（`tpl-<style>-classic|1080|720|square|story`，自动跳过与样式默认尺寸重复的档位）；v1.12.0 进一步扩充为 1744 个生成预设（普通多主题、720P/1080P 多主题、2K QHD 2560×1440、4K UHD 3840×2160、竖屏多主题），合计 1805 个。
 
 ### 13.2 40 套新样式
 - `data`（默认 1600×900）：`data-dashboard`、`data-ranking`、`data-compare`、`data-matrix`、`data-metrics`、`data-progress`、`data-timeline`、`data-report`、`data-scoreboard`、`data-pricing`。
@@ -228,14 +228,14 @@ llm_script "做一张科技产品海报：主标题 Z.ImLang 1.9，副标题 集
 ```
 
 - `llm`/`ai_text`：调用 OpenAI 兼容 `/chat/completions`，结果默认写入 `$ai`，可用 `out=` 写文件、`emit=true` 加入输出；参数 `prompt`/`text`、`endpoint`、`model`、`key`、`system`、`maxtokens`。
-- `llm_script`/`ai_script`：让 LLM 输出 ImLang 脚本，默认写 `ai_script.ims` 并立即执行（`run=false` 只输出脚本文件）；参数 `prompt`/`request`、`endpoint`、`model`、`key`、`template`、`theme`、`w`、`h`、`maxtokens`、`out`。系统提示内置语法、109 样式、64 色板、582 模板与 `sd_image` 说明。
+- `llm_script`/`ai_script`：让 LLM 输出 ImLang 脚本，默认写 `ai_script.ims` 并立即执行（`run=false` 只输出脚本文件）；参数 `prompt`/`request`、`endpoint`、`model`、`key`、`template`、`theme`、`w`、`h`、`maxtokens`、`out`。系统提示内置语法、109 样式、112 色板、1805 模板与 `sd_image` 说明。
 
 ## 15. v1.10.0 增量：自动匹配模式（数据 → 模板 → 脚本）
 
 自动匹配不是新的脚本关键字，而是「数据 → 模板 → 脚本」的前置生成链路：`Z.ImLang.AutoMatch` 分析用户给的数据并选模板、填槽，输出可直接运行的 `.ims` 脚本。
 
 - 数据源：目录、单文件或内联文本；支持图片与 Markdown/TXT/CSV/TSV/JSON/日志/配置等文本。
-- 模板打分：全部 582 个模板按数据特征（指标、表格、列表、图片数量、头像）、意图关键词（看板/周报/产品/海报/画廊/报价/竖屏/1080 等）与画幅打分，返回 Top N 候选与中文理由。
+- 模板打分：全部 1805 个模板按数据特征（指标、表格、列表、图片数量、头像）、意图关键词（看板/周报/产品/海报/画廊/报价/竖屏/1080/2K/4K 等）与画幅打分，返回 Top N 候选与中文理由。
 - 生成脚本示例：
 
 ```
@@ -254,3 +254,9 @@ card template=kpi-dashboard-fhd theme="cobalt" title="2026 Q4 经营指标" body
 - `scripts/gen_template_registry.py` 解析 `Z.ImLang.Catalog.pas` 的全部 109 套样式、分类、默认尺寸与中文标签，按 `classic / 1080 / 720 / square / story` 生成预设，自动跳过与样式默认尺寸重复的档位，并按分类轮换色板；新增或修改样式后可重复运行重建注册表。
 - `Z.ImLang.AutoMatch`：为人物/团队/简历、价格/促销、金句/引语、清单/步骤/时间线、代码/终端、公告/更新、摄影图文、叠图/拼贴等补充通用关键词命中；候选按基样式去重，避免同一样式的多个尺寸占满 Top N。
 - 样式/模板渲染修复：`ImgFx` 使用正确基值（亮度和对比度以 1 为基准），摄影类模板不再被压成灰阶；`StyleHero` 标签胶囊 `out` 参数不再互相覆盖，长标题自动避让右上角数字；`collage` 标题区与图片区不再重叠。
+## 17. v1.12.0 增量：1805 模板与 112 主题
+
+- 模板注册表由 582 扩至 1805 个：保留 61 个精选模板，`scripts/gen_template_registry.py` 为 109 套样式生成 1744 个预设；每套样式包含普通多主题（classic / square，3 主题）、720P/1080P（各 2 主题）、2K QHD（2 主题）、4K UHD（2 主题）与竖屏 story（2 主题）。
+- 模板命名：旧预设名 `tpl-<style>-classic|1080|720|square|story` 保持向后兼容；额外主题变体命名为 `tpl-<style>-<aspect>-<theme>`（例如 `tpl-hero-classic-agentblue`、`tpl-hero-2k-linen`、`tpl-hero-4k-meadow`）。
+- 主题库扩充到 112 套：新增 24 套高清/高级主题与 24 套普清/办公报告主题（完整名单见 §11 色板列表或 `--list-palettes`）；生成器按分类主题游标轮换，模板覆盖全部 48 个新主题。
+- 用法示例：`card template=tpl-hero-4k-meadow title="4K 产品发布" subtitle="超清横版海报" out="poster_4k.png"`。

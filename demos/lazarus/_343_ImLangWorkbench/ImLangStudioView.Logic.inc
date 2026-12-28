@@ -237,7 +237,11 @@ begin
       if not Ok then
         begin
           if FStyleCatFilter = 'hd' then
-              Ok := (C = 'hd') or (C = 'wide')
+              Ok := (C = 'hd') or (C = 'wide') or
+                ((ImTemplateWidth(I) >= 1280) and (ImTemplateHeight(I) >= 720) and
+                 (ImTemplateWidth(I) > ImTemplateHeight(I)))
+          else if FStyleCatFilter = 'story' then
+              Ok := (C = 'story') or (ImTemplateHeight(I) > ImTemplateWidth(I))
           else
               Ok := (C = FStyleCatFilter);
         end;
@@ -1251,6 +1255,17 @@ begin
     FPanel := spStyles;
     FPanelOpen := True;
     FStyleMode := 1;
+    UpdateLayout;
+    RefreshTemplateFilter;
+  end
+  else if (T = 'templatehd') or (T = 'templatestory') then
+  begin
+    FPanel := spStyles;
+    FPanelOpen := True;
+    FStyleMode := 1;
+    if T = 'templatehd' then FStyleCatFilter := 'hd'
+    else FStyleCatFilter := 'story';
+    FTemplateScroll := 0;
     UpdateLayout;
     RefreshTemplateFilter;
   end

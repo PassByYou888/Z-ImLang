@@ -53,15 +53,15 @@ begin
   ForceDirectories(OutDir);
 
   Check('catalog: 109 styles', ImCardStyleCount = 109, IntToStr(ImCardStyleCount));
-  Check('catalog: 582 templates', ImTemplateCount = 582, IntToStr(ImTemplateCount));
+  Check('catalog: 1805 templates', ImTemplateCount = 1805, IntToStr(ImTemplateCount));
   Parts := TStringList.Create;
   try
     Parts.StrictDelimiter := True; Parts.Delimiter := ','; Parts.DelimitedText := ImPaletteNames;
     for I := 0 to Parts.Count - 1 do Parts[I] := Trim(Parts[I]);
     N := 0;
     for I := 0 to Parts.Count - 1 do if Parts[I] <> '' then Inc(N);
-    Check('catalog: 64 palettes', N = 64, IntToStr(N));
-    Check('palettes include new names', (Parts.IndexOf('cobalt') >= 0) and (Parts.IndexOf('paperink') >= 0) and (Parts.IndexOf('festival') >= 0));
+    Check('catalog: 112 palettes', N = 112, IntToStr(N));
+    Check('palettes include new names', (Parts.IndexOf('cobalt') >= 0) and (Parts.IndexOf('paperink') >= 0) and (Parts.IndexOf('festival') >= 0) and (Parts.IndexOf('hdr') >= 0) and (Parts.IndexOf('agentblue') >= 0) and (Parts.IndexOf('report') >= 0));
   finally Parts.Free; end;
 
   Ok := ImResolveCardKind('kpi-dashboard-fhd', Canon, DW, DH, Theme);
@@ -72,6 +72,16 @@ begin
     Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));
   Ok := ImResolveCardKind('tpl-hero-classic', Canon, DW, DH, Theme);
   Check('resolve tpl-hero-classic preset', Ok and (Canon = 'hero') and (DW = 1200) and (DH = 630) and (Theme = 'cobalt'),
+    Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));
+  Ok := ImResolveCardKind('tpl-hero-2k-linen', Canon, DW, DH, Theme);
+  Check('resolve tpl-hero-2k-linen preset (2K QHD)', Ok and (Canon = 'hero') and (DW = 2560) and (DH = 1440) and (Theme = 'linen'),
+    Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));
+  Ok := ImResolveCardKind('tpl-hero-4k-meadow', Canon, DW, DH, Theme);
+  Check('resolve tpl-hero-4k-meadow preset (4K UHD)', Ok and (Canon = 'hero') and (DW = 3840) and (DH = 2160) and (Theme = 'meadow'),
+    Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));
+  Ok := ImResolveCardKind('tpl-hero-classic-agentblue', Canon, DW, DH, Theme);
+  Check('resolve tpl-hero-classic-agentblue preset (new ordinary theme)',
+    Ok and (Canon = 'hero') and (DW = 1200) and (DH = 630) and (Theme = 'agentblue'),
     Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));
   Ok := ImResolveCardKind('compact-og', Canon, DW, DH, Theme);
   Check('resolve compact-og', Ok and (Canon = 'wide-slide') and (DW = 640) and (DH = 360) and (Theme = 'dark'),

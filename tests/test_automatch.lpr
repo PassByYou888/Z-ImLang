@@ -64,7 +64,7 @@ begin
   Root := Root + 'imlang110_automatch_test' + PathDelim;
   ForceDirectories(Root);
 
-  Check('catalog: 582 templates (61 curated + 521 presets)', ImTemplateCount = 582, IntToStr(ImTemplateCount));
+  Check('catalog: 1805 templates (61 curated + 1744 presets)', ImTemplateCount = 1805, IntToStr(ImTemplateCount));
   S := ImTemplateName(61);
   Check('catalog: generated preset tpl-hero-classic resolves to hero',
     (S = 'tpl-hero-classic') and ImResolveTemplate(S, StyleName) and (StyleName = 'hero'), S + ' -> ' + StyleName);

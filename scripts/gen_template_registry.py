@@ -65,16 +65,35 @@ LABELS = {
     "skin-cinema": "电影宽幅海报",
 }
 
-# Theme rotation by category; aspect order: classic(0), 1080(1), 720(2), square(3), story(4)
+# Theme rotation by category. v1.12 mixes the new HD (hdr/imax/quantum/titan/chrome/
+# cinematic/prestige...) and ordinary report/office (agentblue/report/brief/memo/
+# digest/ledger/sage/oat...) palettes into every category so both HD and standard
+# templates get many distinct finishes.
 THEMES = {
-    "text": ["cobalt", "paperink", "nordic", "candy", "sunset"],
-    "photo": ["ocean", "cobalt", "graphite", "paperink", "blush"],
-    "layer": ["cyber", "vapor", "midnightblue", "festival", "aurora"],
-    "data": ["graphite", "cobalt", "teal", "nordic", "electric"],
-    "hd": ["dark", "cobalt", "graphite", "cyber", "sunset"],
-    "wide": ["nordic", "ocean", "teal", "cobalt", "sunset"],
-    "story": ["sunset", "festival", "blush", "candy", "aurora"],
-    "skin": ["cyber", "aurora", "vapor", "hologram", "midnightblue"],
+    "text": ["cobalt", "paperink", "nordic", "candy", "sunset",
+             "agentblue", "memo", "brief", "report", "canvas",
+             "snow", "linen", "oat", "meadow", "fresh"],
+    "photo": ["ocean", "cobalt", "graphite", "paperink", "blush",
+              "cinematic", "gold", "polar", "agentamber", "sage",
+              "clay", "cloud", "linen", "imax", "prestige", "prism"],
+    "layer": ["cyber", "vapor", "midnightblue", "festival", "aurora",
+              "hologram", "neonwave", "prism", "hyper", "ultraviolet",
+              "spectrum", "noir", "stealth", "infrared", "magma", "abyss"],
+    "data": ["graphite", "cobalt", "teal", "nordic", "electric",
+             "report", "agentblue", "digest", "ledger", "tealbright",
+             "brief", "hdr", "quantum", "thunder", "skyline", "deepblue"],
+    "hd": ["dark", "cobalt", "graphite", "cyber", "sunset",
+           "hdr", "imax", "quantum", "titan", "chrome", "cinematic",
+           "prestige", "skyline", "vortex", "abyss", "polar", "thunder"],
+    "wide": ["nordic", "ocean", "teal", "cobalt", "sunset",
+             "report", "brief", "harbor", "agentmint", "slateblue",
+             "deepblue", "cloud", "sunbeam", "chrome", "luminous", "amberlight"],
+    "story": ["sunset", "festival", "blush", "candy", "aurora",
+              "neonwave", "magenta", "rose", "grape", "luminous",
+              "vortex", "infrared", "rosewood", "sunbeam"],
+    "skin": ["cyber", "aurora", "vapor", "hologram", "midnightblue",
+             "spectrum", "noir", "stealth", "prism", "reactor",
+             "ultraviolet", "hyper", "infrared", "magma", "abyss", "hdr"],
 }
 
 ASPECTS = [
@@ -84,6 +103,44 @@ ASPECTS = [
     ("square", "1080 方图", 1080, 1080, 3),
     ("story", "1080P 竖屏", 1080, 1920, 4),
 ]
+
+# v1.12 expansion: HD and ordinary presets each get multiple theme finishes.
+# (suffix, scene prefix, W, H, base theme offset, how many theme variants)
+BASE_EXTRA_VARIANTS = {
+    "classic": 2,
+    "square": 2,
+    "720": 1,
+    "1080": 1,
+    "story": 1,
+}
+HD_ASPECTS = [
+    ("720", "720P 横屏", 1280, 720, 2),
+    ("1080", "1080P 横屏", 1920, 1080, 1),
+    ("2k", "2K QHD 横屏", 2560, 1440, 3),
+    ("4k", "4K UHD 横屏", 3840, 2160, 4),
+]
+THEME_LABELS = {
+    "cobalt": "钴蓝", "paperink": "纸墨", "nordic": "北欧", "candy": "糖果",
+    "sunset": "日落", "ocean": "海洋", "graphite": "石墨", "blush": "腮红",
+    "cyber": "赛博", "vapor": "蒸汽波", "midnightblue": "午夜蓝",
+    "festival": "节日", "aurora": "极光", "teal": "潮青",
+    "electric": "电光", "dark": "暗夜", "hologram": "全息",
+    "gold": "流金", "rosewood": "红木",
+    "hdr": "HDR", "imax": "IMAX", "quantum": "量子", "titan": "钛金",
+    "chrome": "铬银", "cinematic": "电影", "prestige": "尊爵",
+    "neonwave": "霓虹波", "prism": "棱镜", "hyper": "超频",
+    "ultraviolet": "紫外", "spectrum": "光谱", "noir": "黑曜", "stealth": "隐身",
+    "reactor": "反应堆", "magenta": "洋红", "rose": "玫瑰", "grape": "葡萄",
+    "luminous": "夜光", "infrared": "红外", "skyline": "天际", "vortex": "旋涡",
+    "deepblue": "深蓝", "thunder": "雷暴", "magma": "熔岩", "abyss": "深渊",
+    "polar": "极地",
+    "agentblue": "智能蓝", "agentmint": "智能薄荷", "agentamber": "智能琥珀",
+    "report": "报告白", "brief": "简报蓝", "memo": "备忘米", "ledger": "账本灰",
+    "digest": "摘要蓝", "canvas": "画布白", "sage": "鼠尾草", "clay": "陶土",
+    "snow": "雪白", "linen": "亚麻", "oat": "燕麦", "meadow": "草甸",
+    "fresh": "清新", "cloud": "云灰", "sunbeam": "日光", "amberlight": "暖琥珀",
+    "harbor": "港湾蓝", "slateblue": "石板蓝", "tealbright": "亮青",
+}
 
 
 def parse_styles() -> list[dict]:
@@ -130,35 +187,124 @@ def main() -> int:
 
     generated: list[str] = []
     names: set[str] = set()
+    output_keys: set[tuple[str, int, int, str]] = set()
+    theme_offsets: dict[tuple[str, int, int], set[str]] = {}
+    theme_cursor: dict[str, int] = {}
+
+    def pick_theme(category: str, style: str, w: int, h: int, themes: list[str]) -> str | None:
+        key = (style, w, h)
+        used = theme_offsets.setdefault(key, set())
+        cur = theme_cursor.get(category, 0)
+        for _ in range(len(themes)):
+            t = themes[cur % len(themes)]
+            cur += 1
+            if t not in used:
+                used.add(t)
+                theme_cursor[category] = cur
+                return t
+        theme_cursor[category] = cur
+        return None
+
+    def add_template(style: str, suffix: str, label: str, scene: str,
+                     w: int, h: int, theme: str, force_theme_suffix: bool = False) -> None:
+        key = (style, w, h, theme)
+        if key in output_keys:
+            return
+        if force_theme_suffix:
+            name = f"tpl-{style}-{suffix}-{theme}"
+        else:
+            name = f"tpl-{style}-{suffix}"
+        if name in curated_names or name in names:
+            name = f"tpl-{style}-{suffix}-{theme}"
+        if name in curated_names or name in names:
+            raise SystemExit("duplicate template name: " + name)
+        output_keys.add(key)
+        names.add(name)
+        generated.append(
+            f"    (Name: '{name}'; Style: '{style}'; Scene: '{esc(scene)}'; "
+            f"Theme: '{theme}'; W: {w}; H: {h})"
+        )
+
     for idx, st in enumerate(styles):
         cat = st["category"]
         label = LABELS[st["name"]]
         dw = st["defw"] or 1200
         dh = st["defh"] or 630
-        for suffix, prefix, w, h, tidx in ASPECTS:
+        themes = THEMES[cat]
+
+        # ---- v1.11 base presets (names kept stable) ----
+        base_specs = [
+            ("classic", "经典版", dw, dh, 0),
+            ("1080", "1080P 横屏", 1920, 1080, 1),
+            ("720", "720P 横屏", 1280, 720, 2),
+            ("square", "1080 方图", 1080, 1080, 3),
+            ("story", "1080P 竖屏", 1080, 1920, 4),
+        ]
+        base_present: set[str] = set()
+        for suffix, prefix, w, h, tidx in base_specs:
             if suffix == "classic":
                 w, h = dw, dh
-            # skip an aspect that duplicates the style's own default dimensions
-            if suffix == "1080" and dw == 1920 and dh == 1080:
+            elif suffix == "1080" and dw == 1920 and dh == 1080:
                 continue
-            if suffix == "720" and dw == 1280 and dh == 720:
+            elif suffix == "720" and dw == 1280 and dh == 720:
                 continue
-            if suffix == "story" and dw == 1080 and dh == 1920:
+            elif suffix == "story" and dw == 1080 and dh == 1920:
                 continue
-            name = f"tpl-{st['name']}-{suffix}"
-            if name in curated_names or name in names:
-                raise SystemExit("duplicate template name: " + name)
-            names.add(name)
-            themes = THEMES[cat]
-            theme = themes[(idx + tidx) % len(themes)]
+            theme = pick_theme(cat, st["name"], w, h, themes)
+            if theme is None:
+                continue
             if suffix == "classic":
                 scene = f"经典版 {w}x{h} · {label}"
             else:
                 scene = f"{prefix} · {label}"
-            generated.append(
-                f"    (Name: '{name}'; Style: '{st['name']}'; Scene: '{esc(scene)}'; "
-                f"Theme: '{theme}'; W: {w}; H: {h})"
-            )
+            add_template(st["name"], suffix, label, scene, w, h, theme)
+            base_present.add(suffix)
+
+        # ---- ordinary variants: extra theme finishes for classic + square ----
+        for suffix, prefix, base_tidx in (
+            ("classic", "经典版", 0),
+            ("square", "1080 方图", 3),
+        ):
+            w, h = (dw, dh) if suffix == "classic" else (1080, 1080)
+            want = BASE_EXTRA_VARIANTS[suffix]
+            for k in range(want):
+                theme = pick_theme(cat, st["name"], w, h, themes)
+                if theme is None:
+                    break
+                tlabel = THEME_LABELS.get(theme, theme)
+                if suffix == "classic":
+                    scene = f"经典版 {w}x{h} · {label} · {tlabel}主题"
+                else:
+                    scene = f"{prefix} · {label} · {tlabel}主题"
+                add_template(st["name"], suffix, label, scene, w, h, theme,
+                             force_theme_suffix=True)
+
+        # ---- HD variants: 720 / 1080 / 2K / 4K, two theme finishes each ----
+        for suffix, prefix, w, h, tidx in HD_ASPECTS:
+            need_variants = 2
+            if suffix in ("720", "1080"):
+                # The base preset (no theme suffix) already covers one variant.
+                if suffix in base_present:
+                    need_variants = 1
+            for k in range(need_variants):
+                theme = pick_theme(cat, st["name"], w, h, themes)
+                if theme is None:
+                    break
+                tlabel = THEME_LABELS.get(theme, theme)
+                scene = f"{prefix} · {label} · {tlabel}主题"
+                add_template(st["name"], suffix, label, scene, w, h, theme,
+                             force_theme_suffix=True)
+
+        # ---- story extra theme finish ----
+        story_need = 1 if "story" in base_present else 2
+        for k in range(story_need):
+            theme = pick_theme(cat, st["name"], 1080, 1920, themes)
+            if theme is None:
+                break
+            tlabel = THEME_LABELS.get(theme, theme)
+            scene = f"1080P 竖屏 · {label} · {tlabel}主题"
+            add_template(st["name"], "story", label, scene, 1080, 1920, theme,
+                         force_theme_suffix=True)
 
     total = len(curated) + len(generated)
     header = f"""{{ Z.ImLang.Catalog.Registry.inc — generated by scripts/gen_template_registry.py; do not edit by hand. }}
