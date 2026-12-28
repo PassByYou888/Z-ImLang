@@ -1,10 +1,10 @@
-# Z.ImLang API 参考（v1.12.0）
+# Z.ImLang API 参考（v1.13.0）
 
 十个基础库单元位于 `src/`（含原生 MCP 服务单元、工程字体打包单元与自动匹配单元），门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
 
 ## 1. 门面函数（Z.ImLang.pas）
 
-- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.12.0`。
+- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.13.0`。
 - `function ImRunText(const Src: string; const OutputDir: string = ''): TImRunResult;` 执行一段脚本文本；`OutputDir` 为空时使用当前目录。返回 `TImRunResult`，含 `Ok`、`Outputs`、`Diags`、`StmtCount`。
 - `function ImRunScriptFile(const FileName: string; const OutputDir: string = ''): TImRunResult;` 读取并执行脚本文件。
 - `function ImLanguageReference: string;` 返回多行语言参考文本（由结构化的单元信息生成）。
@@ -70,9 +70,9 @@ end;
 
 原生 MCP 服务单元，不依赖第三方网络库：
 
-- `TImMCPCore`：构造 `Create(const AServerName, AWorkspace: string)`；`HandleJson(const AReqText: string; out ARespText: string): Boolean` 处理一行 JSON-RPC 2.0（无回复的通知返回 False 且 `ARespText` 为空）；属性 `Workspace`。内部实现 MCP `initialize`、`notifications/*`、`tools/list`、`tools/call`，内置 15 个工具、7 个可运行示例与语言参考。
+- `TImMCPCore`：构造 `Create(const AServerName, AWorkspace: string)`；`HandleJson(const AReqText: string; out ARespText: string): Boolean` 处理一行 JSON-RPC 2.0（无回复的通知返回 False 且 `ARespText` 为空）；属性 `Workspace`。内部实现 MCP `initialize`、`notifications/*`、`tools/list`、`tools/call`，内置 16 个工具、7 个可运行示例与语言参考。
 - `TImMCPHttpServer`：构造 `Create(ACore: TImMCPCore; const ABindAddr: string; const APath: string = '/mcp'; const AToken: string = '')`（`ABindAddr` 形如 `127.0.0.1:19892`）；`Start: Boolean` / `Stop`；属性 `BindHost`、`Port`、`Path`、`LastError`、`RequestCount`。提供 `POST <Path>`（JSON-RPC）、`GET /health`（健康状态，无需鉴权）、`OPTIONS` 204 与 Bearer / `X-MCP-Token` 鉴权。
-- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.12.0'`、`C_IMLANG_MCP_TOOL_COUNT=15`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
+- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.13.0'`、`C_IMLANG_MCP_TOOL_COUNT=16`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
 - 工具调用的返回信封与各工具参数见 [`MCP_API.md`](MCP_API.md)。
 
 ## 3. 典型集成方式
@@ -81,7 +81,7 @@ end;
 2. **文本驱动**：在软件里拼接语句字符串交给 `ImRunText`，适合模板填空、批量换文案。
 3. **模板驱动**：直接用 `ImPaletteOf` + `ImDrawCardWithPalette` 绘制单张卡片，或调用 `TImSurface` 原语完全自绘。
 4. **嵌入图形界面**：参考 `_338_ImLangStudio`、`_339_ImLangPack`、`_340_ImLangFusion` 与 `_343_ImLangWorkbench` 的窗体实现，把脚本编辑、学习文档、实时预览与多格式导出绑定到门面调用。
-5. **接入 AI 客户端（MCP）**：运行 `imlang-mcp --stdio` 或 `imlang-mcp --http 127.0.0.1:19892 --token ...`，由 MCP 客户端调用 `imlang_render_card` / `imlang_render` / `imlang_render_pack` / `imlang_fuse_images` 等 15 个工具；协议与参数见 [`MCP_API.md`](MCP_API.md)。
+5. **接入 AI 客户端（MCP）**：运行 `imlang-mcp --stdio` 或 `imlang-mcp --http 127.0.0.1:19892 --token ...`，由 MCP 客户端调用 `imlang_render_card` / `imlang_render` / `imlang_render_pack` / `imlang_fuse_images` 等 16 个工具；协议与参数见 [`MCP_API.md`](MCP_API.md)。
 ## v1.5.0 接口增量
 - `TImImageFx`（`Z.ImLang.Surface.pas`）：`Brightness / Contrast / Saturation` 改为倍率语义（默认 1.0），新增 `Hue / Blur / Sharpen / Pixelate / Vignette / Grain / Invert / Sepia / Duotone / DuoDark / DuoLight / FlipX / FlipY`；`ImImageFxInit` 返回中性滤镜，`ImImageFxIdentity` 判断是否无效果。
 - `TImImageFx` 通过 `TImSurface.DrawImageEx` 应用；16 种混合模式由 `TImBlendMode` / `ImBlendOf` 映射到 AGG 图像混合。
@@ -158,3 +158,12 @@ end;
 - `Z.ImLang.AutoMatch`：`AutoScoreTemplate` 增加人物/团队/简历、价格/促销、金句/引语、清单/步骤/时间线、代码/终端、公告/更新、摄影图文、叠图/拼贴等通用关键词加分；排序后按基样式去重抽取 TopN。
 - `Z.ImLang.Engine`：`ImLangVersion = '1.11.0'`；`Z.ImLang.MCP`：`C_IMLANG_MCP_VERSION = '1.11.0'`、`C_IMLANG_MCP_TOOL_COUNT = 15`。
 - `Z.ImLang.Catalog`：修复 `ImgFx` 基准值（`Brightness=1+Bright`、`Contrast=1+Contrast`、`Saturation=(1+Sat)*(1-Gray)`）、`StyleHero` 标签胶囊 `PW/PH` 别名覆盖与长标题/数字重叠、`collage` 标题压图。
+
+## v1.13.0 接口增量（70 行业 / 2225 模板 / 136 主题）
+
+- 新增单元 `Z.ImLang.Industries.pas`（数据在 `Z.ImLang.Industries.Data.inc`）：`ImIndustryCount`、`ImIndustryRecAt`、`ImDetectIndustries`、`ImIndustryLine`、`ImIndustryCatalogText`，提供 70 个行业的中英文关键词识别、行业行文本与目录文本。
+- `src/Z.ImLang.Catalog.Registry.inc` 扩充到 2225 个模板（61 个精选 + 420 个行业模板 + 1744 个生成预设），模板记录带 `Industry` 字段；`ImTemplateIndustry` 可查询行业归属，原有 `ImTemplateCount` / 访问函数不变。
+- `Z.ImLang.Catalog`：`ImPaletteNames` 扩充到 136 套（原 112 套 + 24 套行业主题），`ImPaletteOf` 同步支持。
+- `Z.ImLang.AutoMatch`：先按 70 行业关键词识别并累计行业加分，`TImAutoResult` 新增 `IndustryLine` 与 `Industries` 列表；仅在 `Score >= 20` 且非 `data` 行业时命中行业模板，保留 2K/4K 意图约束。
+- `Z.ImLang.Engine`：`ImLangVersion = '1.13.0'`；CLI 新增 `--list-industries`；`Z.ImLang.MCP`：`C_IMLANG_MCP_VERSION = '1.13.0'`、`C_IMLANG_MCP_TOOL_COUNT = 16`，新增 `imlang_list_industries`，`imlang_capabilities` 新增 `industry_count=70`。
+- 测试：`tests/test_templates.lpr`（2225 模板 / 136 色板）、`tests/test_automatch.lpr`（2225 模板 / 70 行业）、`scripts/test-mcp.ps1`（49 项）通过。

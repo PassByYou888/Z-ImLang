@@ -37,7 +37,7 @@ export "button.png" format=png
 export "button.webp" format=webp
 export "button.tga" format=tga
 
-四、Studio 1.12.0 导出
+四、Studio 1.13.0 导出
 - 右侧检查器「导出」区选择格式（PNG / PNG24 / WebP / WebP 有损 / JPG / BMP / BMP24 / GIF / TGA）。
 - 拖「质量」滑杆调整 JPG 与 WebP 有损质量；点「底色 Matte」色块或「选择...」打开颜色选择器（HSV、色相、Alpha、HEX、预设色板）。
 - 点「导出 <格式> 图片」保存单个文件；点「导出全部 9 种格式」选择一个基础文件名后一次写出全部格式。

@@ -1,6 +1,6 @@
-# Z.ImLang MCP API 参考（v1.12.0）
+# Z.ImLang MCP API 参考（v1.13.0）
 
-> 服务名：`imlang-mcp` · MCP 协议版本：`2025-06-18` · 语言版本：`1.12.0`
+> 服务名：`imlang-mcp` · MCP 协议版本：`2025-06-18` · 语言版本：`1.13.0`
 > 基础库单元：`src/Z.ImLang.MCP.pas`（`TImMCPCore`、`TImMCPHttpServer`）  
 > 可执行文件：`Z.ImLang.Workbench.exe`（GUI 自带同款 MCP）与 `imlang-mcp.exe`（独立命令行服务，Windows x64 / Linux x86_64）
 
@@ -22,9 +22,9 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 - `--http-listen HOST:PORT` 等价于 `--http`。
 - `--token TOKEN` 启用 Bearer 鉴权：请求头 `Authorization: Bearer <TOKEN>`（也接受 `X-MCP-Token: <TOKEN>`）；未带或错误返回 HTTP 401。`GET /health` 不需要鉴权。
 - `OPTIONS` 返回 204；请求体上限 8 MiB；`--run-ms` > 0 时到时优雅停止（测试用），0 表示常驻。
-- `--version` 打印 `Z.ImLang MCP 1.12.0 language 1.12.0`；`--help` 打印用法。
+- `--version` 打印 `Z.ImLang MCP 1.13.0 language 1.13.0`；`--help` 打印用法。
 
-### 1.1 工作台 GUI 自带 MCP（v1.4.0 起，当前 v1.12.0）
+### 1.1 工作台 GUI 自带 MCP（v1.4.0 起，当前 v1.13.0）
 
 `Z.ImLang.Workbench.exe` 与 `imlang-mcp.exe` 链接同一套 `Z.ImLang.MCP` 单元，因此 GUI 程序本体就是 MCP 服务：
 
@@ -39,9 +39,9 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 
 ## 2. JSON-RPC 方法
 
-- `initialize`：返回 `protocolVersion=2025-06-18`、`capabilities.tools`、`serverInfo={name:"imlang-mcp",version:"1.12.0"}`、`instructions`
+- `initialize`：返回 `protocolVersion=2025-06-18`、`capabilities.tools`、`serverInfo={name:"imlang-mcp",version:"1.13.0"}`、`instructions`
 - `notifications/initialized`：无 `id` 通知；HTTP 返回 202 空体，stdio 不回包
-- `tools/list`：返回 15 个工具及其 JSON Schema（`additionalProperties=false`）
+- `tools/list`：返回 16 个工具及其 JSON Schema（`additionalProperties=false`）
 - `tools/call`：参数 `{name, arguments}`；结果 `content:[{type:"text",text:"<ResultEnvelope JSON>"}]`，失败时 `isError=true`
 
 
@@ -64,14 +64,15 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 
 失败时 `ok=false`，`diagnostics` 带 `{line,col,fatal,message}`，或顶层返回 `{ok:false,error:"..."}`。
 
-## 4. 工具清单（15）
+## 4. 工具清单（16）
 
 ### 4.1 发现类
 
-- `imlang_capabilities`：无；`{ok,name,version,language_version,protocol,workspace,formats[9],styles[109],style_count,templates[1805],template_count,palettes[112],palette_count,scene_primitives[30],font_system,fusion_layouts,tool_count,...}`
+- `imlang_capabilities`：无；`{ok,name,version,language_version,protocol,workspace,formats[9],styles[109],style_count,templates[2225],template_count,palettes[136],palette_count,industry_count[70],scene_primitives[30],font_system,fusion_layouts,tool_count,...}`
 - `imlang_list_styles`：无；`{ok,styles[109],count}`
-- `imlang_list_palettes`：无；`{ok,palettes[112],count}`
-- `imlang_list_templates`：无；`{ok,templates:[{name,style,scene,theme,width,height}],count:1805}`
+- `imlang_list_palettes`：无；`{ok,palettes[136],count}`
+- `imlang_list_templates`：无；`{ok,templates:[{name,style,scene,theme,width,height,industry}],count:2225}`
+- `imlang_list_industries`：无；`{ok,industries:[{code,name,keywords[]}],count:70}`，列出 70 个行业的中文名、代码与中英文关键词别名
 - `imlang_list_examples`：无；`{ok,examples:[{name,title,description}],count}`（7 个）
 - `imlang_get_example`：`name`（必填）；`{ok,name,title,description,script}`；未知名称返回错误
 - `imlang_language_reference`：`mode`：`cheatsheet`（默认）或 `full`；`{ok,mode,text}` 语言速查/完整参考
@@ -90,7 +91,7 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 - `format`：string；`png/png24/webp/webplossy/jpg/bmp/bmp24/gif/tga`；非法值报错
 - `quality`：integer；1–100，默认 92（jpg/webplossy）
 - `matte`：string；无 alpha 格式的合成底色，如 `#ffffff`
-- `theme`：string；默认色板（v1.12 共 112 套）
+- `theme`：string；默认色板（v1.13 共 136 套）
 - `font_dir`：string；候选字体目录（多个用 `;`/`|` 分隔；目录内放 `.zFont`）
 - `font_file`：string；直接指定一个 `.zFont` 文件
 - `width` / `height`：integer；未在脚本中指定画布时的默认尺寸
@@ -99,7 +100,7 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 **`imlang_render_card`** — 用结构化字段生成单张卡片。
 
 - `title`（必填）：主标题
-- `template`：场景模板名（v1.12，1805 个，见 `imlang_list_templates`）；自动套用基样式、默认宽高与推荐主题，优先级高于 `style`
+- `template`：场景模板名（v1.13，2225 个，见 `imlang_list_templates`）；自动套用基样式、默认宽高与推荐主题，优先级高于 `style`
 - `style`：卡片样式（109 套）或模板名，默认 `hero`；未知样式/模板报错
 - `subtitle` / `body` / `tag` / `author` / `date` / `footer` / `number` / `quote`：卡片字段；`body` 中以 `-` 开头的行转为项目符号
 - `image` / `image2` / `avatar`：封面图 / 第二张图片（前后对比、左右分栏模板）/ 头像路径
@@ -203,13 +204,13 @@ lazbuild demos\lazarus\_344_ImLangMCP\_344_ImLangMCP.lpi
 powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-AgentHub 路径>
 ```
 
-测试脚本启动真实 `imlang-mcp`（HTTP/stdio）与 Z-AgentHub 进程，覆盖协议、鉴权、15 工具（含 `imlang_list_templates` 与 `imlang_auto_compose`）、25 示例、9 格式、Alpha、模板渲染、错误路径与 Hub 代理调用；Windows 实测 46 项全部通过。
+测试脚本启动真实 `imlang-mcp`（HTTP/stdio）与 Z-AgentHub 进程，覆盖协议、鉴权、16 工具（含 `imlang_list_templates`、`imlang_list_industries` 与 `imlang_auto_compose`）、7 示例、9 格式、Alpha、模板渲染、错误路径与 Hub 代理调用；Windows 实测 46 项全部通过。
 
 ## 8. 平台与版本
 
 - Windows x64（Lazarus 4.8 / FPC 3.2.2）：编译、stdio、HTTP、Z-AgentHub 联调通过。
 - Linux x86_64（FPC 3.2.2，内核 6.x）：编译、stdio、HTTP 渲染通过；未测试 macOS / ARM64（L3）。
-- 版本：MCP 服务与语言均为 `1.12.0`；C API 常量 `C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.12.0'`、`C_IMLANG_MCP_TOOL_COUNT=15`。
+- 版本：MCP 服务与语言均为 `1.13.0`；C API 常量 `C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.13.0'`、`C_IMLANG_MCP_TOOL_COUNT=16`。
 ## 9. v1.7.0 增量
 - 字体工具链切换为 **Z-FontStudio**：`imlang_capabilities.font_system`、`font_dir`、`font_file` 参数描述统一改为 Z-FontStudio `.zFont` 口径；服务与语言版本升至 `1.7.0`。
 - 字体生成由独立项目 `zfontstudio-cli.exe` 完成（如 `fonts --json --limit=N`、`build <族名> --preset=sample-ascii-28 --out=<目录> --overwrite --json`）；MCP 渲染端继续只读取 `.zFont` 并光栅化，支持在脚本中使用 `font dir=` + `font name=` 或 `font file="demo.fonts/xxx.zFont"`。
@@ -257,7 +258,7 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
   "arguments":{"template":"kpi-dashboard-fhd","title":"季度经营数据看板","subtitle":"核心指标与趋势一览","output_file":"kpi.png"}}}
 ```
 
-- `imlang_list_templates` 返回 1805 个模板的 `{name,style,scene,theme,width,height}`；模板名与样式重名时优先按模板解析（例如 `story-cover` 默认 1080×1920 + `sunset`）。
+- `imlang_list_templates` 返回 2225 个模板的 `{name,style,scene,theme,width,height,industry}`；模板名与样式重名时优先按模板解析（例如 `story-cover` 默认 1080×1920 + `sunset`）。
 - `imlang_render_card` 不传 `width` / `height` 时采用模板默认尺寸（如 1920×1080、1280×720、1080×1920、640×360）。
 
 ## v1.9.0 新增 MCP 工具（共 14 个）
@@ -269,7 +270,7 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 
 ## v1.10.0 新增 MCP 工具（共 15 个）
 
-- `imlang_auto_compose`：数据（文件夹/单文件/内联文本/图片/Markdown/CSV/JSON）→ 数据画像 → 1805 模板打分 Top N → 自动填槽 → 复制资源到 `<name>.assets/` → 写 `.ims` → 可选渲染。参数与返回字段见 §4.3。
+- `imlang_auto_compose`：数据（文件夹/单文件/内联文本/图片/Markdown/CSV/JSON）→ 数据画像 + 行业识别 → 2225 模板打分 Top N → 自动填槽 → 复制资源到 `<name>.assets/` → 写 `.ims` → 可选渲染。参数与返回字段见 §4.3。
 - 服务版本与语言版本升至 `1.10.0`，`C_IMLANG_MCP_TOOL_COUNT = 15`；`scripts/test-mcp.ps1` 增至 46 项并全部通过。
 
 ## v1.11.0 模板库扩充（582 个模板）
@@ -283,3 +284,11 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 - `imlang_list_palettes` 与 `palette_count` 返回 112 套主题（原 64 套 + 24 套高清/高级主题 + 24 套普清/办公报告主题）。
 - `imlang_auto_compose` 在 1805 个模板范围内评分，新增 2K/4K 意图加分；`imlang_render_card` 可传 `template=tpl-hero-4k-meadow` 等高清预设名。
 - 服务版本与语言版本升至 `1.12.0`；工具数保持 15；`scripts/test-mcp.ps1` 46 项通过。
+
+## v1.13.0 行业识别与 2225 模板（70 行业 / 136 主题）
+
+- 新增第 16 个工具 `imlang_list_industries`：无参数，返回 `{ok:true,industries:[{code,name,keywords:[...]}],count:70}`。
+- `imlang_capabilities` 新增/更新：`templates=2225`、`template_count=2225`、`palettes=136`、`palette_count=136`、`industry_count=70`；`imlang_list_palettes` 返回 136 套；`imlang_list_templates` 每项新增 `industry` 字段。
+- `imlang_auto_compose` 返回新增 `industry_line`（例如 `行业 医疗健康 62 医院/医疗/门诊/住院`）与 `industries:[{code,name,score,matched}]`；只有行业评分 `Score >= 20` 且行业不是 `data` 时才给行业模板优先加分，单关键词命中不会误抢 KPI/看板模板。
+- `imlang_render_card` 可直接传行业模板名，例如 `template=ind-healthcare-report`、`template=ind-restaurant-slide`。
+- 服务版本与语言版本升至 `1.13.0`，工具数 16；`scripts/test-mcp.ps1` 49 项全部通过。
