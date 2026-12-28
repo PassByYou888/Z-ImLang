@@ -166,8 +166,13 @@ begin
     if UIContains(RStyleReset, P.X, P.Y) then
     begin
       for I := 0 to High(FStyleFieldNames) do
-        FStyleFieldVals[I] := StudioDefaultField(FStyleFieldNames[I],
-          ImCardStyleName(FStyleFormIdx), FDataDir);
+        begin
+          FStyleFieldVals[I] := StudioDefaultField(FStyleFieldNames[I],
+            ImCardStyleName(FStyleFormIdx), FDataDir);
+          if (FStyleFieldNames[I] = 'theme') and
+             (FStyleFormTemplate >= 0) and (FStyleFormTemplate < ImTemplateCount) then
+              FStyleFieldVals[I] := ImTemplateTheme(FStyleFormTemplate);
+        end;
       if FStyleFocusField >= Length(FStyleFieldNames) then
           FStyleFocusField := Length(FStyleFieldNames) - 1;
       if Scene <> nil then Repaint;
@@ -504,6 +509,19 @@ begin
       end;
       spStyles:
       begin
+        { style / template library mode tabs }
+        for I := 0 to 1 do
+          if UIContains(FStyleTabRects[I], P.X, P.Y) then
+          begin
+            FStyleMode := I;
+            FStyleScroll := 0;
+            FTemplateScroll := 0;
+            UpdateLayout;
+            RefreshStyleFilter;
+            RefreshTemplateFilter;
+            if Scene <> nil then Repaint;
+            Exit;
+          end;
         { category filter chips }
         for I := 0 to 7 do
           if UIContains(FStyleCatRects[I], P.X, P.Y) then
@@ -520,12 +538,14 @@ begin
               FStyleCatFilter := 'skin';
             end;
             FStyleScroll := 0;
+            FTemplateScroll := 0;
             RefreshStyleFilter;
+            RefreshTemplateFilter;
             if Scene <> nil then Repaint;
             Exit;
           end;
         { palette header paging arrows }
-        if (P.Y >= ST_TOP_H + 54) and (P.Y <= ST_TOP_H + 78) then
+        if (FStyleMode = 0) and (P.Y >= ST_TOP_H + 54) and (P.Y <= ST_TOP_H + 78) then
         begin
           if (P.X >= ST_RAIL_W + ST_LIB_W - 54) and (P.X <= ST_RAIL_W + ST_LIB_W - 34) then
           begin
@@ -542,7 +562,7 @@ begin
         end;
         X := P.X - (ST_RAIL_W + 12);
         Y := P.Y - (ST_TOP_H + 80);
-        if (X >= 0) and (Y >= 0) and (Y <= 64) then
+        if (FStyleMode = 0) and (X >= 0) and (Y >= 0) and (Y <= 64) then
         begin
           Col := Floor(X / 50);
           Row := Floor(Y / 35);
@@ -558,23 +578,43 @@ begin
             end;
           end;
         end;
-        ListTop := ST_TOP_H + 256;
-        CellW := (ST_LIB_W - 24 - 8) / 2;
-        Stride := CellW * 9 / 16 + 24 + 8;
-        if P.Y >= ListTop then
+        if FStyleMode = 1 then
         begin
-          Col := Floor((P.X - (ST_RAIL_W + 12)) / (CellW + 8));
-          Row := Floor((P.Y - ListTop + FStyleScroll) / Stride);
-          if (Col >= 0) and (Col < 2) and (Row >= 0) then
+          ListTop := ST_TOP_H + 128;
+          if P.Y >= ListTop then
           begin
-            Idx := Row * 2 + Col;
-            if Idx < Length(FStyleVisible) then
+            Row := Floor((P.Y - ListTop + FTemplateScroll) / 62);
+            if (Row >= 0) and (Row < Length(FTemplateVisible)) then
             begin
-              Idx := FStyleVisible[Idx];
-              if (Idx < Length(FStyleRects)) and UIContains(FStyleRects[Idx], P.X, P.Y) then
+              Idx := FTemplateVisible[Row];
+              if (Idx < Length(FTemplateRects)) and UIContains(FTemplateRects[Idx], P.X, P.Y) then
               begin
-                OpenStyleForm(Idx);
+                OpenTemplateForm(Idx);
                 Exit;
+              end;
+            end;
+          end;
+        end
+        else
+        begin
+          ListTop := ST_TOP_H + 256;
+          CellW := (ST_LIB_W - 24 - 8) / 2;
+          Stride := CellW * 9 / 16 + 24 + 8;
+          if P.Y >= ListTop then
+          begin
+            Col := Floor((P.X - (ST_RAIL_W + 12)) / (CellW + 8));
+            Row := Floor((P.Y - ListTop + FStyleScroll) / Stride);
+            if (Col >= 0) and (Col < 2) and (Row >= 0) then
+            begin
+              Idx := Row * 2 + Col;
+              if Idx < Length(FStyleVisible) then
+              begin
+                Idx := FStyleVisible[Idx];
+                if (Idx < Length(FStyleRects)) and UIContains(FStyleRects[Idx], P.X, P.Y) then
+                begin
+                  OpenStyleForm(Idx);
+                  Exit;
+                end;
               end;
             end;
           end;
@@ -862,7 +902,10 @@ begin
     end
     else if FPanel = spStyles then
     begin
-      FStyleScroll := FStyleScroll - Steps * 140;
+      if FStyleMode = 1 then
+          FTemplateScroll := FTemplateScroll - Steps * 124
+      else
+          FStyleScroll := FStyleScroll - Steps * 140;
       ClampScrolls;
     end;
     if Scene <> nil then Repaint;

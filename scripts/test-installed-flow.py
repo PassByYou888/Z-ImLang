@@ -365,7 +365,7 @@ def run_installed_hub(inst: Path, work: Path) -> None:
             if c and isinstance(c[0], dict):
                 text = c[0].get("text", "")
         has_tpl = ("kpi-dashboard-fhd" in text) and ("story-cover" in text) and ("skin-neon" in text or "neon-poster-fhd" in text)
-        check("agenthub (installed): mcp__imlang__imlang_list_templates returns 61 templates",
+        check("agenthub (installed): mcp__imlang__imlang_list_templates returns 582 templates",
               st == 200 and has_tpl, "status=%s len=%d" % (st, len(text)))
 
         out3_rel = "outputs/install_e2e_template.png"

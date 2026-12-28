@@ -1,4 +1,4 @@
-﻿(*
+(*
 MIT License
 
 Copyright (c) 2026 ?? (PassByYou888)
@@ -62,7 +62,7 @@ uses
 const
   C_IMLANG_MCP_PROTOCOL_DEFAULT = '2025-06-18';
   C_IMLANG_MCP_SERVER_DEFAULT = 'imlang-mcp';
-  C_IMLANG_MCP_VERSION = '1.10.0';
+  C_IMLANG_MCP_VERSION = '1.11.0';
   C_IMLANG_MCP_HTTP_PATH = '/mcp';
   C_IMLANG_MCP_MAX_BODY = 8 * 1024 * 1024;
   C_IMLANG_MCP_TOOL_COUNT = 15;
@@ -1317,7 +1317,7 @@ begin
     ToolToJson('imlang_render',
       'Run a full Z.ImLang script (inline script or script_file). Supports canvas, shapes, text, card, pack, fuse, export, exportall, Alpha, candidate fonts (font_dir/file/name), arrows/connectors, callouts, HUD, image layers and blend modes.', S_RENDER) + ',' +
     ToolToJson('imlang_render_card',
-      'Render one styled card or scene template (v1.8: 109 styles + 61 templates, 64 palettes, 1080p/720p/portrait presets) from structured fields (template or style, title, subtitle, body, images, theme, font, output format). No DSL syntax needed.', S_CARD) + ',' +
+      'Render one styled card or scene template (v1.11: 109 styles + 582 templates, 64 palettes, 1080p/720p/portrait presets) from structured fields (template or style, title, subtitle, body, images, theme, font, output format). No DSL syntax needed.', S_CARD) + ',' +
     ToolToJson('imlang_render_pack',
       'Render a card pack: one item object per card, numbered outputs written into a folder.', S_PACK) + ',' +
     ToolToJson('imlang_fuse_images',
@@ -1336,7 +1336,7 @@ begin
     ToolToJson('imlang_ai_compose',
       'Use the local OpenAI-compatible LLM to turn a natural-language request into a Z.ImLang script, save the .ims file, and optionally render it (scripts may call sd_image for diffusion images and sd_image will call zSD Studio).', S_AI_COMPOSE) + ',' +
     ToolToJson('imlang_auto_compose',
-      'Auto-match data to a template: profile a folder, file, or inline text (title, body, images, metrics, tables, intent keywords), score all 61 templates, fill the winning slots, write a portable .ims script and optionally render the preview. No LLM required.', S_AUTO) +
+      'Auto-match data to a template: profile a folder, file, or inline text (title, body, images, metrics, tables, intent keywords), score all 582 templates, fill the winning slots, write a portable .ims script and optionally render the preview. No LLM required.', S_AUTO) +
     ']';
 end;
 

@@ -283,6 +283,10 @@ end;
 procedure TImLangStudioView.PaintLibrary(D: TDrawEngine);
 var
   Title, Sub: string;
+  I: Integer;
+  R: TUIRect;
+  Hov, Sel: Boolean;
+  Cap: string;
 begin
   if (not FPanelOpen) or (RWid(RLib) <= 1) then
       Exit;
@@ -290,13 +294,32 @@ begin
   DBox(D, RX1(RLib) - 1, RY0(RLib), 1, RHei(RLib), CBorder);
   case FPanel of
     spExamples: begin Title := '案例库'; Sub := '点击载入脚本并立即渲染'; end;
-    spStyles: begin Title := '卡片样式库'; Sub := Format('选择分类 · 填写字段 · %d 套版式', [ImCardStyleCount]); end;
+    spStyles: begin Title := '样式与模板库'; Sub := ''; end;
     spEffects: begin Title := '特效与滤镜库'; Sub := '点击插入特效/滤镜演示脚本'; end;
   else
     begin Title := '关于'; Sub := 'Z.ImLang Studio ' + ImLangVersion; end;
   end;
-  TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 10, 150, 22, Title, 14.5, CText1);
-  TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 31, 220, 16, Sub, 10, CText3);
+  TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 10, 180, 22, Title, 14.5, CText1);
+  if FPanel = spStyles then
+    begin
+      for I := 0 to 1 do
+        begin
+          R := FStyleTabRects[I];
+          Sel := I = FStyleMode;
+          Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
+          if I = 0 then Cap := '样式 ' + IntToStr(ImCardStyleCount)
+          else Cap := '模板 ' + IntToStr(ImTemplateCount);
+          if Sel then
+              DrawRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 4, CAccentTint, CAccent, 1)
+          else
+              DrawRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 4,
+                IfCol(Hov, CPanel3, CPanel2), IfCol(Hov, CBorder2, CBorder), 1);
+          TxtCenter(D, RX0(R), RY0(R), RWid(R), RHei(R), Cap, 9,
+            IfCol(Sel, CAccent, CText2));
+        end;
+    end
+  else
+      TxtLeft(D, ST_RAIL_W + 16, ST_TOP_H + 31, 220, 16, Sub, 10, CText3);
   DBox(D, ST_RAIL_W, ST_TOP_H + 55, ST_LIB_W - 1, 1, CBorder);
   case FPanel of
     spExamples: PaintExamplesPanel(D);
@@ -428,15 +451,17 @@ procedure TImLangStudioView.PaintStylesPanel(D: TDrawEngine);
 const
   PalCols = 5;
 var
-  I, J, Idx, Row, Col, N, VisN, Rows, ListTop, ListBottom, ListH, MaxScroll: Integer;
+  I, J, Idx, Row, Col, N, VisN, VisRows, Rows, ListTop, ListBottom, ListH, MaxScroll: Integer;
   R: TUIRect;
-  X, Y, CellW, CellH, Stride, ThumbH, ScrollBarH, ThumbH2, ThumbY: TDEFloat;
+  X, Y, CellW, CellH, Stride, ThumbH, ScrollBarH, ThumbH2, ThumbY, RowH: TDEFloat;
   P: TImPalette;
   Hov, Sel: Boolean;
   Name, S: string;
 begin
   SyncThumbs;
   { palette chips: 2 rows x 5 (10 per page) with header paging for 46 themes }
+  if FStyleMode = 0 then
+  begin
   SetLength(FPalRects, Length(FPaletteNames));
   N := Length(FPaletteNames);
   Rows := (N + 9) div 10;
@@ -478,6 +503,7 @@ begin
     end;
 
   DBox(D, ST_RAIL_W + 12, ST_TOP_H + 186, ST_LIB_W - 24, 1, CBorder);
+  end;
 
   { category filter chips: 全部 / 文字 / 图文 / 叠图 / 数据 / 高清 / 竖屏 / 皮肤 }
   for I := 0 to 7 do
@@ -503,6 +529,72 @@ begin
             IfCol(Hov, CPanel3, CPanel2), IfCol(Hov, CBorder, CBorder), 1);
       TxtCenter(D, RX0(R), RY0(R), RWid(R), RHei(R), FStyleCatLabels[I], 9.5,
         IfCol(Sel, CAccent, CText2));
+    end;
+
+  if FStyleMode = 1 then
+    begin
+      RefreshTemplateFilter;
+      VisN := Length(FTemplateVisible);
+      ListTop := Round(ST_TOP_H + 128);
+      ListBottom := Round(RH - ST_STATUS_H - 8);
+      ListH := ListBottom - ListTop;
+      if ListH < 60 then ListH := 60;
+      RowH := 56;
+      Stride := 62;
+      MaxScroll := Max(0, VisN * 62 - 6 - ListH);
+      FTemplateScroll := EnsureRange(FTemplateScroll, 0, MaxScroll);
+      SetLength(FTemplateRects, ImTemplateCount);
+      for I := 0 to High(FTemplateRects) do
+        FTemplateRects[I] := UIRectWH(-2000, -2000, 1, 1);
+      D.PushClip(RectV2(ST_RAIL_W, ListTop, ST_RAIL_W + ST_LIB_W, ListBottom));
+      if VisN = 0 then
+        begin
+          TxtCenter(D, ST_RAIL_W + 12, ListTop + 24, ST_LIB_W - 24, 24, '该分类暂无模板', 10.5, CText3);
+        end
+      else
+        begin
+          for J := 0 to VisN - 1 do
+            begin
+              Idx := FTemplateVisible[J];
+              Y := ListTop + J * Stride - FTemplateScroll;
+              R := UIRectWH(ST_RAIL_W + 10, Y, ST_LIB_W - 20, RowH);
+              FTemplateRects[Idx] := R;
+              if (Y + RowH < ListTop - 2) or (Y > ListBottom + 2) then
+                  Continue;
+              Hov := UIContains(R, FMouseX, FMouseY) and (not ActiveModal);
+              Sel := Idx = FTemplateIndex;
+              if Sel then
+                  DrawRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 8, CCard, CAccentLine, 1)
+              else if Hov then
+                  FillRoundRect(D, RX0(R), RY0(R), RWid(R), RHei(R), 8, CHover);
+              if Sel then
+                  FillRoundRect(D, RX0(R), RY0(R) + 12, 3, 32, 1.5, CAccent);
+              S := ImTemplateName(Idx);
+              if Sel then
+                  TxtLeft(D, RX0(R) + 10, RY0(R) + 4, RWid(R) - 16, 18,
+                    ClipText(D, S, 10.5, RWid(R) - 16), 10.5, CAccent)
+              else
+                  TxtLeft(D, RX0(R) + 10, RY0(R) + 4, RWid(R) - 16, 18,
+                    ClipText(D, S, 10.5, RWid(R) - 16), 10.5, CText1);
+              TxtLeft(D, RX0(R) + 10, RY0(R) + 22, RWid(R) - 16, 16,
+                ClipText(D, ImTemplateScene(Idx), 9.5, RWid(R) - 16), 9.5, CText2);
+              S := ImTemplateStyle(Idx) + '  ·  ' +
+                IntToStr(ImTemplateWidth(Idx)) + 'x' + IntToStr(ImTemplateHeight(Idx)) +
+                '  ·  ' + ImTemplateTheme(Idx);
+              TxtLeft(D, RX0(R) + 10, RY0(R) + 38, RWid(R) - 16, 14,
+                ClipText(D, S, 8.5, RWid(R) - 16), 8.5, CText3);
+            end;
+        end;
+      D.PopClip;
+      if MaxScroll > 0 then
+        begin
+          ScrollBarH := ListH - 8;
+          ThumbH2 := Max(30, ScrollBarH * ListH / (VisN * 62 - 6));
+          ThumbY := ListTop + 4 + (ScrollBarH - ThumbH2) * (FTemplateScroll / MaxScroll);
+          FillRoundRect(D, ST_RAIL_W + ST_LIB_W - 7, ListTop + 4, 3, ScrollBarH, 1.5, CBorder);
+          FillRoundRect(D, ST_RAIL_W + ST_LIB_W - 7, ThumbY, 3, ThumbH2, 1.5, CBorder2);
+        end;
+      Exit;
     end;
 
   RefreshStyleFilter;
@@ -1939,20 +2031,31 @@ var
   I: Integer;
   R: TUIRect;
   Focus, Hov: Boolean;
-  Cat, Desc, Val: string;
+  Cat, Desc, Val, TitleS: string;
 begin
   X := RX0(RStyleModal); Y := RY0(RStyleModal);
   W := RWid(RStyleModal); H := RHei(RStyleModal);
   FillRoundRect(D, X, Y, W, H, 14, CPanel);
   DrawRoundBorder(D, X, Y, W, H, 14, CBorder2, 1);
-  TxtLeft(D, X + 24, Y + 14, 360, 26,
-    '样式参数 · ' + ImCardStyleName(FStyleFormIdx), 16, CText1);
-  Cat := ImCardStyleCategory(FStyleFormIdx);
-  if Cat = 'text' then Cat := '纯文字'
-  else if Cat = 'photo' then Cat := '图文'
-  else if Cat = 'layer' then Cat := '叠图'
-  else Cat := '';
-  Desc := Cat + '  ·  ' + ImCardStyleDesc(FStyleFormIdx);
+  if (FStyleFormTemplate >= 0) and (FStyleFormTemplate < ImTemplateCount) then
+    begin
+      TitleS := '模板参数 · ' + ImTemplateName(FStyleFormTemplate);
+      Desc := ImTemplateScene(FStyleFormTemplate) + '  ·  ' +
+        IntToStr(ImTemplateWidth(FStyleFormTemplate)) + 'x' +
+        IntToStr(ImTemplateHeight(FStyleFormTemplate)) + '  ·  ' +
+        ImTemplateTheme(FStyleFormTemplate) + '  ·  基样式 ' + ImCardStyleName(FStyleFormIdx);
+    end
+  else
+    begin
+      TitleS := '样式参数 · ' + ImCardStyleName(FStyleFormIdx);
+      Cat := ImCardStyleCategory(FStyleFormIdx);
+      if Cat = 'text' then Cat := '纯文字'
+      else if Cat = 'photo' then Cat := '图文'
+      else if Cat = 'layer' then Cat := '叠图'
+      else Cat := '';
+      Desc := Cat + '  ·  ' + ImCardStyleDesc(FStyleFormIdx);
+    end;
+  TxtLeft(D, X + 24, Y + 14, W - 90, 26, ClipText(D, TitleS, 16, W - 90), 16, CText1);
   TxtLeft(D, X + 24, Y + 40, W - 90, 18, ClipText(D, Desc, 10, W - 90), 10, CText3);
   DrawCross(D, RX0(RStyleClose) + 15, RY0(RStyleClose) + 15, 5, CText2, 1.7);
   DBox(D, X + 22, Y + 68, W - 44, 1, CBorder);
@@ -2408,7 +2511,7 @@ begin
   FillRoundRect(D, X, Y, W, H, 14, CPanel);
   DrawRoundBorder(D, X, Y, W, H, 14, CBorder2, 1);
   TxtLeft(D, X + 24, Y + 14, W - 90, 26, '自动匹配 · 数据 → 模板 → 脚本', 16, CText1);
-  TxtLeft(D, X + 24, Y + 44, W - 48, 16, 'Z.ImLang 1.10 · 自动分析数据画像并匹配 61 个模板', 10, CText3);
+  TxtLeft(D, X + 24, Y + 44, W - 48, 16, 'Z.ImLang ' + ImLangVersion + ' · 自动分析数据画像并匹配 ' + IntToStr(ImTemplateCount) + ' 个模板', 10, CText3);
   TxtLeft(D, X + 24, Y + 70, W - 48, 20,
     '支持文件夹 / 单文件 / 内联文本 / 图片 / Markdown / CSV / JSON；结果脚本带相对资源路径，可直接保存与搬移。',
     10, CText2);

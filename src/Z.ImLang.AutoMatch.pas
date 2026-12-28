@@ -2,8 +2,8 @@ unit Z.ImLang.AutoMatch;
 
 { Z.ImLang.AutoMatch - automatic data profile analysis and template matching.
   Given a folder, an image/text file, or inline text, it profiles the content
-  (title, body, images, metrics, tables, intent keywords), scores all 61
-  Z.ImLang templates, fills the best-matching template slots, writes a
+  (title, body, images, metrics, tables, intent keywords), scores the full 582-preset
+  Z.ImLang template catalog, fills the best-matching template slots, writes a
   reproducible .ims script and optionally renders a preview image. }
 
 {$IFDEF FPC}
@@ -1733,6 +1733,45 @@ begin
         end;
     end;
 
+  { generic keyword affinity: helps the large preset catalog (582 templates)
+    surface scene-appropriate layouts beyond the hand-curated branches }
+  if AutoHasAny(LowerI, '人物|团队|简历|个人|作者|关于|成员|profile|resume|about|team|member') and
+     AutoHasAny(LowerN, 'profile|team|testimonial|photo-badge|人物|团队|证言|徽章|头像') then
+    if (not Data) and (Pos('story-', AutoLower(Style)) <> 1) then
+      begin Inc(Result, 8); AddWhy('人物/团队意图'); end;
+  if AutoHasAny(LowerI, '报价|价格|套餐|价目|优惠|促销|折扣|优惠券|pricing|price|coupon|promo|sale') and
+     AutoHasAny(LowerN, 'pricing|coupon|promo|价目|报价|优惠|促销|折扣|套餐') then
+    if not Data then
+      begin Inc(Result, 10); AddWhy('价格促销意图'); end;
+  if AutoHasAny(LowerI, '金句|语录|引语|名言|证言|评价|台词|quote|testimonial|slogan') and
+     AutoHasAny(LowerN, 'quote|testimonial|金句|引语|名言|证言') then
+    if (Pos('data-', AutoLower(Style)) <> 1) then
+      begin Inc(Result, 8); AddWhy('引语意图'); end;
+  if AutoHasAny(LowerI, '清单|步骤|流程|目录|议程|时间线|路线图|计划|checklist|steps|agenda|timeline|roadmap') and
+     AutoHasAny(LowerN, 'checklist|steps|agenda|timeline|summary|清单|步骤|目录|议程|时间线|总结') then
+    if (Pos('data-', AutoLower(Style)) <> 1) and (Pos('story-', AutoLower(Style)) <> 1) then
+      begin Inc(Result, 8); AddWhy('列表/步骤意图'); end;
+  if AutoHasAny(LowerI, '代码|终端|命令|脚本|code|terminal|console|snippet') and
+     AutoHasAny(LowerN, 'code|terminal|代码|终端|命令行') then
+    if (Pos('data-', AutoLower(Style)) <> 1) then
+      begin Inc(Result, 10); AddWhy('代码/终端意图'); end;
+  if AutoHasAny(LowerI, '公告|通知|更新|发布说明|日志|changelog|announce|notice|release') and
+     AutoHasAny(LowerN, 'changelog|announce|newsletter|公告|通知|更新|发布') then
+    if (Pos('data-', AutoLower(Style)) <> 1) then
+      begin Inc(Result, 8); AddWhy('公告/更新意图'); end;
+  if AutoHasAny(LowerI, '简历|海报|封面|邀请|活动|新品|直播|播客|视频|音乐|书|课程|菜单|食谱') and
+     (ImgN >= 1) and (Pos('photo-', AutoLower(Style)) = 1) then
+    begin Inc(Result, 6); AddWhy('摄影图文意图'); end;
+  if (AutoHasAny(LowerI, '叠图|拼图|双图|多图|图层|混合|叠放|抠图|镜像|棱镜|collage|layer|stack|overlay|duo|cutout')) and
+     ((AutoLower(Style) = 'stack') or (AutoLower(Style) = 'layers') or (AutoLower(Style) = 'duo') or
+      (AutoLower(Style) = 'pop') or (AutoLower(Style) = 'window') or (AutoLower(Style) = 'mirror') or
+      (AutoLower(Style) = 'cutout') or (AutoLower(Style) = 'prism') or (AutoLower(Style) = 'collage') or
+      (AutoLower(Style) = 'filmstrip')) then
+    begin
+      if ImgN >= 2 then Inc(Result, 12) else if ImgN >= 1 then Inc(Result, 4) else Dec(Result, 8);
+      AddWhy('叠图/拼贴意图');
+    end;
+
   { generic size/aspect adjustment }
   if (not Compact) and (W >= 1920) then Inc(Result, 3);
   if (W = 1280) and (H = 720) then Inc(Result, 1);
@@ -1838,7 +1877,9 @@ var
   SrcKind: string;
   Prof: TImAutoProfile;
   Cand: TImAutoCandidate;
-  Cands: TImAutoCandidates;
+  Cands, Picked: TImAutoCandidates;
+  Seen, Used: TStringList;
+  I2, Pass: Integer;
 
   procedure SortCandidates;
   var
@@ -1963,8 +2004,30 @@ begin
         Cands[High(Cands)] := Cand;
       end;
     SortCandidates;
-    if Length(Cands) > TopN then
-      SetLength(Cands, TopN);
+    { Keep the TopN list diverse: prefer the best preset of each style first,
+      then fill any remaining slots with the next best overall candidates. }
+    Seen := TStringList.Create;
+    Used := TStringList.Create;
+    Picked := nil;
+    try
+      Seen.Sorted := True; Seen.Duplicates := dupIgnore;
+      Used.Sorted := True; Used.Duplicates := dupIgnore;
+      for Pass := 0 to 1 do
+        for I2 := 0 to High(Cands) do
+          begin
+            if Length(Picked) >= TopN then Break;
+            if Used.IndexOf(Cands[I2].Template) >= 0 then Continue;
+            if (Pass = 0) and (Seen.IndexOf(Cands[I2].Style) >= 0) then Continue;
+            Seen.Add(Cands[I2].Style);
+            Used.Add(Cands[I2].Template);
+            SetLength(Picked, Length(Picked) + 1);
+            Picked[High(Picked)] := Cands[I2];
+          end;
+    finally
+      Seen.Free;
+      Used.Free;
+    end;
+    Cands := Picked;
     Res.Candidates := Cands;
     if Length(Cands) > 0 then
       begin

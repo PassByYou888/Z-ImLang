@@ -700,7 +700,7 @@ end;
 
 procedure StyleHero(S: TImSurface; const F: TImCardFields; const P: TImPalette);
 var
-  W, H, M, U, SZ, PY: Single;
+  W, H, M, U, SZ, PY, PW, PH, TitleW: Single;
   TxtC: TImRGBA;
 begin
   W := S.W;
@@ -720,17 +720,24 @@ begin
   PY := M;
   if F.Tag <> '' then
     begin
-      Pill(S, M, PY, F.Tag, 22 * U, ImRGBA(255, 255, 255, 235), P.Bg1, 0, PY, PY);
+      Pill(S, M, PY, F.Tag, 22 * U, ImRGBA(255, 255, 255, 235), P.Bg1, 0, PW, PH);
       PY := PY + 52 * U;
     end
     else
         PY := M + 10 * U;
-  SZ := S.FitBlockSize(F.Title, W - M * 2, H * 0.42, 92 * U, 40 * U);
-  S.DrawTextBlock(F.Title, M, PY + 20 * U, W - M * 2, SZ, SZ * 1.18, TxtC, 0, 1, True, 0.35);
-  PY := PY + 20 * U + (Length(S.WrapLines(F.Title, SZ, W - M * 2))) * SZ * 1.18 + 10 * U;
+  TitleW := W - M * 2;
+  if F.Number <> '' then
+    begin
+      PW := S.TextW(F.Number, 64 * U);
+      if PW + 24 * U < TitleW then
+          TitleW := TitleW - PW - 24 * U;
+    end;
+  SZ := S.FitBlockSize(F.Title, TitleW, H * 0.42, 92 * U, 40 * U);
+  S.DrawTextBlock(F.Title, M, PY + 20 * U, TitleW, SZ, SZ * 1.18, TxtC, 0, 1, True, 0.35);
+  PY := PY + 20 * U + (Length(S.WrapLines(F.Title, SZ, TitleW))) * SZ * 1.18 + 10 * U;
   if F.Subtitle <> '' then
     begin
-      S.DrawTextBlock(F.Subtitle, M, PY, W - M * 2, 30 * U, 42 * U, ImRGBA(255, 255, 255, 230), 0, 1);
+      S.DrawTextBlock(F.Subtitle, M, PY, TitleW, 30 * U, 42 * U, ImRGBA(255, 255, 255, 230), 0, 1);
       PY := PY + 60 * U;
     end;
   if F.Number <> '' then
@@ -2313,9 +2320,9 @@ end;
 function ImgFx(Gray, Bright, Contrast, Sat, Vignette, Blur: Single): TImImageFx;
 begin
   Result := ImImageFxInit;
-  Result.Brightness := Bright;
-  Result.Contrast := Contrast;
-  Result.Saturation := Sat;
+  Result.Brightness := 1 + Bright;
+  Result.Contrast := 1 + Contrast;
+  Result.Saturation := Max(0, (1 + Sat) * (1 - Gray));
   Result.Vignette := Vignette;
   Result.Blur := Blur;
 end;
@@ -3321,8 +3328,8 @@ begin
       begin
         S.RoundRect(0, 0, W, H, 0, P.Bg1, P.Bg2, True, 135, 1, 0);
         IW := (W - M * 2 - 14 * U) * 0.56;
-        IH := H - M * 2 - 74 * U;
-        IY := M + 52 * U;
+        IH := H - M * 2 - 104 * U;
+        IY := M + 84 * U;
         PaintPhoto(S, Img1, M, IY, IW, IH, 20 * U, P, ImgFx(0, 0, 0.05, 0.08, 0.15, 0), ibmNormal, 1, 0);
         CW := W - M * 3 - IW;
         CH := (IH - 14 * U) * 0.5;

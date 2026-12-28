@@ -111,9 +111,15 @@ type
     FStyleCatFilter: string;
     FStyleCatRects: array[0..7] of TUIRect;
     FStyleCatLabels: array[0..7] of string;
+    { v1.11 template library mode }
+    FStyleMode: Integer;
+    FStyleTabRects: array[0..1] of TUIRect;
+    FTemplateVisible: array of Integer;
+    FTemplateRects: array of TUIRect;
+    FTemplateIndex, FTemplateScroll: Integer;
 
     { ---- style form modal ---- }
-    FStyleFormIdx, FStyleFocusField: Integer;
+    FStyleFormIdx, FStyleFormTemplate, FStyleFocusField: Integer;
     FStyleFieldNames, FStyleFieldVals: TImStringArray;
     FSFFieldRects: array of TUIRect;
     RStyleModal, RStyleClose, RStyleInsert, RStyleReset: TUIRect;
@@ -327,7 +333,9 @@ type
     procedure ZoomStep(Dir: Integer);
     procedure ZoomTo(Z: Double);
     procedure RefreshStyleFilter;
+    procedure RefreshTemplateFilter;
     procedure OpenStyleForm(Idx: Integer);
+    procedure OpenTemplateForm(Idx: Integer);
     procedure InsertStyleForm;
     procedure OpenFontModal;
     procedure BuildSelectedFont;

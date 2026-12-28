@@ -53,7 +53,7 @@ begin
   ForceDirectories(OutDir);
 
   Check('catalog: 109 styles', ImCardStyleCount = 109, IntToStr(ImCardStyleCount));
-  Check('catalog: 61 templates', ImTemplateCount = 61, IntToStr(ImTemplateCount));
+  Check('catalog: 582 templates', ImTemplateCount = 582, IntToStr(ImTemplateCount));
   Parts := TStringList.Create;
   try
     Parts.StrictDelimiter := True; Parts.Delimiter := ','; Parts.DelimitedText := ImPaletteNames;
@@ -69,6 +69,9 @@ begin
     Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));
   Ok := ImResolveCardKind('story-cover', Canon, DW, DH, Theme);
   Check('resolve story-cover', Ok and (Canon = 'story-cover') and (DW = 1080) and (DH = 1920) and (Theme = 'sunset'),
+    Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));
+  Ok := ImResolveCardKind('tpl-hero-classic', Canon, DW, DH, Theme);
+  Check('resolve tpl-hero-classic preset', Ok and (Canon = 'hero') and (DW = 1200) and (DH = 630) and (Theme = 'cobalt'),
     Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));
   Ok := ImResolveCardKind('compact-og', Canon, DW, DH, Theme);
   Check('resolve compact-og', Ok and (Canon = 'wide-slide') and (DW = 640) and (DH = 360) and (Theme = 'dark'),

@@ -36,6 +36,10 @@ begin
   FSearchText := '';
   FExampleSel := 0;
   FStyleIndex := -1;
+  FStyleMode := 0;
+  FTemplateIndex := -1;
+  FTemplateScroll := 0;
+  FStyleFormTemplate := -1;
   FPaletteIndex := 1;
   FPalettePage := 0;
   FPaletteNames := ImSplit(ImPaletteNames, ',');
@@ -206,6 +210,41 @@ begin
         begin
           SetLength(FStyleVisible, N + 1);
           FStyleVisible[N] := I;
+          Inc(N);
+        end;
+    end;
+end;
+
+procedure TImLangStudioView.RefreshTemplateFilter;
+var
+  I, J, N: Integer;
+  Cat, SN, C: string;
+  Ok: Boolean;
+begin
+  SetLength(FTemplateVisible, 0);
+  N := 0;
+  for I := 0 to ImTemplateCount - 1 do
+    begin
+      SN := ImTemplateStyle(I);
+      C := '';
+      for J := 0 to ImCardStyleCount - 1 do
+        if ImCardStyleName(J) = SN then
+          begin
+            C := ImCardStyleCategory(J);
+            Break;
+          end;
+      Ok := (FStyleCatFilter = '') or (FStyleCatFilter = 'all');
+      if not Ok then
+        begin
+          if FStyleCatFilter = 'hd' then
+              Ok := (C = 'hd') or (C = 'wide')
+          else
+              Ok := (C = FStyleCatFilter);
+        end;
+      if Ok then
+        begin
+          SetLength(FTemplateVisible, N + 1);
+          FTemplateVisible[N] := I;
           Inc(N);
         end;
     end;
@@ -1149,6 +1188,14 @@ begin
           ListH := 40;
       Rows := (ImCardStyleCount + 1) div 2;
       FStyleScroll := EnsureRange(FStyleScroll, 0, Max(0, Rows * 94 - ListH));
+      if FStyleMode = 1 then
+        begin
+          ListH := Round(RH - ST_STATUS_H - 8 - (ST_TOP_H + 128));
+          if ListH < 40 then
+              ListH := 40;
+          FTemplateScroll := EnsureRange(FTemplateScroll, 0,
+            Max(0, Length(FTemplateVisible) * 62 - ListH));
+        end;
     end;
   { inspector }
   FInspScroll := EnsureRange(FInspScroll, 0.0,
@@ -1178,7 +1225,7 @@ end;
 procedure TImLangStudioView.ApplyUiStateNow(const S: string);
 var
   T: string;
-  P: Integer;
+  P, I: Integer;
 begin
   T := LowerCase(Trim(S));
   if T = '' then
@@ -1195,7 +1242,56 @@ begin
   begin
     FPanel := spStyles;
     FPanelOpen := True;
+    FStyleMode := 0;
+    UpdateLayout;
     SyncThumbs;
+  end
+  else if T = 'templates' then
+  begin
+    FPanel := spStyles;
+    FPanelOpen := True;
+    FStyleMode := 1;
+    UpdateLayout;
+    RefreshTemplateFilter;
+  end
+  else if T = 'templateform' then
+  begin
+    FPanel := spStyles;
+    FPanelOpen := True;
+    FStyleMode := 1;
+    UpdateLayout;
+    RefreshTemplateFilter;
+    I := -1;
+    while I < ImTemplateCount - 1 do
+      begin
+        Inc(I);
+        if ImTemplateName(I) = 'tpl-hero-classic' then Break;
+      end;
+    if (I >= 0) and (ImTemplateName(I) = 'tpl-hero-classic') then
+      begin
+        FTemplateIndex := I;
+        OpenTemplateForm(I);
+      end;
+  end
+  else if T = 'tplinsert' then
+  begin
+    FPanel := spStyles;
+    FPanelOpen := True;
+    FStyleMode := 1;
+    UpdateLayout;
+    RefreshTemplateFilter;
+    I := -1;
+    while I < ImTemplateCount - 1 do
+      begin
+        Inc(I);
+        if ImTemplateName(I) = 'tpl-hero-classic' then Break;
+      end;
+    if (I >= 0) and (ImTemplateName(I) = 'tpl-hero-classic') then
+      begin
+        FTemplateIndex := I;
+        OpenTemplateForm(I);
+        InsertStyleForm;
+      end;
   end
   else if T = 'about' then
   begin
@@ -1925,11 +2021,19 @@ begin
   RDiagsModal := UIRectWH((W - 680) / 2, (H - 440) / 2, 680, 440);
   RDiagsClose := UIRectWH(RX1(RDiagsModal) - 44, RY0(RDiagsModal) + 12, 30, 30);
 
+  { style/template mode tabs inside library header }
+  FStyleTabRects[0] := UIRectWH(RX0(RLib) + 78, ST_TOP_H + 29, 78, 18);
+  FStyleTabRects[1] := UIRectWH(RX0(RLib) + 160, ST_TOP_H + 29, 78, 18);
+
   { style category chips inside library panel: 8 chips in two rows of 4 }
   CW := (RWid(RLib) - 24 - 18) / 4;
   for I := 0 to 7 do
-    FStyleCatRects[I] := UIRectWH(RX0(RLib) + 12 + (I mod 4) * (CW + 6),
-      ST_TOP_H + 194 + (I div 4) * 30, CW, 24);
+    if FStyleMode = 0 then
+      FStyleCatRects[I] := UIRectWH(RX0(RLib) + 12 + (I mod 4) * (CW + 6),
+        ST_TOP_H + 194 + (I div 4) * 30, CW, 24)
+    else
+      FStyleCatRects[I] := UIRectWH(RX0(RLib) + 12 + (I mod 4) * (CW + 6),
+        ST_TOP_H + 64 + (I div 4) * 30, CW, 24);
 
   { style form modal }
   ModalW := 640;
@@ -2348,7 +2452,7 @@ begin
     end;
   FAutoBusy := True;
   FAutoOk := False;
-  FAutoStatus := '正在分析数据画像并匹配 61 个模板…';
+  FAutoStatus := '正在分析数据画像并匹配 ' + IntToStr(ImTemplateCount) + ' 个模板…';
   if Scene <> nil then Repaint;
   try
     Ok := ImAutoRun(Trim(FAutoPath), FAutoText, Trim(FAutoIntent), '',
@@ -2457,6 +2561,52 @@ begin
   if Scene <> nil then Repaint;
 end;
 
+procedure TImLangStudioView.OpenTemplateForm(Idx: Integer);
+var
+  I, J, StyleIdx: Integer;
+  F: TImStringArray;
+  SName, SN, TplTheme: string;
+begin
+  if (Idx < 0) or (Idx >= ImTemplateCount) then
+      Exit;
+  SN := ImTemplateStyle(Idx);
+  StyleIdx := -1;
+  for J := 0 to ImCardStyleCount - 1 do
+    if ImCardStyleName(J) = SN then
+      begin
+        StyleIdx := J;
+        Break;
+      end;
+  if StyleIdx < 0 then
+      Exit;
+  FStyleFormIdx := StyleIdx;
+  FStyleFormTemplate := Idx;
+  SName := ImCardStyleName(StyleIdx);
+  TplTheme := ImTemplateTheme(Idx);
+  F := ImSplit(ImCardStyleFields(StyleIdx), ',');
+  SetLength(FStyleFieldNames, 0);
+  SetLength(FStyleFieldVals, 0);
+  for I := 0 to High(F) do
+    if Trim(F[I]) <> '' then
+      begin
+        SetLength(FStyleFieldNames, Length(FStyleFieldNames) + 1);
+        SetLength(FStyleFieldVals, Length(FStyleFieldVals) + 1);
+        FStyleFieldNames[High(FStyleFieldNames)] := LowerCase(Trim(F[I]));
+        FStyleFieldVals[High(FStyleFieldVals)] := StudioDefaultField(Trim(F[I]), SName, FDataDir);
+        if (LowerCase(Trim(F[I])) = 'theme') and (TplTheme <> '') then
+            FStyleFieldVals[High(FStyleFieldVals)] := TplTheme;
+      end;
+  FStyleFocusField := 0;
+  if Length(FStyleFieldNames) = 0 then
+      FStyleFocusField := -1;
+  FTemplateIndex := Idx;
+  FDrag := drNone;
+  FModal := smStyleForm;
+  UpdateLayout;
+  if Scene <> nil then
+      Repaint;
+end;
+
 procedure TImLangStudioView.OpenStyleForm(Idx: Integer);
 var
   I: Integer;
@@ -2465,6 +2615,7 @@ var
 begin
   if (Idx < 0) or (Idx >= ImCardStyleCount) then
       Exit;
+  FStyleFormTemplate := -1;
   FStyleFormIdx := Idx;
   SName := ImCardStyleName(Idx);
   F := ImSplit(ImCardStyleFields(Idx), ',');
@@ -2501,7 +2652,13 @@ begin
   if (FStyleFormIdx < 0) or (FStyleFormIdx >= ImCardStyleCount) then
       Exit;
   SName := ImCardStyleName(FStyleFormIdx);
-  Src := 'card style=' + SName;
+  if (FStyleFormTemplate >= 0) and (FStyleFormTemplate < ImTemplateCount) then
+    begin
+      SName := ImTemplateName(FStyleFormTemplate);
+      Src := 'card template=' + SName;
+    end
+  else
+      Src := 'card style=' + SName;
   HasTheme := False;
   HasOut := False;
   HasWH := False;
@@ -2532,14 +2689,23 @@ begin
     end;
   if not HasTheme then
     begin
-      ThemeName := 'ocean';
-      if (FPaletteIndex >= 0) and (FPaletteIndex <= High(FPaletteNames)) then
+      if (FStyleFormTemplate >= 0) and (FStyleFormTemplate < ImTemplateCount) then
+          ThemeName := ImTemplateTheme(FStyleFormTemplate)
+      else
+          ThemeName := 'ocean';
+      if (ThemeName = '') and (FPaletteIndex >= 0) and (FPaletteIndex <= High(FPaletteNames)) then
           ThemeName := FPaletteNames[FPaletteIndex];
       Src := Src + ' theme=' + ThemeName;
     end;
   if not HasWH then
-      Src := Src + ' w=' + IntToStr(ImCardStyleDefaultW(FStyleFormIdx)) +
-        ' h=' + IntToStr(ImCardStyleDefaultH(FStyleFormIdx));
+    begin
+      if (FStyleFormTemplate >= 0) and (FStyleFormTemplate < ImTemplateCount) then
+          Src := Src + ' w=' + IntToStr(ImTemplateWidth(FStyleFormTemplate)) +
+            ' h=' + IntToStr(ImTemplateHeight(FStyleFormTemplate))
+      else
+          Src := Src + ' w=' + IntToStr(ImCardStyleDefaultW(FStyleFormIdx)) +
+            ' h=' + IntToStr(ImCardStyleDefaultH(FStyleFormIdx));
+    end;
   if not HasOut then
     begin
       OutName := SName + '_card.png';

@@ -2,7 +2,7 @@ program test_automatch;
 {$MODE DELPHI}{$H+}
 {$CODEPAGE UTF8}
 uses
-  SysUtils, Classes, Z.ImLang, Z.ImLang.Engine, Z.ImLang.AutoMatch;
+  SysUtils, Classes, Z.ImLang, Z.ImLang.Catalog, Z.ImLang.Engine, Z.ImLang.AutoMatch;
 var
   Failures: Integer = 0;
   Root, GalleryDir: string;
@@ -57,12 +57,17 @@ end;
 var
   Res: TImAutoResult;
   Ok: Boolean;
-  S, KpiText, PricingText: string;
+  S, StyleName, KpiText, PricingText: string;
 begin
   Root := IncludeTrailingPathDelimiter(GetEnvironmentVariable('TEMP'));
   if Root = '' then Root := IncludeTrailingPathDelimiter('.');
   Root := Root + 'imlang110_automatch_test' + PathDelim;
   ForceDirectories(Root);
+
+  Check('catalog: 582 templates (61 curated + 521 presets)', ImTemplateCount = 582, IntToStr(ImTemplateCount));
+  S := ImTemplateName(61);
+  Check('catalog: generated preset tpl-hero-classic resolves to hero',
+    (S = 'tpl-hero-classic') and ImResolveTemplate(S, StyleName) and (StyleName = 'hero'), S + ' -> ' + StyleName);
 
   KpiText :=
     '标题: 2026 Q4 经营指标' + #10 +
