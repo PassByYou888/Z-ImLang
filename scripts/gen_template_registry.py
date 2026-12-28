@@ -19,6 +19,7 @@ SRC = ROOT / "src"
 CATALOG = SRC / "Z.ImLang.Catalog.pas"
 REGISTRY = SRC / "Z.ImLang.Catalog.Registry.inc"
 CURATED = SRC / "Z.ImLang.Catalog.Registry.Curated.inc"
+INDUSTRY = SRC / "Z.ImLang.Catalog.Registry.Industry.inc"
 
 LABELS = {
     "hero": "渐变主标题封面", "blog": "博客头图", "minimal": "极简留白卡片",
@@ -140,6 +141,12 @@ THEME_LABELS = {
     "snow": "雪白", "linen": "亚麻", "oat": "燕麦", "meadow": "草甸",
     "fresh": "清新", "cloud": "云灰", "sunbeam": "日光", "amberlight": "暖琥珀",
     "harbor": "港湾蓝", "slateblue": "石板蓝", "tealbright": "亮青",
+    "medcare": "医疗蓝绿", "campus": "校园蓝", "estate": "奢宅金棕", "builder": "工程橙黄",
+    "factory": "工业钢蓝", "auto": "汽车红黑", "foodwarm": "餐饮暖橙", "hotel": "酒店香槟",
+    "travel": "文旅青绿", "shop": "电商红", "financegreen": "金融稳健绿", "legalnavy": "律政藏蓝",
+    "govred": "政务红", "agrigreen": "农业绿金", "logistics": "物流橙蓝", "ainex": "智能紫青",
+    "energygreen": "能源绿", "chemical": "化工青橙", "fashion": "时尚黑白粉", "beautyrose": "美妆玫瑰金",
+    "media": "影视黑金", "sport": "体育活力青", "pet": "宠物奶油黄", "nonprofit": "公益绿蓝",
 }
 
 
@@ -166,14 +173,28 @@ def parse_styles() -> list[dict]:
 
 
 def parse_curated() -> list[str]:
-    text = CURATED.read_text(encoding="utf-8")
-    recs = re.findall(
-        r"\(Name: '[^']+'; Style: '[^']+'; Scene: '[^']+'; Theme: '[^']+'; W: \d+; H: \d+\)",
-        text,
+    pattern = re.compile(
+        r"\(Name: '[^']+'; Style: '[^']+'; Scene: '(?:[^']|'')+'; Theme: '[^']+'; "
+        r"W: \d+; H: \d+(?:; Industry: '[^']+')?\)"
     )
-    if len(recs) != 61:
-        raise SystemExit(f"expected 61 curated templates, got {len(recs)}")
-    return recs
+    base_text = CURATED.read_text(encoding="utf-8")
+    base_recs = pattern.findall(base_text)
+    if len(base_recs) != 61:
+        raise SystemExit(f"expected 61 curated templates, got {len(base_recs)}")
+    out: list[str] = []
+    for rec in base_recs:
+        if "; Industry:" not in rec:
+            rec = rec[:-1] + "; Industry: 'general')"
+        out.append(rec)
+    ind_text = INDUSTRY.read_text(encoding="utf-8")
+    ind_recs = pattern.findall(ind_text)
+    if len(ind_recs) != 420:
+        raise SystemExit(f"expected 420 industry templates, got {len(ind_recs)}")
+    for rec in ind_recs:
+        if "; Industry:" not in rec:
+            rec = rec[:-1] + "; Industry: 'general')"
+        out.append(rec)
+    return out
 
 
 def esc(s: str) -> str:
@@ -222,7 +243,7 @@ def main() -> int:
         names.add(name)
         generated.append(
             f"    (Name: '{name}'; Style: '{style}'; Scene: '{esc(scene)}'; "
-            f"Theme: '{theme}'; W: {w}; H: {h})"
+            f"Theme: '{theme}'; W: {w}; H: {h}; Industry: 'general')"
         )
 
     for idx, st in enumerate(styles):
@@ -316,12 +337,13 @@ type
     Scene: string;
     Theme: string;
     W, H: Integer;
+    Industry: string;
   end;
 
 const
   TemplateCount = {total};
   Templates: array[0..TemplateCount - 1] of TImTemplateRec = (
-    {{ ---- curated scene templates ({len(curated)}) ---- }}
+    {{ ---- curated scene templates ({len(curated)} = 61 classic + 420 industry) ---- }}
 """
     body = "\n".join(
         "    " + rec + "," if i < len(curated) - 1 else "    " + rec + ","

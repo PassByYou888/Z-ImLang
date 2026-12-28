@@ -38,6 +38,7 @@ unit Z.ImLang.MCP;{$CODEPAGE UTF8}
     imlang_fuse_images       fuse several images with a layout/blend recipe
     imlang_list_styles       list built-in card styles
     imlang_list_templates    list scene template presets
+    imlang_list_industries   list 70 industry verticals with keyword aliases
     imlang_list_palettes     list built-in palettes
     imlang_list_examples     list bundled example scripts
     imlang_get_example       read a bundled example script
@@ -57,15 +58,15 @@ uses
   SysUtils, Classes, Math,
   Z.Core, Z.Geometry2D, Z.MemoryRaster,
   Z.ImLang.Types, Z.ImLang.Syntax, Z.ImLang.Surface, Z.ImLang.Catalog,
-  Z.ImLang.Engine, Z.ImLang.Export, Z.ImLang.Integrations, Z.ImLang.AutoMatch, Z.ImLang;
+  Z.ImLang.Engine, Z.ImLang.Export, Z.ImLang.Integrations, Z.ImLang.AutoMatch, Z.ImLang.Industries, Z.ImLang;
 
 const
   C_IMLANG_MCP_PROTOCOL_DEFAULT = '2025-06-18';
   C_IMLANG_MCP_SERVER_DEFAULT = 'imlang-mcp';
-  C_IMLANG_MCP_VERSION = '1.12.0';
+  C_IMLANG_MCP_VERSION = '1.13.0';
   C_IMLANG_MCP_HTTP_PATH = '/mcp';
   C_IMLANG_MCP_MAX_BODY = 8 * 1024 * 1024;
-  C_IMLANG_MCP_TOOL_COUNT = 15;
+  C_IMLANG_MCP_TOOL_COUNT = 16;
 
   ScenePrimitives: array [0 .. 32] of string = (
     'canvas', 'font', 'image', 'sd_image', 'text', 'para', 'pill', 'roundrect', 'rect',
@@ -133,6 +134,7 @@ type
     function ToolListStyles(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolListPalettes(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolListTemplates(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
+    function ToolListIndustries(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolListExamples(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolGetExample(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
     function ToolLanguageReference(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
@@ -1317,14 +1319,15 @@ begin
     ToolToJson('imlang_render',
       'Run a full Z.ImLang script (inline script or script_file). Supports canvas, shapes, text, card, pack, fuse, export, exportall, Alpha, candidate fonts (font_dir/file/name), arrows/connectors, callouts, HUD, image layers and blend modes.', S_RENDER) + ',' +
     ToolToJson('imlang_render_card',
-      'Render one styled card or scene template (v1.11: 109 styles + 1805 templates, 64 palettes, 1080p/720p/portrait presets) from structured fields (template or style, title, subtitle, body, images, theme, font, output format). No DSL syntax needed.', S_CARD) + ',' +
+      'Render one styled card or scene template (v1.13: 109 styles + 2225 templates, 136 palettes, 70 industries, 720p/1080p/2K/4K/portrait presets) from structured fields (template or style, title, subtitle, body, images, theme, font, output format). No DSL syntax needed.', S_CARD) + ',' +
     ToolToJson('imlang_render_pack',
       'Render a card pack: one item object per card, numbered outputs written into a folder.', S_PACK) + ',' +
     ToolToJson('imlang_fuse_images',
       'Fuse multiple existing images into one collage using grid/row/column/hero/mosaic/overlay layouts, optional blend and mix.', S_FUSE) + ',' +
     ToolToJson('imlang_list_styles', 'List all built-in card style names.', S_NOARGS) + ',' +
     ToolToJson('imlang_list_palettes', 'List all built-in palette names.', S_NOARGS) + ',' +
-    ToolToJson('imlang_list_templates', 'List all built-in scene template presets with style, default width/height, theme and scene category.', S_NOARGS) + ',' +
+    ToolToJson('imlang_list_templates', 'List all built-in scene template presets with style, default width/height, theme, scene category and industry code.', S_NOARGS) + ',' +
+    ToolToJson('imlang_list_industries', 'List the 70 built-in industry verticals with Chinese names and Chinese/English keyword aliases used by auto-match.', S_NOARGS) + ',' +
     ToolToJson('imlang_list_examples', 'List bundled runnable example scripts with names and descriptions.', S_NOARGS) + ',' +
     ToolToJson('imlang_get_example', 'Get the source of a bundled runnable example script.', S_EXAMPLE) + ',' +
     ToolToJson('imlang_language_reference',
@@ -1336,7 +1339,7 @@ begin
     ToolToJson('imlang_ai_compose',
       'Use the local OpenAI-compatible LLM to turn a natural-language request into a Z.ImLang script, save the .ims file, and optionally render it (scripts may call sd_image for diffusion images and sd_image will call zSD Studio).', S_AI_COMPOSE) + ',' +
     ToolToJson('imlang_auto_compose',
-      'Auto-match data to a template: profile a folder, file, or inline text (title, body, images, metrics, tables, intent keywords), score all 1805 templates, fill the winning slots, write a portable .ims script and optionally render the preview. No LLM required.', S_AUTO) +
+      'Auto-match data to a template: profile a folder, file, or inline text (title, body, images, metrics, tables, intent keywords), score all 2225 templates (including 420 industry templates), infer industry keywords from data content, fill the winning slots, write a portable .ims script and optionally render the preview. No LLM required.', S_AUTO) +
     ']';
 end;
 
@@ -1368,6 +1371,7 @@ begin
     for I := 0 to ImTemplateCount - 1 do
         Arr.AddArrayItem(jkString).StrVal := ImTemplateName(I);
     Root.AddObjectItem('template_count', jkNumber).NumVal := ImTemplateCount;
+    Root.AddObjectItem('industry_count', jkNumber).NumVal := ImIndustryCount;
     Arr := Root.AddObjectItem('palettes', jkArray);
     L := ImSplit(ImPaletteNames, ',');
     for I := 0 to High(L) do
@@ -1811,8 +1815,41 @@ begin
         Item.AddObjectItem('theme', jkString).StrVal := ImTemplateTheme(I);
         Item.AddObjectItem('width', jkNumber).NumVal := ImTemplateWidth(I);
         Item.AddObjectItem('height', jkNumber).NumVal := ImTemplateHeight(I);
+        Item.AddObjectItem('industry', jkString).StrVal := ImTemplateIndustry(I);
       end;
     Root.AddObjectItem('count', jkNumber).NumVal := ImTemplateCount;
+    AText := Root.AsJson;
+    AIsError := False;
+    Result := True;
+  finally
+    Root.Free;
+  end;
+end;
+
+function TImMCPCore.ToolListIndustries(Args: TShellJson; out AText: string; out AIsError: Boolean): Boolean;
+var
+  Root, Arr, Item, KWArr: TShellJson;
+  I, K: Integer;
+  R: TImIndustryRec;
+  Kws: TImStringArray;
+begin
+  Root := JsonObj;
+  try
+    Root.AddObjectItem('ok', jkBool).BoolVal := True;
+    Arr := Root.AddObjectItem('industries', jkArray);
+    for I := 0 to ImIndustryCount - 1 do
+      begin
+        R := ImIndustryRecAt(I);
+        Item := Arr.AddArrayItem(jkObject);
+        Item.AddObjectItem('code', jkString).StrVal := R.Code;
+        Item.AddObjectItem('name', jkString).StrVal := R.Name;
+        KWArr := Item.AddObjectItem('keywords', jkArray);
+        Kws := ImSplit(R.Keywords, '|');
+        for K := 0 to High(Kws) do
+          if Trim(Kws[K]) <> '' then
+            KWArr.AddArrayItem(jkString).StrVal := Trim(Kws[K]);
+      end;
+    Root.AddObjectItem('count', jkNumber).NumVal := ImIndustryCount;
     AText := Root.AsJson;
     AIsError := False;
     Result := True;
@@ -2138,7 +2175,7 @@ var
   Top: Integer;
   DoRender, Ok: Boolean;
   Res: TImAutoResult;
-  Root, ProfNode, CandArr, Item, SelNode, OutArr: TShellJson;
+  Root, ProfNode, CandArr, Item, SelNode, OutArr, IndArr: TShellJson;
   I: Integer;
 begin
   DataPath := Trim(Args.GetString('data_path', ''));
@@ -2174,6 +2211,16 @@ begin
     Root.AddObjectItem('source_kind', jkString).StrVal := Res.Profile.SourceKind;
     Root.AddObjectItem('source_path', jkString).StrVal := Res.Profile.SourcePath;
     Root.AddObjectItem('summary', jkString).StrVal := Res.Profile.Summary;
+    Root.AddObjectItem('industry_line', jkString).StrVal := Res.IndustryLine;
+    IndArr := Root.AddObjectItem('industries', jkArray);
+    for I := 0 to High(Res.Industries) do
+      begin
+        Item := IndArr.AddArrayItem(jkObject);
+        Item.AddObjectItem('code', jkString).StrVal := Res.Industries[I].Code;
+        Item.AddObjectItem('name', jkString).StrVal := Res.Industries[I].Name;
+        Item.AddObjectItem('score', jkNumber).NumVal := Res.Industries[I].Score;
+        Item.AddObjectItem('matched', jkString).StrVal := Res.Industries[I].Matched;
+      end;
 
     ProfNode := Root.AddObjectItem('profile', jkObject);
     ProfNode.AddObjectItem('title', jkString).StrVal := Res.Profile.Title;
@@ -2249,6 +2296,8 @@ begin
         Result := ToolListPalettes(Args, AText, AIsError)
     else if AName = 'imlang_list_templates' then
         Result := ToolListTemplates(Args, AText, AIsError)
+    else if AName = 'imlang_list_industries' then
+        Result := ToolListIndustries(Args, AText, AIsError)
     else if AName = 'imlang_list_examples' then
         Result := ToolListExamples(Args, AText, AIsError)
     else if AName = 'imlang_get_example' then

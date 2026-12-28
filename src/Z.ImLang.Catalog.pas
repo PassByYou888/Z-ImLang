@@ -1,4 +1,4 @@
-﻿unit Z.ImLang.Catalog;
+unit Z.ImLang.Catalog;
 
 {
   Z.ImLang.Catalog - built-in card / poster styles of the image language.
@@ -84,6 +84,7 @@ function ImTemplateTheme(Idx: Integer): string;
 function ImTemplateWidth(Idx: Integer): Integer;
 function ImTemplateHeight(Idx: Integer): Integer;
 function ImTemplateFields(Idx: Integer): string;
+function ImTemplateIndustry(Idx: Integer): string;
 function ImResolveTemplate(const Name: string; out Style: string): Boolean;
 function ImResolveCardStyle(const Name: string; out Style: string): Boolean;
 function ImResolveCardKind(const Name: string; out Style: string;
@@ -368,13 +369,61 @@ begin
       Result := MkPal('#f8fafc', '#e2e8f0', '#475569', '#0284c7', '#0f172a', '#334155', '#64748b', '#ffffff', '#cbd5e1', False)
   else if N = 'sunbeam' then
       Result := MkPal('#fffbeb', '#fff3c4', '#f59e0b', '#f97316', '#422006', '#854d0e', '#b45309', '#fffdf5', '#fde68a', False)
+  else if N = 'medcare' then
+      Result := MkPal('#f0fdfa', '#ccfbf1', '#0d9488', '#2563eb', '#083344', '#115e59', '#4b7f79', '#ffffff', '#99f6e4', False)
+  else if N = 'campus' then
+      Result := MkPal('#f0f7ff', '#dbeafe', '#2563eb', '#f59e0b', '#0f172a', '#334155', '#64748b', '#ffffff', '#bfdbfe', False)
+  else if N = 'estate' then
+      Result := MkPal('#1c1917', '#292524', '#d4af37', '#38bdf8', '#fffaf0', '#e7e5e4', '#a8a29e', '#292524', '#6b4f35', True)
+  else if N = 'builder' then
+      Result := MkPal('#1a1206', '#3b2608', '#f59e0b', '#facc15', '#fffbeb', '#fde68a', '#d6b26b', '#331f07', '#92400e', True)
+  else if N = 'factory' then
+      Result := MkPal('#0b1220', '#1e293b', '#60a5fa', '#94a3b8', '#f8fafc', '#cbd5e1', '#94a3b8', '#1e293b', '#475569', True)
+  else if N = 'auto' then
+      Result := MkPal('#111214', '#232529', '#ef4444', '#facc15', '#fafafa', '#d4d4d8', '#a1a1aa', '#1b1d21', '#52525b', True)
+  else if N = 'foodwarm' then
+      Result := MkPal('#2a1208', '#451a0c', '#fb923c', '#f59e0b', '#fff7ed', '#fed7aa', '#d6a77a', '#3d180b', '#9a3412', True)
+  else if N = 'hotel' then
+      Result := MkPal('#1a1714', '#2c241d', '#d6b28a', '#38bdf8', '#fdf6ec', '#e7d3b7', '#c8ad8c', '#2e2117', '#6b4f35', True)
+  else if N = 'travel' then
+      Result := MkPal('#042f2e', '#115e59', '#2dd4bf', '#fbbf24', '#f0fdfa', '#99f6e4', '#5eead4', '#0f3f3c', '#0d9488', True)
+  else if N = 'shop' then
+      Result := MkPal('#fff1f2', '#ffe4e6', '#e11d48', '#f97316', '#4c0519', '#881337', '#9f5f6d', '#ffffff', '#fecdd3', False)
+  else if N = 'financegreen' then
+      Result := MkPal('#052e22', '#064e3b', '#10b981', '#fbbf24', '#ecfdf5', '#a7f3d0', '#6ee7b7', '#064e3b', '#047857', True)
+  else if N = 'legalnavy' then
+      Result := MkPal('#0b1f3a', '#13315c', '#d4af37', '#93c5fd', '#f0f9ff', '#bfdbfe', '#93c5fd', '#0f2b50', '#3b82f6', True)
+  else if N = 'govred' then
+      Result := MkPal('#fff7ed', '#ffedd5', '#b91c1c', '#d97706', '#431407', '#7c2d12', '#9a5b3a', '#ffffff', '#fdba74', False)
+  else if N = 'agrigreen' then
+      Result := MkPal('#f7fee7', '#ecfccb', '#4d7c0f', '#f59e0b', '#1a2e05', '#3f6212', '#65764a', '#ffffff', '#bef264', False)
+  else if N = 'logistics' then
+      Result := MkPal('#0f172a', '#1e293b', '#fb923c', '#38bdf8', '#f8fafc', '#cbd5e1', '#94a3b8', '#1e293b', '#475569', True)
+  else if N = 'ainex' then
+      Result := MkPal('#090d26', '#1a1450', '#a78bfa', '#22d3ee', '#f5f3ff', '#ddd6fe', '#a5b4fc', '#15103a', '#4f46e5', True)
+  else if N = 'energygreen' then
+      Result := MkPal('#03251d', '#064e3b', '#a3e635', '#fbbf24', '#ecfdf5', '#bbf7d0', '#86efac', '#064e3b', '#15803d', True)
+  else if N = 'chemical' then
+      Result := MkPal('#0c1f24', '#143b42', '#22d3ee', '#fb923c', '#ecfeff', '#a5f3fc', '#67e8f9', '#103338', '#0e7490', True)
+  else if N = 'fashion' then
+      Result := MkPal('#fdf2f8', '#fce7f3', '#111827', '#ec4899', '#111827', '#374151', '#6b7280', '#ffffff', '#fbcfe8', False)
+  else if N = 'beautyrose' then
+      Result := MkPal('#fff1f5', '#ffe4ec', '#be123c', '#d4af37', '#4c0519', '#881337', '#9f5f6d', '#ffffff', '#fecdd3', False)
+  else if N = 'media' then
+      Result := MkPal('#0c0a09', '#1c1917', '#f59e0b', '#e11d48', '#fafaf9', '#d6d3d1', '#a8a29e', '#1c1917', '#57534e', True)
+  else if N = 'sport' then
+      Result := MkPal('#052e16', '#14532d', '#a3e635', '#22d3ee', '#f7fee7', '#d9f99d', '#bef264', '#14532d', '#4d7c0f', True)
+  else if N = 'pet' then
+      Result := MkPal('#fffaf0', '#ffedd5', '#f97316', '#14b8a6', '#431407', '#7c2d12', '#9a5b3a', '#ffffff', '#fed7aa', False)
+  else if N = 'nonprofit' then
+      Result := MkPal('#f0fdf4', '#dcfce7', '#16a34a', '#0ea5e9', '#052e16', '#166534', '#4d7c0f', '#ffffff', '#bbf7d0', False)
   else
       Result := MkPal('#0f172a', '#1e293b', '#38bdf8', '#a855f7', '#f8fafc', '#cbd5e1', '#94a3b8', '#1e293b', '#334155', True);
 end;
 
 function ImPaletteNames: string;
 begin
-  Result := 'dark, ocean, sunset, forest, candy, mono, gold, cyber, pastel, crimson, mint, ink, sand, lavender, plum, aurora, synthwave, ember, glacier, volcano, midnightblue, coral, sky, lime, peach, nebula, coffee, steel, toxic, hologram, solar, ice, magenta, teal, indigo, rosewood, bamboo, safari, porcelain, blueprint, arcade, dusk, dawn, ivory, obsidian, neonlime, matcha, terracotta, cobalt, burgundy, seafoam, mustard, lilac, mocha, emerald, tangerine, pearl, graphite, electric, festival, vapor, paperink, nordic, blush, hdr, imax, quantum, titan, chrome, infrared, ultraviolet, prism, skyline, reactor, hyper, vortex, luminous, cinematic, noir, prestige, stealth, spectrum, neonwave, deepblue, thunder, magma, abyss, polar, agentblue, agentmint, agentamber, report, brief, memo, ledger, digest, canvas, snow, linen, oat, sage, clay, slateblue, tealbright, amberlight, rose, grape, fresh, meadow, harbor, cloud, sunbeam';
+  Result := 'dark, ocean, sunset, forest, candy, mono, gold, cyber, pastel, crimson, mint, ink, sand, lavender, plum, aurora, synthwave, ember, glacier, volcano, midnightblue, coral, sky, lime, peach, nebula, coffee, steel, toxic, hologram, solar, ice, magenta, teal, indigo, rosewood, bamboo, safari, porcelain, blueprint, arcade, dusk, dawn, ivory, obsidian, neonlime, matcha, terracotta, cobalt, burgundy, seafoam, mustard, lilac, mocha, emerald, tangerine, pearl, graphite, electric, festival, vapor, paperink, nordic, blush, hdr, imax, quantum, titan, chrome, infrared, ultraviolet, prism, skyline, reactor, hyper, vortex, luminous, cinematic, noir, prestige, stealth, spectrum, neonwave, deepblue, thunder, magma, abyss, polar, agentblue, agentmint, agentamber, report, brief, memo, ledger, digest, canvas, snow, linen, oat, sage, clay, slateblue, tealbright, amberlight, rose, grape, fresh, meadow, harbor, cloud, sunbeam, medcare, campus, estate, builder, factory, auto, foodwarm, hotel, travel, shop, financegreen, legalnavy, govred, agrigreen, logistics, ainex, energygreen, chemical, fashion, beautyrose, media, sport, pet, nonprofit';
 end;
 
 { --------------------------------------------------------------------------- }

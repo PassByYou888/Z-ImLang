@@ -2,7 +2,7 @@
 procedure StyleDataLayout(S: TImSurface; const F: TImCardFields; const P: TImPalette; Kind: Integer);
 var
   W, H, U, M, Y, SZ, Gap, KW, KH, PX, PY, PH, PW, R, BarW, BarH, BarX, BarY, TrackW, Val, MaxV, Pct: Single;
-  I, J, N, Cols, MaxRows: Integer;
+  I, J, N, Cols, MaxRows, RowIdx, CardCount: Integer;
   Items, C: TImStringArray;
   Line, Lbl, V, D, T: string;
   Txt, SubTxt, FillC: TImRGBA;
@@ -28,13 +28,17 @@ begin
         if F.Number <> '' then
             S.Text(F.Number, W - M, M * 0.55, 62 * U, P.Accent1, 0.92, 2, True, 0.25);
         if Y < H * 0.26 then Y := H * 0.26;
-        KW := (W - M * 2 - Gap * 3) / 4;
+        { v1.13: only render cards that have real rows; no METRIC 3/4 placeholders. }
+        CardCount := N;
+        if CardCount <= 0 then CardCount := 4;
+        if CardCount > 4 then CardCount := 4;
+        KW := (W - M * 2 - Gap * (CardCount - 1)) / CardCount;
         KH := H * 0.215;
-        for I := 0 to 3 do
+        for I := 0 to CardCount - 1 do
           begin
-            T := ExtraRow(Items, I, Format('Metric %d|%d|+%d%%', [I + 1, 80 - I * 12, 18 - I * 3]));
+            T := ExtraRow(Items, I, Format('指标 %d|%d|', [I + 1, 80 - I * 12]));
             C := ExtraCells(T);
-            Lbl := ExtraCell(C, 0, Format('Metric %d', [I + 1]));
+            Lbl := ExtraCell(C, 0, Format('指标 %d', [I + 1]));
             V := ExtraCell(C, 1, IntToStr(80 - I * 12));
             D := ExtraCell(C, 2, '');
             ExtraKpi(S, M + I * (KW + Gap), Y, KW, KH, Lbl, V, D, P, I = 0, U);
@@ -43,16 +47,23 @@ begin
         PH := H - M - 30 * U - PY;
         if PH < 70 * U then PH := 70 * U;
         ExtraPanel(S, M, PY, W - M * 2, PH, 18 * U, P, 0.60);
-        MaxRows := 4;
-        if N > 4 then
+        { v1.13: when content only has the 4 KPI rows, reuse those rows as
+          the bar chart instead of showing English Channel 1..4 placeholders. }
+        if (N > 4) then
           begin
             MaxRows := N - 4;
             if MaxRows > 5 then MaxRows := 5;
-          end;
+          end
+        else if N > 0 then
+          MaxRows := N
+        else
+          MaxRows := 4;
         MaxV := 1;
         for I := 0 to MaxRows - 1 do
           begin
-            T := ExtraRow(Items, I + 4, Format('Channel %d|%d', [I + 1, 70 - I * 10]));
+            RowIdx := I + 4;
+            if (N <= 4) and (I < N) then RowIdx := I;
+            T := ExtraRow(Items, RowIdx, Format('指标 %d|%d', [I + 1, 70 - I * 10]));
             C := ExtraCells(T);
             Val := ExtraNum(ExtraCell(C, 1, '50'), 50);
             if Val > MaxV then MaxV := Val;
@@ -60,9 +71,11 @@ begin
         R := (PH - 32 * U) / MaxRows;
         for I := 0 to MaxRows - 1 do
           begin
-            T := ExtraRow(Items, I + 4, Format('Channel %d|%d', [I + 1, 70 - I * 10]));
+            RowIdx := I + 4;
+            if (N <= 4) and (I < N) then RowIdx := I;
+            T := ExtraRow(Items, RowIdx, Format('指标 %d|%d', [I + 1, 70 - I * 10]));
             C := ExtraCells(T);
-            Lbl := ExtraCell(C, 0, Format('Channel %d', [I + 1]));
+            Lbl := ExtraCell(C, 0, Format('指标 %d', [I + 1]));
             V := ExtraCell(C, 1, '50');
             Val := ExtraNum(V, 50);
             Pct := ExtraClamp01(Val / MaxV);

@@ -2,8 +2,8 @@ unit Z.ImLang.AutoMatch;
 
 { Z.ImLang.AutoMatch - automatic data profile analysis and template matching.
   Given a folder, an image/text file, or inline text, it profiles the content
-  (title, body, images, metrics, tables, intent keywords), scores the full 1805-preset
-  Z.ImLang template catalog, fills the best-matching template slots, writes a
+  (title, body, images, metrics, tables, intent keywords), scores the full 2225-template
+  Z.ImLang catalog (v1.13 adds 70 industry verticals x 6 templates), fills the best-matching template slots, writes a
   reproducible .ims script and optionally renders a preview image. }
 
 {$IFDEF FPC}
@@ -16,7 +16,7 @@ interface
 
 uses
   SysUtils, Classes,
-  Z.ImLang.Types, Z.ImLang.Catalog, Z.ImLang.Engine;
+  Z.ImLang.Types, Z.ImLang.Catalog, Z.ImLang.Engine, Z.ImLang.Industries;
 
 type
   TImAutoProfile = record
@@ -46,6 +46,8 @@ type
     SelectedIndex: Integer;
     Selected: TImAutoCandidate;
     ScriptPath, ImagePath, Script, Error, Intent: string;
+    Industries: TImIndustryMatchArray;
+    IndustryLine: string;
     RenderOk: Boolean;
     Outputs: TImStringArray;
   end;
@@ -495,7 +497,7 @@ end;
 
 procedure AutoScanMetric(Acc: TAutoAccum; const Line: string);
 var
-  I, J, N: Integer;
+  I, J, N, NumStart: Integer;
   S, Num, Lbl, Val: string;
   HasDot, HasPct: Boolean;
   Before, After: Char;
@@ -514,6 +516,7 @@ begin
     begin
       if S[I] in ['0' .. '9'] then
         begin
+          NumStart := I;
           Num := '';
           HasDot := False;
           while (I <= Length(S)) and (S[I] in ['0' .. '9', '.', ',']) do
@@ -564,11 +567,11 @@ begin
           if (not HasPct) and (Length(Num) <= 1) and (After = '.') then
             Continue;
           if (not HasPct) and (Before = 'v') then Continue;
-          Lbl := ImTrim(Copy(S, 1, Pos(Val, S) - 1));
+          Lbl := ImTrim(Copy(S, 1, NumStart - 1));
           if Lbl = '' then
             Lbl := ImTrim(Copy(S, I, 99));
           while (Length(Lbl) > 0) and
-            ((Lbl[Length(Lbl)] in [':', '=', '-', ' ', '|', ',']) or
+            ((Lbl[Length(Lbl)] in [':', '=', '-', '+', ' ', '|', ',']) or
              AutoEndsWith(Lbl, '：') or AutoEndsWith(Lbl, '—')) do
           begin
             if AutoEndsWith(Lbl, '：') then Delete(Lbl, Length(Lbl) - Length('：') + 1, Length('：'))
@@ -1254,13 +1257,31 @@ begin
     else if Style = 'data-report' then
       begin
         for I := 0 to High(P.Items) do
-          Lines.Add(P.Items[I]);
-        if Lines.Count = 0 then
           begin
-            Cells := ImSplit(P.Body, #10);
-            for I := 0 to High(Cells) do
-              Lines.Add(Cells[I]);
+            S := P.Items[I];
+            A := S; B := '';
+            if Pos('：', S) > 0 then
+              begin
+                A := ImTrim(Copy(S, 1, Pos('：', S) - 1));
+                B := ImTrim(Copy(S, Pos('：', S) + 1, Length(S)));
+              end
+            else if Pos(':', S) > 0 then
+              begin
+                A := ImTrim(Copy(S, 1, Pos(':', S) - 1));
+                B := ImTrim(Copy(S, Pos(':', S) + 1, Length(S)));
+              end;
+            if B <> '' then
+              AddRow(ImTrim(A) + '|' + ImTrim(B));
+            if Length(Rows) >= 6 then Break;
           end;
+        if Length(Rows) = 0 then
+          for I := 0 to High(P.MetricsRows) do
+            begin
+              Cells := ImSplit(P.MetricsRows[I], '|');
+              if Length(Cells) >= 2 then
+                AddRow(ImTrim(Cells[0]) + '|' + ImTrim(Cells[1]));
+              if Length(Rows) >= 6 then Break;
+            end;
       end
     else if Style = 'data-scoreboard' then
       begin
@@ -1313,12 +1334,67 @@ begin
                     A := ImClipTitle(S, 20);
                     B := S;
                   end;
+                if A = '' then A := ImClipTitle(S, 20);
+                if B = '' then B := S;
                 if K < 10 then Row := '0' + IntToStr(K) + '|' + A + '|' + B
                 else Row := IntToStr(K) + '|' + A + '|' + B;
                 AddRow(Row);
                 if Length(Rows) >= 5 then Break;
               end;
+            if Length(Rows) < 2 then
+              for I := 0 to High(P.MetricsRows) do
+                begin
+                  Inc(K);
+                  Cells := ImSplit(P.MetricsRows[I], '|');
+                  if Length(Cells) >= 2 then
+                    begin
+                      if K < 10 then Row := '0' + IntToStr(K) + '|' + ImTrim(Cells[0]) + '|' + ImTrim(Cells[1])
+                      else Row := IntToStr(K) + '|' + ImTrim(Cells[0]) + '|' + ImTrim(Cells[1]);
+                      AddRow(Row);
+                    end;
+                  if Length(Rows) >= 5 then Break;
+                end;
           end;
+      end
+    else if Style = 'hd-feature' then
+      begin
+        K := 0;
+        for I := 0 to High(P.Items) do
+          begin
+            S := P.Items[I];
+            A := S; B := '';
+            if Pos('：', S) > 0 then
+              begin
+                A := ImTrim(Copy(S, 1, Pos('：', S) - 1));
+                B := ImTrim(Copy(S, Pos('：', S) + 1, Length(S)));
+              end
+            else if Pos(':', S) > 0 then
+              begin
+                A := ImTrim(Copy(S, 1, Pos(':', S) - 1));
+                B := ImTrim(Copy(S, Pos(':', S) + 1, Length(S)));
+              end
+            else if Pos('，', S) > 0 then
+              begin
+                A := ImTrim(Copy(S, 1, Pos('，', S) - 1));
+                B := ImTrim(Copy(S, Pos('，', S) + 1, Length(S)));
+              end;
+            if A = '' then A := ImClipTitle(S, 14);
+            if B = '' then B := S;
+            Inc(K);
+            AddRow(Format('%.2d|%s|%s', [K, AutoClip(A, 18), AutoClip(B, 48)]));
+            if Length(Rows) >= 3 then Break;
+          end;
+        if Length(Rows) = 0 then
+          for I := 0 to High(P.MetricsRows) do
+            begin
+              Cells := ImSplit(P.MetricsRows[I], '|');
+              if Length(Cells) >= 2 then
+                begin
+                  Inc(K);
+                  AddRow(Format('%.2d|%s|%s', [K, AutoClip(ImTrim(Cells[0]), 18), AutoClip(ImTrim(Cells[1]), 48)]));
+                end;
+              if Length(Rows) >= 3 then Break;
+            end;
       end
     else if (Style = 'wide-stats') or (Style = 'story-stats') or (Style = 'stats') then
       begin
@@ -1380,9 +1456,11 @@ begin
 end;
 
 function AutoScoreTemplate(const Name, Style, Scene, Fields: string; W, H: Integer;
-  const P: TImAutoProfile; const Intent: string; out Reason: string): Integer;
+  const P: TImAutoProfile; const Intent: string;
+  const IndustryMatches: TImIndustryMatchArray; const TemplateIndustry: string;
+  out Reason: string): Integer;
 var
-  I, ImgN: Integer;
+  I, ImgN, IndBonus: Integer;
   Why: string;
   LowerI, LowerN: string;
   Vert, Horiz, Square, Compact, DataEv, HasText: Boolean;
@@ -1419,7 +1497,29 @@ begin
   FHasTitle := AutoListHas(Fields, 'title');
 
   Result := 44;
+  IndBonus := 0;
   Why := '';
+  { v1.13.0: industry evidence bonus for industry-pack templates.
+    Accumulated separately so style branches that reset Result (data-*, etc.)
+    never wipe the industry match. }
+  if (TemplateIndustry <> '') and (TemplateIndustry <> 'general') then
+    for I := 0 to High(IndustryMatches) do
+      if SameText(IndustryMatches[I].Code, TemplateIndustry) then
+        begin
+          { Require at least two keyword hits (score >= 20) before a vertical
+            gets any boost; a single common word such as "营收"/"交付" must not
+            override curated KPI/template ranking. "data" is cross-industry and
+            never gets a boost. }
+          if (not SameText(IndustryMatches[I].Code, 'data')) and
+             (IndustryMatches[I].Score >= 20) then
+            begin
+              Inc(IndBonus, 36 + IndustryMatches[I].Score);
+              AddWhy('行业匹配: ' + IndustryMatches[I].Name);
+              if IndustryMatches[I].Matched <> '' then
+                AddWhy('关键词 ' + IndustryMatches[I].Matched);
+            end;
+          Break;
+        end;
   if Data or AutoHasAny(LowerN, 'kpi-dashboard|weekly-report|leaderboard|data-') then
     begin
       Result := 42;
@@ -1858,14 +1958,15 @@ begin
   if (W = 2560) and (H = 1440) then
     begin
       if AutoHasAny(LowerI, '2k|1440|qhd|2。5k|2.5k') then begin Inc(Result, 14); AddWhy('2K'); end
-      else Dec(Result, 1);
+      else Dec(Result, 12);
     end
   else if (W = 3840) and (H = 2160) then
     begin
       if AutoHasAny(LowerI, '4k|2160|uhd|超清') then begin Inc(Result, 14); AddWhy('4K'); end
-      else Dec(Result, 2);
+      else Dec(Result, 10);
     end;
 
+  Inc(Result, IndBonus);
   Reason := ImTrim(Scene);
   if Reason = '' then Reason := ImTrim(Style);
   if Why <> '' then Reason := Reason + ' · ' + Why;
@@ -1875,6 +1976,23 @@ function ImAutoProfileLine(const P: TImAutoProfile): string;
 begin
   Result := Format('文本 %d 字符 · 图片 %d 张 · 指标 %d 项 · 表格 %d 行',
     [P.TextChars, Length(P.Images), P.MetricCount, P.TableRowCount]);
+end;
+
+function AutoIndustryText(const P: TImAutoProfile): string;
+var
+  I: Integer;
+begin
+  Result := P.Title + ' ' + P.Subtitle + ' ' + P.Body + ' ' + P.Tag + ' ' +
+            P.Author + ' ' + P.Footer + ' ' + P.Quote + ' ' +
+    ExtractFileName(P.SourcePath);
+  for I := 0 to High(P.Items) do
+    Result := Result + ' ' + P.Items[I];
+  for I := 0 to High(P.MetricsRows) do
+    Result := Result + ' ' + P.MetricsRows[I];
+  for I := 0 to High(P.TableRows) do
+    Result := Result + ' ' + P.TableRows[I];
+  for I := 0 to High(P.Images) do
+    Result := Result + ' ' + ExtractFileName(P.Images[I]);
 end;
 
 function ImAutoAnalyze(const DataSource, InlineText, Intent: string;
@@ -1916,6 +2034,8 @@ begin
   Res.Candidates := nil;
   Res.SelectedIndex := -1;
   Res.Intent := Intent;
+  Res.Industries := nil;
+  Res.IndustryLine := '';
   Res.Script := '';
   Res.ScriptPath := '';
   Res.ImagePath := '';
@@ -1997,6 +2117,10 @@ begin
     if Src <> '' then Prof.SourcePath := Src;
 
     Res.Profile := Prof;
+    { v1.13.0: infer industries from intent + profile content (title/body/tables/
+      metrics/file names/images) so users can just drop data without writing intent. }
+    ImDetectIndustries(Intent + ' ' + AutoIndustryText(Prof), 3, Res.Industries);
+    Res.IndustryLine := ImIndustryLine(Res.Industries);
 
     { score all templates }
     Cands := nil;
@@ -2008,7 +2132,8 @@ begin
         Cand.W := ImTemplateWidth(I);
         Cand.H := ImTemplateHeight(I);
         Score := AutoScoreTemplate(Cand.Template, Cand.Style, ImTemplateScene(I),
-          ImTemplateFields(I), Cand.W, Cand.H, Prof, Intent, Reason);
+          ImTemplateFields(I), Cand.W, Cand.H, Prof, Intent, Res.Industries,
+          ImTemplateIndustry(I), Reason);
         Cand.Score := Score;
         Cand.Reason := Reason;
         SetLength(Cands, Length(Cands) + 1);
