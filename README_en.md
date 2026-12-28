@@ -19,7 +19,7 @@ Z-ImLang is the procedural image language branch of the Z graphics stack. It tar
 - **One-line cards**: `card style=hero title="..." subtitle="..." theme=ocean out="hero.png"`
 - **109 built-in card styles (text / photo / layer / data / HD / portrait / skin)**: the classic 29, 40 v1.5 styles and 40 v1.8 styles (data-* 10, hd-* 8, wide-* 8, story-* 8, skin-* 6); run `--list-styles` for the full list
 - **64 built-in palettes**: dark, ocean, sunset, forest, candy, mono, gold, cyber plus all v1.6/v1.8 additions (matcha, terracotta, cobalt, burgundy, seafoam, mustard, lilac, mocha, emerald, tangerine, pearl, graphite, electric, festival, vapor, paperink, nordic, blush); run `--list-palettes` for the full list
-- **61 scene templates**: 1920x1080 data dashboards/keynotes/posters, 1280x720 slides, 1080x1920 portrait social covers, 1080x1080 squares, 1200x630 OG covers and compact 640x360 presets. One line `card template=kpi-dashboard-fhd title="..." out="kpi.png"` applies the base style, default size and recommended palette; run `--list-templates` to list them
+- **582 scene templates (61 curated presets + 521 full-size style presets)**: covers data dashboards, weekly reports, rankings, slides, portrait social covers, squares, OG covers and skin posters. Every style gets classic / 1080P / 720P / square / story presets bound to a base style, size and recommended theme. One line `card template=tpl-hero-classic title="..." out="hero.png"` or `card template=kpi-dashboard-fhd ...` applies the base style, default size and palette; run `--list-templates` to list all 582
 - **Palette list (legacy)**:  dark, ocean, sunset, forest, candy, mono, gold, cyber, pastel, crimson, mint, ink, sand, lavender, plum plus aurora, synthwave, nebula, hologram, blueprint, obsidian, dusk, dawn and more; run `--list-palettes` for the full list
 - **Card packs**: a `pack` block with `item` lines emits a numbered set of cards and inherits theme, author, tag and size
 - **Multi-image fusion**: `fuse` offers six layouts (grid / row / column / hero / mosaic / overlay) to combine existing pictures or freshly rendered cards; overlay supports mixed blending
@@ -28,15 +28,26 @@ Z-ImLang is the procedural image language branch of the Z graphics stack. It tar
 - **Image compositing**: cover / contain / stretch fit, rounded corners, circular avatars, shadow, opacity, grayscale, tint, focus point and sixteen blend modes
 - **Multi-format export**: `export` / `exportall` / `save` write PNG, PNG24, WebP (lossless/lossy), JPG, BMP (32/24-bit), GIF and TGA (9 formats) with quality and matte colour controls
 - **Alpha channel**: `canvas ... bg=transparent`, RGBA colours, alpha-preserving fusion and transparent card backgrounds for game UI, icons and stickers
-- **Human workbench (Z.ImLang Studio 1.10.0)**: a dark professional IDE drawn entirely with Z.DrawEngine: example library (25 examples), 10 embedded tutorials, 109 real card-style thumbnails with 8 category filters, syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard, 4 layouts and a detachable preview window, a 9-format export matrix, quality slider and an HSV/alpha color picker; integrated **Z-FontStudio** font library and one-click generation, with automatic `<project>.fonts/` packaging on save so projects render cross-platform; top-bar **Auto Match / SD Image / AI Compose** dialogs: Auto Match reads folders, files or pasted text, profiles the data, ranks the 61 templates, fills slots and emits a portable `.ims` script plus preview; one script works across Studio, CLI, API and MCP
+- **Human workbench (Z.ImLang Studio 1.11.0)**: a dark professional IDE drawn entirely with Z.DrawEngine: example library (25 examples), 10 embedded tutorials, a dual style/template library (109 real style thumbnails + a scrollable list of all 582 template presets with 8 category filters and a template parameter form that inserts `card template=...`), syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard, 4 layouts and a detachable preview window, a 9-format export matrix, quality slider and an HSV/alpha color picker; integrated **Z-FontStudio** font library and one-click generation, with automatic `<project>.fonts/` packaging on save so projects render cross-platform; top-bar **Auto Match / SD Image / AI Compose** dialogs: Auto Match reads folders, files or pasted text, profiles the data, ranks all 582 templates, fills slots and emits a portable `.ims` script plus preview; one script works across Studio, CLI, API and MCP
 - **Embedded MCP in the GUI binary**: the normal Studio launch automatically exposes the built-in Streamable HTTP MCP server at `127.0.0.1:19892/mcp` (green status-bar pill toggles it); the same exe also runs headless as `--mcp` (stdio) or `--mcp-http`; the standalone `imlang-mcp.exe` exposes the same 15 tools (including `imlang_auto_compose`, `imlang_sd_status`, `imlang_sd_generate` and `imlang_ai_compose`), 9 export formats and Alpha transparency
 - **Bundled Z-AgentHub agent loop**: the installer ships the Z-AgentHub runtime (`agenthub\`) and portable Python (`tools\python\`) and generates `agenthub\z_agenthub.json` pointing at `imlang-mcp.exe --stdio`; a user describes a card in Z-AgentHub, the agent writes Z.ImLang code, and MCP renders the image (offline-capable with any model backend the user configures)
 
 ---
 
+## What's new in Z.ImLang 1.11.0 (template library expanded to 582: 61 curated presets + 521 full-size style presets)
+
+- **582 templates across all 109 styles and 25 themes**: the 61 curated presets are kept in `src/Z.ImLang.Catalog.Registry.Curated.inc`; `scripts/gen_template_registry.py` parses every style in `src/Z.ImLang.Catalog.pas` and emits classic / 1080 / 720 / square / story presets (skipping sizes that duplicate a style's default), cycling palettes by category and writing `src/Z.ImLang.Catalog.Registry.inc`.
+- **Auto Match at scale**: `Z.ImLang.AutoMatch` adds generic keyword boosts (people/team/resume, pricing/promo, quote, list/steps/timeline, code/terminal, announcement/update, photo editorial, collage) and de-duplicates candidates by base style after sorting so Top 3 are not filled by size variants of one style.
+- **Studio 1.11.0 dual library**: a `样式 109 / 模板 582` tab switch in the left panel; the template page filters by the 8 categories, scrolls through all presets (name, scene, base style, size, recommended theme), and opens a template parameter form that generates and inserts `card template=...`; the Auto Match dialog and status text derive the template count dynamically.
+- **Rendering fixes**: fixed `ImgFx` base values that turned photos into grayscale, the `hero` pill `out` alias bug and long-title/number overlap, and the collage header overlapping images; six preset renders (hero, photo-left, collage-square, data-dashboard, story-cover, skin-cinema) verified with real photos.
+- **Verification**: `tests/test_automatch.lpr` 15 checks, `tests/test_templates.lpr` 16 checks, `scripts/test-mcp.ps1` 46 checks pass; all eight Lazarus binaries rebuilt as `1.11.0.0 / 1.11.0`; `--list-templates` prints 582 lines.
+- **Release artifact**: `release/Z.ImLang-Workbench-Setup-1.11.0.exe` (44,007,502 bytes, SHA-256 `D9CF6976C4CFC8B57536AAA4F62EE9B2ACB8EB32812777F28C985F5218768464`); the installed end-to-end test `scripts/test-installed-flow.py` passes 27 checks (including `imlang_list_templates returns 582 templates`).
+
+---
+
 ## What's new in Z.ImLang 1.10.0 (Auto Match mode: data → template → script → preview)
 
-- **Auto Match core (`src/Z.ImLang.AutoMatch.pas`)**: accepts a data folder, a single file, inline text, images, Markdown / TXT / CSV / TSV / JSON; recursively scans and profiles the input (title, subtitle, tags, body, list items, metrics, table rows, image count and roles) and scores all 61 scene templates, returning Top 3 candidates with human-readable Chinese reasons.
+- **Auto Match core (`src/Z.ImLang.AutoMatch.pas`)**: accepts a data folder, a single file, inline text, images, Markdown / TXT / CSV / TSV / JSON; recursively scans and profiles the input (title, subtitle, tags, body, list items, metrics, table rows, image count and roles) and scores all 582 templates, returning Top 3 candidates with human-readable Chinese reasons.
 - **Slot filling and portable projects**: template families (`data-*` / `story-*` / `wide-*` / `compact-*` / skin posters / Full HD showcase) get tailored `title / body / number / image / avatar` fields; selected images are ranked (covers first, avatars/icons demoted), copied into `<script>.assets/` and referenced by relative paths so the whole folder can be moved and re-rendered anywhere.
 - **CLI Auto Match**: `imlang-cli --auto <path> [--auto-text "<text>"] [--intent "<intent>"] [--top N] [--name <base>] [--no-render]` prints the profile summary, Top candidates, selected template, generated `.ims` script and rendered image.
 - **MCP tool #15 `imlang_auto_compose`**: accepts `data_path` / `text` / `intent` / `top` / `theme` / `output_file` / `script_file` / `render` and returns structured `profile`, `candidates[]`, `selected`, `script_file`, `image_file` and `outputs`; agents can feed a pile of collected materials and get a composed image in one call.
@@ -49,7 +60,7 @@ Z-ImLang is the procedural image language branch of the Z graphics stack. It tar
 ## What's new in Z.ImLang 1.9.0 (interoperable with zSD Studio and LLMs)
 
 - **zSD Studio (stable-diffusion.cpp) integration**: new language statements `sd_image` / `ai_image` submit diffusion jobs to the local async HTTP API (`http://127.0.0.1:8795`, override with `Z_SD_API_URL`); with `draw=true` (default) the generated image is drawn straight onto the ImLang canvas (`x/y/w/h`, `radius`, `circle`, `opacity`, `fit=cover/contain/stretch`, `blend`, `gray`) and vector text/HUD/shapes/images are layered on top; `draw=false` outputs the raw image and stores its absolute path in `$sd_file`.
-- **OpenAI-compatible LLM integration**: new `llm` / `ai_text` (completion into `$ai`) and `llm_script` / `ai_script` (natural language to executed ImLang script); auto-discovers `Z_IMLANG_LLM_URL` or local ports `1234 / 18080 / 19100 / 8080` (`/v1/models`), covering LM Studio, the Z-AgentHub bundled backend and a local Relay; the system prompt embeds ImLang syntax, 109 styles, 64 palettes, 61 templates and `sd_image` guidance.
+- **OpenAI-compatible LLM integration**: new `llm` / `ai_text` (completion into `$ai`) and `llm_script` / `ai_script` (natural language to executed ImLang script); auto-discovers `Z_IMLANG_LLM_URL` or local ports `1234 / 18080 / 19100 / 8080` (`/v1/models`), covering LM Studio, the Z-AgentHub bundled backend and a local Relay; the system prompt embeds ImLang syntax, 109 styles, 64 palettes, 582 templates and `sd_image` guidance.
 - **CLI collaboration switches**: `--sd-status`, `--llm-status`, and `--ai "<request>" [--theme NAME]` (LLM compose → script → render); Windows Unicode command-line arguments are decoded through `CommandLineToArgvW`.
 - **14 MCP tools**: `imlang_sd_status`, `imlang_sd_generate` and `imlang_ai_compose` added; `imlang_capabilities` reports `sd_api`, `llm_api` and `ai_chain`; scripts passed to `imlang_render` may use `sd_image` / `llm` / `llm_script` for agent-driven multi-image + captions + connectors + HUD + mixed-font composites.
 - **Studio 1.9.0**: top-bar **SD 生图** and **AI 编排** dialogs; SD inserts an `sd_image` statement and renders through zSD; AI Compose asks the LLM for a complete script, replaces the editor content and renders immediately; the dialog shows live zSD / LLM status.
@@ -163,7 +174,7 @@ Z.ImLang.Workbench.exe
 Z.ImLang.Workbench.exe --no-mcp --mcp-port=19893 --mcp-token=demo
 ```
 
-The status-bar `MCP · 已开启` pill shows the server state and toggles the listener on click. All eight FPC executables embed `assets/imlang.res` (custom icon + 1.8.0 version info via `assets/imlang.rc` compiled by `tools/build-resource.ps1`), so GUI, CLI and MCP binaries all display the Z.ImLang icon in Explorer.
+The status-bar `MCP · 已开启` pill shows the server state and toggles the listener on click. All eight FPC executables embed `assets/imlang.res` (custom icon + 1.11.0 version info via `assets/imlang.rc` compiled by `tools/build-resource.ps1`), so GUI, CLI and MCP binaries all display the Z.ImLang icon in Explorer.
 
 ---
 
@@ -172,7 +183,7 @@ The status-bar `MCP · 已开启` pill shows the server state and toggles the li
 - `src/Z.ImLang.Types.pas`: colors, rectangles, breakpoints, diagnostics, options and results.
 - `src/Z.ImLang.Syntax.pas`: lexer, statements, positional and key=value arguments, quoting, escapes and variable interpolation.
 - `src/Z.ImLang.Surface.pas`: drawing surface wrapping Agg / Raster with shapes, images, gradients, blends, filters, text and panel primitives.
-- `src/Z.ImLang.Catalog.pas`: registry of 109 card styles, 61 scene templates and 64 palettes (`Catalog.Data/HD/Wide/Story/Skin/Registry/ExtraCommon.inc`).
+- `src/Z.ImLang.Catalog.pas`: registry of 109 card styles, 582 scene templates (61 curated + 521 full-size style presets) and 64 palettes (`Catalog.Data/HD/Wide/Story/Skin/Registry/ExtraCommon.inc`).
 - `src/Z.ImLang.Export.pas`: unified export layer for PNG / PNG24 / WebP lossless and lossy / JPG / BMP32 / BMP24 / GIF / TGA, including pure Pascal GIF and TGA encoders plus alpha/matte handling.
 - `src/Z.ImLang.Engine.pas`: interpreter for canvas, shapes, images, cards, packs, fusion, variables, include, export and exportall.
 - `src/Z.ImLang.pas`: facade with `ImRunText`, `ImRunScriptFile`, `ImLanguageReference`, `ImCheatSheet`, `ImStyleListText`, `ImPaletteListText`, `ZImLangVersion`.
@@ -192,7 +203,7 @@ Sources for all 8 demos are under [`demos/lazarus/`](demos/lazarus/); notes are 
 - `_340_ImLangFusion`: fusion lab with four source cards, six layouts, gap and radius sliders and one-click fusion.
 - `_341_ImLangBatch`: batch pipeline rendering 15 themed packs and a contact sheet.
 - `_342_ImLangAPI`: Pascal library API demo calling the facade directly.
-- `_343_ImLangWorkbench`: Z.ImLang Studio 1.8.0 human development environment (LCL host + Z.DrawEngine custom-drawn UI): the `.lfm` declares only the host form and OpenGL view while `ImLangStudioView` draws the activity rail, example library (25 examples), tutorial directory, 109 style thumbnails with 8 category filters, editor, ruler/grid/checkerboard preview, inspector, color picker and the two-page Z-FontStudio font dialog, plus project-font packaging; **embedded native MCP server** (auto HTTP on launch, status-bar toggle, `--mcp` / `--mcp-http` headless modes); supports `--open FILE.ims`; dedicated icon and version resource embedded in the exe.
+- `_343_ImLangWorkbench`: Z.ImLang Studio 1.11.0 human development environment (LCL host + Z.DrawEngine custom-drawn UI): the `.lfm` declares only the host form and OpenGL view while `ImLangStudioView` draws the activity rail, example library (25 examples), tutorial directory, dual style/template library (109 style thumbnails + 582 template presets with 8 category filters and a template parameter form that inserts `card template=...`), editor, ruler/grid/checkerboard preview, inspector, color picker and the two-page Z-FontStudio font dialog, plus project-font packaging; **embedded native MCP server** (auto HTTP on launch, status-bar toggle, `--mcp` / `--mcp-http` headless modes); supports `--open FILE.ims`; dedicated icon and version resource embedded in the exe.
 - `_344_ImLangMCP`: standalone native MCP server executable (`imlang-mcp.exe`, Windows / Linux) with stdio and Streamable HTTP transports, 11 tools, Bearer auth and `/health`; icon and version resource embedded.
 - Font generation and library management are provided by the independent **Z-FontStudio** project (`zfontstudio-cli.exe`), installed at `tools\zfontstudio-cli.exe`; Z-ImLang no longer bundles a font builder. Sample `.zFont` files live in `demos/fonts/`.
 
@@ -228,13 +239,13 @@ On Unix the console programs pull in `cthreads` via `{$IFDEF UNIX}cthreads,{$END
 
 Every `.lpi` uses relative unit search paths (`..\..\..\src`, `..\..\..\dep`, `..\Common`), so the repository stays relocatable. Binaries go to `demos/lazarus/Binary/` and intermediates to `demos/lazarus/Temp/`, both ignored by git.
 
-Windows PE icon/version resources: `assets/imlang.rc` references `assets/imlang.ico` and declares 1.8.0 metadata; `tools/build-resource.ps1` runs `windres.exe` to produce `assets/imlang.res`, and all eight `.lpr` files include it with `{$R '..\..\..\assets\imlang.res'}` so every GUI and console executable carries its own icon.
+Windows PE icon/version resources: `assets/imlang.rc` references `assets/imlang.ico` and declares 1.11.0 metadata; `tools/build-resource.ps1` runs `windres.exe` to produce `assets/imlang.res`, and all eight `.lpr` files include it with `{$R '..\..\..\assets\imlang.res'}` so every GUI and console executable carries its own icon.
 
 ---
 
 ## Workbench and installer
 
-`_343_ImLangWorkbench` is **Z.ImLang Studio 1.8.0**, turning the language into a desktop IDE people can learn, edit, preview and export from directly. The dark professional interface is custom-drawn with Z.DrawEngine; the `.lfm + .pas` design-file rule and its documented exception live in `docs/UI_DESIGN.md`.
+`_343_ImLangWorkbench` is **Z.ImLang Studio 1.11.0**, turning the language into a desktop IDE people can learn, edit, preview and export from directly. The dark professional interface is custom-drawn with Z.DrawEngine; the `.lfm + .pas` design-file rule and its documented exception live in `docs/UI_DESIGN.md`.
 
 - Activity rail (56 px): Examples, Tutorials, Styles, About; collapsible library panel (268 px).
 - Example library: 21 runnable examples with category chips and keyword search; one click loads and renders.
@@ -247,24 +258,24 @@ Windows PE icon/version resources: `assets/imlang.rc` references `assets/imlang.
 - Headless hooks: `--shot`, `--soft`, `--open FILE.ims`, `--ui-state=...` and `--script "down x,y; up x,y; ..."` for opening projects, screenshots and real interaction regression (`--ui-state=fontgen|fontapply|fontbuildfast|save`).
 - Built-in MCP server: normal launch listens on `127.0.0.1:19892/mcp` and `/health` (falls over to the next free port if taken), with a clickable `MCP · 已开启` pill in the status bar; use `--no-mcp`, `--mcp-port=19892` or `--mcp-token=TOKEN` to change startup behaviour. `--mcp-help` prints the headless modes.
 
-The icon is drawn programmatically by `tools/make-icon.ps1` and packed into a multi-size `assets/imlang.ico` (16/24/32/48/64/128/256); `assets/imlang.rc` + `tools/build-resource.ps1` compile `assets/imlang.res` embedded into every FPC executable. The installer is an Inno Setup 6 script (`installer/imlang.iss`) built through `installer/build-installer.ps1`, producing `Z.ImLang-Workbench-Setup-<version>.exe`. Version 1.8.0 bundles the workbench (with embedded MCP), CLI, standalone MCP server, font tool `tools\zfontstudio-cli.exe` (Z-FontStudio 1.0.0), 69 style thumbnails, font and photo samples, icon, docs and examples **plus the Z-AgentHub runtime (`agenthub\`) and portable Python (`tools\python\`)**; the installer generates `agenthub\z_agenthub.json` wiring `imlang-mcp.exe --stdio --workspace <install>\agenthub\workspace` into Z-AgentHub.
+The icon is drawn programmatically by `tools/make-icon.ps1` and packed into a multi-size `assets/imlang.ico` (16/24/32/48/64/128/256); `assets/imlang.rc` + `tools/build-resource.ps1` compile `assets/imlang.res` embedded into every FPC executable. The installer is an Inno Setup 6 script (`installer/imlang.iss`) built through `installer/build-installer.ps1`, producing `Z.ImLang-Workbench-Setup-<version>.exe`. Version 1.11.0 bundles the workbench (with embedded MCP), CLI, standalone MCP server, font tool `tools\zfontstudio-cli.exe` (Z-FontStudio), 109 style thumbnails and 582 template presets, font and photo samples, icon, docs and examples **plus the Z-AgentHub runtime (`agenthub\`) and portable Python (`tools\python\`)**; the installer generates `agenthub\z_agenthub.json` wiring `imlang-mcp.exe --stdio --workspace <install>\agenthub\workspace` into Z-AgentHub.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 -IsccPath <ISCC.exe> `
   -WorkbenchExe <workbench.exe> -CliExe <cli.exe> -McpExe <imlang-mcp.exe> -FontStudioExe <zfontstudio-cli.exe> `
-  -Version 1.8.0 -AgentHubDir <Z-AgentHub checkout> -PythonDir <portable python dir> -OutputDir <out>
+  -Version 1.11.0 -AgentHubDir <Z-AgentHub checkout> -PythonDir <portable python dir> -OutputDir <out>
 ```
 
 ### Installed flow: ask the agent for a promo card
 
-1. Install `Z.ImLang-Workbench-Setup-1.8.0.exe`.
+1. Install `Z.ImLang-Workbench-Setup-1.11.0.exe`.
 2. Configure a model backend in Z-AgentHub settings (default local OpenAI-compatible endpoint `http://127.0.0.1:1234/v1`, e.g. LM Studio).
 3. Launch **Z-AgentHub 图片助手** from the Start Menu (or open Studio, whose embedded MCP is already running).
 4. Ask: “Make an ocean-themed launch card titled 'Z.ImLang 1.7 Release' and export PNG.”
 5. Following `agenthub\workspace\Z-AGENTHUB.md`, the agent writes Z.ImLang code and calls `mcp__imlang__imlang_render_card` / `imlang_render`; files land in `agenthub\workspace\outputs\` and the path is returned to the user.
 
 From a source checkout, verify an installed directory with the bundled Python:
-`tools\python\python.exe scripts\test-installed-flow.py --install-dir <install dir>` (25 checks, including bundled Z-FontStudio 1.0.0 version/font enumeration/build-and-render, the prompt → model writes Z.ImLang code → MCP image flow).
+`tools\python\python.exe scripts\test-installed-flow.py --install-dir <install dir>` (27 checks, including bundled Z-FontStudio version/font enumeration/build-and-render, the prompt → model writes Z.ImLang code → MCP image flow).
 
 ---
 
@@ -474,3 +485,25 @@ GPL-3.0-or-later. Third-party components (AggPasMod / Anti-Grain Geometry 2.4, p
 **Studio 1.10.0 Auto Match result: one click inserts the script and renders `kpi-dashboard-fhd` as a 1920x1080 KPI dashboard**
 
 ![Studio 1.10.0 Auto Match result](demos/screenshots/studio_v110_auto_result.png)
+
+### v1.11.0 verification (582 template presets and the Studio template browser)
+
+**Studio 1.11.0 template page: the left panel switches between `样式 109` and `模板 582`, filters by 8 categories and scrolls through all presets**
+
+![Studio 1.11.0 template library](demos/screenshots/studio_v111_templates.png)
+
+**Studio 1.11.0 Template Parameters dialog: clicking a template loads its base-style fields, preset size and recommended theme**
+
+![Studio 1.11.0 template parameter dialog](demos/screenshots/studio_v111_tplform.png)
+
+**Preset sample: `tpl-photo-left-1080` photo-left editorial (after the real-photo loading fix)**
+
+![tpl-photo-left-1080 sample](demos/screenshots/sample_v111_photo_left.png)
+
+**Preset sample: `tpl-collage-square` three-photo square collage**
+
+![tpl-collage-square sample](demos/screenshots/sample_v111_collage.png)
+
+**Preset sample: `tpl-story-cover-classic` 1080x1920 portrait cover**
+
+![tpl-story-cover-classic sample](demos/screenshots/sample_v111_story_cover.png)

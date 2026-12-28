@@ -153,4 +153,10 @@ Z.ImLang Studio
 
 - Studio 1.8.0：样式库 109 样式（新增数据 10 / 高清 8 / 宽屏 8 / 竖屏 8 / 皮肤 6）、64 色板、61 场景模板、25 示例；样式库分类 chips 扩展为 8 类（全部 / 文字 / 图文 / 叠图 / 数据 / 高清 / 竖屏 / 皮肤），对应无头 `--ui-state styles|catdata|cathd|catstory|catskin`。
 - 模板优先解析：模板与样式同名时按模板默认尺寸与主题生成；MCP `imlang_render_card` 支持 `template` 与 `image2`，`imlang_list_templates` 返回 61 个模板。
-- 验收：`test-mcp.ps1` 45/45、安装版 `test-installed-flow.py` 27/27、模板单元测试 15/15；7 张安装版单窗口正式截图（无豆包/系统信息）目检通过。
+- 验收：`test-mcp.ps1` 45/45、安装版 `test-installed-flow.py` 27/27、模板单元测试 15/15（v1.8.0）。
+
+## v1.11.0 模板库增量
+
+- Studio 1.11.0 左侧库面板升级为「样式 109 / 模板 582」双页：模板页支持 8 类筛选、56px 单列滚动行（名称、场景、基样式、尺寸、推荐主题）；点击模板打开「模板参数」弹窗，字段默认值取自基样式，主题默认使用模板推荐主题，点击「生成并插入脚本」写入 `card template=<模板名> ...` 并渲染。
+- 无头状态新增 `templates`、`templateform`、`tplinsert`；自动匹配弹窗与状态文案动态读取 `TemplateCount`（582）。
+- 验收：`tests/test_automatch.lpr` 15 项、`tests/test_templates.lpr` 16 项、`scripts/test-mcp.ps1` 46 项全部通过；Studio 模板页、模板参数弹窗与模板插入渲染截图见 README 文末。

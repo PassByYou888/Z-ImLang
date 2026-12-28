@@ -73,7 +73,7 @@ _337_ImLangCLI.exe --list-templates
 
 人类图片生成语言工作台（窗体在 `_343_ImLangWorkbenchForm.lfm` 中设计，正文不小于 12pt）：
 
-- Studio 1.8.0 人类图片生成语言开发环境：深色专业界面，活动栏、案例库（25 个示例，含 4 个模板示例）、内嵌教程与完整语言参考、109 套样式真实缩略图（8 类筛选）、语法着色编辑器、带标尺/网格/透明棋盘格的实时预览、检查器、HSV/Alpha 颜色选择器。
+- Studio 1.11.0 人类图片生成语言开发环境：深色专业界面，活动栏、案例库（25 个示例，含 4 个模板示例）、内嵌教程与完整语言参考、109 套样式真实缩略图（8 类筛选）、语法着色编辑器、带标尺/网格/透明棋盘格的实时预览、检查器、HSV/Alpha 颜色选择器。
 - 4 种可切换布局：标准布局、宽预览、上下分栏、专注预览；分栏线可拖拽，窗口缩放自适应；顶栏「独立预览」可把预览拖到第二显示器，轮询刷新、Esc 关闭。
 - 样式库按「全部 / 文字 / 图文 / 叠图 / 数据 / 高清 / 竖屏 / 皮肤」筛选；点击样式打开参数表单，逐字段填写后生成可编辑脚本并插入编辑器。
 - 「效果」面板内置 10 个文字特效、图片滤镜、混合片段，一键插入脚本。
@@ -123,7 +123,7 @@ zfontstudio-cli.exe build "Microsoft YaHei" --preset=classic-gbk-32 --out=demos\
 
 根目录 README 末尾直接嵌入了 Demo 图库；完整文件均位于 `screenshots/`：
 
-- Studio 1.8.0：`studio_v180_catdata.png`、`studio_v180_cathd.png`、`studio_v180_catstory.png`、`studio_v180_catskin.png`、`studio_v180_tpl_kpi.png`、`studio_v180_tpl_story.png`（109 样式 / 61 模板 / 64 色板）
+- Studio 1.11.0：`studio_v180_catdata.png`、`studio_v180_cathd.png`、`studio_v180_catstory.png`、`studio_v180_catskin.png`、`studio_v180_tpl_kpi.png`、`studio_v180_tpl_story.png`（109 样式 / 582 模板 / 64 色板）
 - Studio 1.7.0：`studio_v170_fontlib.png`（Z-FontStudio 字库页：内置 `.zFont` 列表、元数据、别名与应用）、`studio_v170_fontgen.png`（系统字体 + 6 预设生成页）、`studio_v170_fontflow.png`（生成入库、应用、保存工程并打包 `<工程名>.fonts/` 全链路）
 - Studio 1.6.1：`studio_v161_cjk.png`（中文系统字体名「微软雅黑」一键构建 .zFont 并应用）
 - Studio 1.6：`studio_v16_styles.png`
