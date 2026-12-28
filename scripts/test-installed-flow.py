@@ -151,7 +151,7 @@ def run_gui_embedded_stdio(gui: Path, work: Path) -> None:
         send({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         tlist = recv()
         tools = tlist.get("result", {}).get("tools", []) if isinstance(tlist, dict) else []
-        check("gui --mcp stdio: tools/list exposes 15 tools", len(tools) == 15, "tools=%d" % len(tools))
+        check("gui --mcp stdio: tools/list exposes 16 tools", len(tools) == 16, "tools=%d" % len(tools))
         send({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {
             "name": "imlang_render_card",
             "arguments": {
@@ -185,13 +185,13 @@ def run_gui_http_auto(gui: Path) -> None:
     try:
         ok, health = wait_health("http://127.0.0.1:%d/health" % port, "", timeout=20.0)
         check("gui normal launch: built-in MCP HTTP /health is up",
-              ok and isinstance(health, dict) and health.get("tools") == 15, str(health)[:160])
+              ok and isinstance(health, dict) and health.get("tools") == 16, str(health)[:160])
         if ok:
             st, js, _ = http_json("POST", "http://127.0.0.1:%d/mcp" % port,
                                   {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
             tools = js.get("result", {}).get("tools", []) if isinstance(js, dict) else []
-            check("gui normal launch: built-in MCP HTTP tools/list exposes 15 tools",
-                  st == 200 and len(tools) == 15, "status=%s tools=%d" % (st, len(tools)))
+            check("gui normal launch: built-in MCP HTTP tools/list exposes 16 tools",
+                  st == 200 and len(tools) == 16, "status=%s tools=%d" % (st, len(tools)))
     finally:
         kill_tree(p)
 
@@ -277,8 +277,8 @@ def run_installed_hub(inst: Path, work: Path) -> None:
             if tools and isinstance(tools[0], dict):
                 tools = [t.get("name") for t in tools]
         im_names = [t for t in tools if isinstance(t, str) and t.startswith("mcp__imlang__")]
-        check("agenthub (installed): /api/tools exposes 15 mcp__imlang__* tools",
-              st == 200 and len(im_names) == 15, "status=%s count=%d" % (st, len(im_names)))
+        check("agenthub (installed): /api/tools exposes 16 mcp__imlang__* tools",
+              st == 200 and len(im_names) == 16, "status=%s count=%d" % (st, len(im_names)))
 
         mcp_url = base + "/mcp"
         st, js, _ = http_json("POST", mcp_url, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, token=token)
@@ -288,8 +288,8 @@ def run_installed_hub(inst: Path, work: Path) -> None:
         st, js, _ = http_json("POST", mcp_url, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, token=token)
         mtools = js.get("result", {}).get("tools", []) if isinstance(js, dict) else []
         mnames = [t.get("name") for t in mtools if isinstance(t, dict)]
-        check("agenthub (installed): /mcp tools/list exposes 15 imlang tools",
-              st == 200 and sum(1 for n in mnames if n and n.startswith("mcp__imlang__")) == 15,
+        check("agenthub (installed): /mcp tools/list exposes 16 imlang tools",
+              st == 200 and sum(1 for n in mnames if n and n.startswith("mcp__imlang__")) == 16,
               "count=%d" % len(mnames))
 
         # real MCP tool call through Hub -> stdio imlang-mcp.exe -> image file
@@ -365,7 +365,7 @@ def run_installed_hub(inst: Path, work: Path) -> None:
             if c and isinstance(c[0], dict):
                 text = c[0].get("text", "")
         has_tpl = ("kpi-dashboard-fhd" in text) and ("story-cover" in text) and ("skin-neon" in text or "neon-poster-fhd" in text)
-        check("agenthub (installed): mcp__imlang__imlang_list_templates returns 1805 templates",
+        check("agenthub (installed): mcp__imlang__imlang_list_templates returns 2225 templates",
               st == 200 and has_tpl, "status=%s len=%d" % (st, len(text)))
 
         out3_rel = "outputs/install_e2e_template.png"

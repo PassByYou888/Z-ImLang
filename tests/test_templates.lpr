@@ -53,15 +53,15 @@ begin
   ForceDirectories(OutDir);
 
   Check('catalog: 109 styles', ImCardStyleCount = 109, IntToStr(ImCardStyleCount));
-  Check('catalog: 1805 templates', ImTemplateCount = 1805, IntToStr(ImTemplateCount));
+  Check('catalog: 2225 templates', ImTemplateCount = 2225, IntToStr(ImTemplateCount));
   Parts := TStringList.Create;
   try
     Parts.StrictDelimiter := True; Parts.Delimiter := ','; Parts.DelimitedText := ImPaletteNames;
     for I := 0 to Parts.Count - 1 do Parts[I] := Trim(Parts[I]);
     N := 0;
     for I := 0 to Parts.Count - 1 do if Parts[I] <> '' then Inc(N);
-    Check('catalog: 112 palettes', N = 112, IntToStr(N));
-    Check('palettes include new names', (Parts.IndexOf('cobalt') >= 0) and (Parts.IndexOf('paperink') >= 0) and (Parts.IndexOf('festival') >= 0) and (Parts.IndexOf('hdr') >= 0) and (Parts.IndexOf('agentblue') >= 0) and (Parts.IndexOf('report') >= 0));
+    Check('catalog: 136 palettes', N = 136, IntToStr(N));
+    Check('palettes include new names', (Parts.IndexOf('cobalt') >= 0) and (Parts.IndexOf('paperink') >= 0) and (Parts.IndexOf('festival') >= 0) and (Parts.IndexOf('hdr') >= 0) and (Parts.IndexOf('agentblue') >= 0) and (Parts.IndexOf('report') >= 0) and (Parts.IndexOf('medcare') >= 0) and (Parts.IndexOf('agrigreen') >= 0) and (Parts.IndexOf('nonprofit') >= 0));
   finally Parts.Free; end;
 
   Ok := ImResolveCardKind('kpi-dashboard-fhd', Canon, DW, DH, Theme);
@@ -83,6 +83,17 @@ begin
   Check('resolve tpl-hero-classic-agentblue preset (new ordinary theme)',
     Ok and (Canon = 'hero') and (DW = 1200) and (DH = 630) and (Theme = 'agentblue'),
     Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));
+  Ok := ImResolveCardKind('ind-healthcare-report', Canon, DW, DH, Theme);
+  Check('resolve ind-healthcare-report industry template',
+    Ok and (Canon = 'data-dashboard') and (DW = 1920) and (DH = 1080) and (Theme = 'medcare'),
+    Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));
+  Ok := ImResolveCardKind('ind-ai-2k', Canon, DW, DH, Theme);
+  Check('resolve ind-ai-2k industry template (2K)',
+    Ok and (Canon = 'data-report') and (DW = 2560) and (DH = 1440) and (Theme = 'cyber'),
+    Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));
+  Ok := ImResolveCardKind('ind-restaurant-story', Canon, DW, DH, Theme);
+  Check('resolve ind-restaurant-story industry template (story)',
+    Ok and (DW = 1080) and (DH = 1920), Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));
   Ok := ImResolveCardKind('compact-og', Canon, DW, DH, Theme);
   Check('resolve compact-og', Ok and (Canon = 'wide-slide') and (DW = 640) and (DH = 360) and (Theme = 'dark'),
     Format('%s %s %dx%d %s', [BoolToStr(Ok, True), Canon, DW, DH, Theme]));

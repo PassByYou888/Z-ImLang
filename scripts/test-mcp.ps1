@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
 .SYNOPSIS
   End-to-end test for Z.ImLang native MCP server + Z-AgentHub integration.
@@ -10,7 +10,7 @@
     3. Z-AgentHub hub_server.py configured with sources.mcp_servers=[{id:"imlang"}]
 
   Verifies:
-    * /health, Bearer token rejection, initialize, notifications/initialized, tools/list (15 tools)
+    * /health, Bearer token rejection, initialize, notifications/initialized, tools/list (16 tools)
     * catalog tools: capabilities, list_styles, list_palettes, list_templates, list_examples,
       get_example (all 7), language_reference (cheatsheet + full)
     * render tools: imlang_render_card (png/webp/jpg), imlang_render_pack,
@@ -291,7 +291,7 @@ try {
     Write-Host ('agenthub : ' + $AgentHubDir)
 
     $verOut = & $Exe --version 2>&1
-    Check 'cli: --version reports imlang-mcp 1.12.0' ((($verOut -join ' ') -match 'Z\.ImLang MCP 1\.12\.0'))
+    Check 'cli: --version reports imlang-mcp 1.13.0' ((($verOut -join ' ') -match 'Z\.ImLang MCP 1\.13\.0'))
 
     # 1) MCP HTTP server ---------------------------------------------------
     $mcpProc = Start-Process -FilePath $Exe -PassThru -WindowStyle Hidden `
@@ -300,7 +300,7 @@ try {
     Check 'mcp http: server ready' (Wait-FileMatch $mcpErr '\[ready\] Z\.ImLang MCP http=' 20) 'mcp.err'
 
     $r = Invoke-HttpJson -Method 'GET' -Url $healthUrl
-    Check 'mcp http: GET /health ok (tools=15, auth=true)' ($r.Status -eq 200 -and $r.Json.ok -eq $true -and $r.Json.tools -eq 15 -and $r.Json.auth -eq $true -and $r.Json.version -eq '1.12.0') ('status=' + $r.Status)
+    Check 'mcp http: GET /health ok (tools=16, auth=true)' ($r.Status -eq 200 -and $r.Json.ok -eq $true -and $r.Json.tools -eq 16 -and $r.Json.auth -eq $true -and $r.Json.version -eq '1.13.0') ('status=' + $r.Status)
 
     $initPayload = @{ jsonrpc = '2.0'; id = 1; method = 'initialize'; params = @{ protocolVersion = '2025-06-18'; capabilities = @{}; clientInfo = @{ name = 'imlang-test'; version = '1.0' } } }
     $r = Mcp-Post -Url $mcpUrl -Token '' -Payload $initPayload
@@ -309,7 +309,7 @@ try {
     Check 'mcp auth: wrong token -> 401' ($r.Status -eq 401) ('status=' + $r.Status)
 
     $r = Mcp-Post -Url $mcpUrl -Token $McpToken -Payload $initPayload
-    Check 'mcp initialize: protocol 2025-06-18 + serverInfo imlang-mcp 1.12.0' ($r.Status -eq 200 -and $r.Json.result.protocolVersion -eq '2025-06-18' -and $r.Json.result.serverInfo.name -eq 'imlang-mcp' -and $r.Json.result.serverInfo.version -eq '1.12.0' -and $null -ne $r.Json.result.capabilities.tools) ('status=' + $r.Status)
+    Check 'mcp initialize: protocol 2025-06-18 + serverInfo imlang-mcp 1.13.0' ($r.Status -eq 200 -and $r.Json.result.protocolVersion -eq '2025-06-18' -and $r.Json.result.serverInfo.name -eq 'imlang-mcp' -and $r.Json.result.serverInfo.version -eq '1.13.0' -and $null -ne $r.Json.result.capabilities.tools) ('status=' + $r.Status)
 
     $r = Mcp-Post -Url $mcpUrl -Token $McpToken -Payload @{ jsonrpc = '2.0'; method = 'notifications/initialized'; params = @{} }
     Check 'mcp notifications/initialized -> 202 empty' ($r.Status -eq 202 -and $r.Body -eq '') ('status=' + $r.Status)
@@ -317,9 +317,9 @@ try {
     $r = Mcp-Post -Url $mcpUrl -Token $McpToken -Payload @{ jsonrpc = '2.0'; id = 2; method = 'tools/list' }
     $toolNames = @()
     if ($null -ne $r.Json.result) { $toolNames = @($r.Json.result.tools | ForEach-Object { $_.name }) }
-    $expected = @('imlang_capabilities', 'imlang_render', 'imlang_render_card', 'imlang_render_pack', 'imlang_fuse_images', 'imlang_list_styles', 'imlang_list_palettes', 'imlang_list_templates', 'imlang_list_examples', 'imlang_get_example', 'imlang_language_reference', 'imlang_sd_status', 'imlang_sd_generate', 'imlang_ai_compose', 'imlang_auto_compose')
+    $expected = @('imlang_capabilities', 'imlang_render', 'imlang_render_card', 'imlang_render_pack', 'imlang_fuse_images', 'imlang_list_styles', 'imlang_list_palettes', 'imlang_list_templates', 'imlang_list_examples', 'imlang_get_example', 'imlang_language_reference', 'imlang_sd_status', 'imlang_sd_generate', 'imlang_ai_compose', 'imlang_auto_compose', 'imlang_list_industries')
     $missing = @($expected | Where-Object { $toolNames -notcontains $_ })
-    Check 'mcp tools/list: 15 expected tools exposed' ($r.Status -eq 200 -and $toolNames.Count -eq 15 -and $missing.Count -eq 0) ('count=' + $toolNames.Count + ' missing=' + ($missing -join ','))
+    Check 'mcp tools/list: 16 expected tools exposed' ($r.Status -eq 200 -and $toolNames.Count -eq 16 -and $missing.Count -eq 0) ('count=' + $toolNames.Count + ' missing=' + ($missing -join ','))
 
     $r = Mcp-Post -Url $mcpUrl -Token $McpToken -RawBody '{"jsonrpc": "2.0", "id": 3, "method": '
     Check 'mcp protocol: malformed JSON -> -32700' ($r.Status -eq 200 -and $r.Json.error.code -eq -32700) ('status=' + $r.Status + ' body=' + $r.Body.Substring(0, [Math]::Min(120, $r.Body.Length)))
@@ -336,7 +336,7 @@ try {
     $fmt = @($cap.formats)
     $expectFormats = @('png', 'png24', 'webp', 'webplossy', 'jpg', 'bmp', 'bmp24', 'gif', 'tga')
     $missFmt = @($expectFormats | Where-Object { $fmt -notcontains $_ })
-    Check 'capabilities: ok, 9 formats, 109 styles, 112 palettes, 1805 templates, 15 tools' ($r.Status -eq 200 -and $cap.ok -eq $true -and $missFmt.Count -eq 0 -and @($cap.styles).Count -eq 109 -and @($cap.templates).Count -eq 1805 -and $cap.style_count -eq 109 -and $cap.template_count -eq 1805 -and @($cap.palettes).Count -eq 112 -and $cap.palette_count -eq 112 -and @($cap.scene_primitives).Count -ge 20 -and $cap.font_system -match 'candidate' -and $cap.version -eq '1.12.0' -and $cap.tool_count -eq 15) ('formats=' + ($fmt -join ','))
+    Check 'capabilities: ok, 9 formats, 109 styles, 136 palettes, 2225 templates, 16 tools' ($r.Status -eq 200 -and $cap.ok -eq $true -and $missFmt.Count -eq 0 -and @($cap.styles).Count -eq 109 -and @($cap.templates).Count -eq 2225 -and $cap.style_count -eq 109 -and $cap.template_count -eq 2225 -and @($cap.palettes).Count -eq 136 -and $cap.palette_count -eq 136 -and @($cap.scene_primitives).Count -ge 20 -and $cap.font_system -match 'candidate' -and $cap.version -eq '1.13.0' -and $cap.tool_count -eq 16) ('formats=' + ($fmt -join ','))
 
     $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_auto_compose' -Arguments @{
         text = "Title: Quarterly KPI`n- Revenue: 1280`n- Active users: 42`n- Retention: 68%`n- Projects: 36"
@@ -363,13 +363,30 @@ try {
 
     $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_list_palettes' -Arguments @{} -Id 12
     $j = Get-DirectToolJson $r
-    Check 'list_palettes: 112 palettes incl ocean/aurora/cobalt/hdr/agentblue' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.count -eq 112 -and (@($j.palettes) -contains 'ocean') -and (@($j.palettes) -contains 'aurora') -and (@($j.palettes) -contains 'cobalt') -and (@($j.palettes) -contains 'hdr') -and (@($j.palettes) -contains 'agentblue')) ('count=' + $j.count)
+    Check 'list_palettes: 136 palettes incl ocean/aurora/cobalt/hdr/agentblue' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.count -eq 136 -and (@($j.palettes) -contains 'ocean') -and (@($j.palettes) -contains 'aurora') -and (@($j.palettes) -contains 'cobalt') -and (@($j.palettes) -contains 'hdr') -and (@($j.palettes) -contains 'agentblue') -and (@($j.palettes) -contains 'medcare') -and (@($j.palettes) -contains 'factory')) ('count=' + $j.count)
 
     $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_list_templates' -Arguments @{} -Id 12
     $j = Get-DirectToolJson $r
     $tplNames = @($j.templates | ForEach-Object { $_.name })
-    Check 'list_templates: 1805 templates incl kpi-dashboard-fhd/story-cover/compact-og/tpl-hero-classic/tpl-hero-4k-meadow' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.count -eq 1805 -and ($tplNames -contains 'kpi-dashboard-fhd') -and ($tplNames -contains 'story-cover') -and ($tplNames -contains 'compact-og') -and ($tplNames -contains 'tpl-hero-classic') -and ($tplNames -contains 'tpl-hero-4k-meadow')) ('count=' + $j.count)
+    Check 'list_templates: 2225 templates incl kpi-dashboard-fhd/story-cover/compact-og/tpl-hero-classic/tpl-hero-4k-meadow/ind-healthcare-report' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.count -eq 2225 -and ($tplNames -contains 'kpi-dashboard-fhd') -and ($tplNames -contains 'story-cover') -and ($tplNames -contains 'compact-og') -and ($tplNames -contains 'tpl-hero-classic') -and ($tplNames -contains 'tpl-hero-4k-meadow') -and ($tplNames -contains 'ind-healthcare-report')) ('count=' + $j.count)
     $tplMeta = @($j.templates | Where-Object { $_.name -eq 'kpi-dashboard-fhd' })[0]
+    $indMeta = @($j.templates | Where-Object { $_.name -eq 'ind-healthcare-report' })[0]
+    Check 'list_templates: industry metadata 1920x1080 healthcare' ($indMeta.width -eq 1920 -and $indMeta.height -eq 1080 -and $indMeta.industry -eq 'healthcare') ('meta=' + ($indMeta | ConvertTo-Json -Compress))
+
+    $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_list_industries' -Arguments @{} -Id 12
+    $j = Get-DirectToolJson $r
+    $indNames = @($j.industries | ForEach-Object { $_.code })
+    Check 'list_industries: 70 industries incl healthcare/manufacturing/restaurant/ai/agriculture' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.count -eq 70 -and ($indNames -contains 'healthcare') -and ($indNames -contains 'manufacturing') -and ($indNames -contains 'restaurant') -and ($indNames -contains 'ai') -and ($indNames -contains 'agriculture')) ('count=' + $j.count)
+
+    $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_auto_compose' -Arguments @{
+        text = "标题：市中心医院门诊排班通知`n正文：门诊、住院、体检、医保窗口正常办理，请患者提前预约。"
+        intent = '医院医疗通知'
+        output_file = 'auto_industry_health.png'
+        top = 3
+    } -Id 21
+    $j = Get-DirectToolJson $r
+    Check 'auto_compose: detects healthcare industry and selects ind-healthcare-* template' ($r.Status -eq 200 -and $j.ok -eq $true -and $j.rendered -eq $true -and @($j.industries).Count -ge 1 -and ([string]$j.industries[0]).contains('healthcare') -and ([string]$j.selected.template).StartsWith('ind-healthcare-') -and ([string]$j.industry_line).contains('医疗健康')) ('industry=' + $j.industry_line + ' template=' + $j.selected.template)
+
     Check 'list_templates: kpi-dashboard-fhd metadata 1920x1080 cobalt style data-dashboard' ($tplMeta.width -eq 1920 -and $tplMeta.height -eq 1080 -and $tplMeta.theme -eq 'cobalt' -and $tplMeta.style -eq 'data-dashboard') ('meta=' + ($tplMeta | ConvertTo-Json -Compress))
 
     $r = Call-McpTool -Url $mcpUrl -Token $McpToken -Name 'imlang_list_examples' -Arguments @{} -Id 13
@@ -540,7 +557,7 @@ save out="scene/composite.png"
     }
     $stdioFile = Join-Path $Work 'stdio_ws\stdio_card.png'
     Check 'stdio: stdout is pure newline-delimited JSON (4 replies, no notification reply)' ($parsedAll -and $stdioLines.Count -eq 4 -and $null -ne $sInit -and $null -eq $sNotif) ('lines=' + $stdioLines.Count)
-    Check 'stdio: initialize + tools/list (15) work' ($null -ne $sInit.result.serverInfo.name -and $sInit.result.serverInfo.name -eq 'imlang-mcp' -and @($sList.result.tools).Count -eq 15) ('tools=' + @($sList.result.tools).Count)
+    Check 'stdio: initialize + tools/list (16) work' ($null -ne $sInit.result.serverInfo.name -and $sInit.result.serverInfo.name -eq 'imlang-mcp' -and @($sList.result.tools).Count -eq 16) ('tools=' + @($sList.result.tools).Count)
     Check 'stdio: imlang_render_card writes PNG' ($null -ne $sCall -and $sCall.result.isError -eq $false -and (Test-Path -LiteralPath $stdioFile) -and (Get-Item -LiteralPath $stdioFile).Length -gt 5000 -and (Get-MagicKind $stdioFile) -eq 'png') ('file=' + (Test-Path -LiteralPath $stdioFile))
     Check 'stdio: unknown tool -> isError true' ($null -ne $sBad -and $sBad.result.isError -eq $true)
 
