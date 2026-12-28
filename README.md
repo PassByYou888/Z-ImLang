@@ -27,9 +27,21 @@ Z-ImLang 是 Z 图形栈中的"程序制图 / 图片生成语言"分支。它要
 - **图片合成**：`image` 命令支持 cover / contain / stretch、圆角、圆形头像、透明度、灰度、着色、焦点与 16 种混合模式
 - **多格式导出**：`export` / `exportall` / `save` 支持 PNG、PNG24、WebP（无损/有损）、JPG、BMP（32/24 位）、GIF、TGA 共 9 种格式，可设置质量与 matte 底色
 - **Alpha 透明通道**：`canvas ... bg=transparent` 与带 alpha 的颜色/图片/融合/卡片透明背景，面向游戏 UI、图标与贴纸素材
-- **人类工作台（Z.ImLang Studio 1.9.0）**：基于 Z.DrawEngine 纯自绘的深色专业开发环境：案例库（25 个示例）、10 篇内置教程、109 套卡片样式真实缩略图（8 类筛选）、语法着色代码编辑器、带标尺/网格/透明棋盘格的实时预览、4 种布局与可独立拖出的预览窗、9 格式导出矩阵、质量滑杆与 HSV/Alpha 颜色选择器；集成 **Z-FontStudio** 字体库与一键生成入库，保存工程时自动把字体打包到 `<工程名>.fonts/`，工程跨平台自足；顶栏新增 **SD 生图 / AI 编排** 弹窗，直接接入 zSD Studio 扩散生图与 LLM 脚本编排；一份脚本可在工作台、CLI、API 与 MCP 间复用
-- **内嵌 MCP 协议（GUI 与 CLI 同体）**：工作台 `Z.ImLang.Workbench.exe` 正常启动时自动开放内置 Streamable HTTP MCP 服务（默认 `127.0.0.1:19892/mcp`，状态栏绿色 `MCP · 已开启` 可点击开关），同一个 exe 也可用 `--mcp`（stdio）或 `--mcp-http` 直接作为 MCP 服务运行；独立命令行服务 `imlang-mcp.exe` 提供 14 个结构化工具（含 `imlang_sd_status`、`imlang_sd_generate`、`imlang_ai_compose`）、9 种导出格式与 Alpha 透明
+- **人类工作台（Z.ImLang Studio 1.10.0）**：基于 Z.DrawEngine 纯自绘的深色专业开发环境：案例库（25 个示例）、10 篇内置教程、109 套卡片样式真实缩略图（8 类筛选）、语法着色代码编辑器、带标尺/网格/透明棋盘格的实时预览、4 种布局与可独立拖出的预览窗、9 格式导出矩阵、质量滑杆与 HSV/Alpha 颜色选择器；集成 **Z-FontStudio** 字体库与一键生成入库，保存工程时自动把字体打包到 `<工程名>.fonts/`，工程跨平台自足；顶栏提供 **自动匹配 / SD 生图 / AI 编排** 弹窗：自动匹配可读取文件夹、单文件或内联文本，分析数据画像后从 61 个模板中给出 Top 3 候选，自动填槽并生成可搬移 `.ims` 脚本与预览图；一份脚本可在工作台、CLI、API 与 MCP 间复用
+- **内嵌 MCP 协议（GUI 与 CLI 同体）**：工作台 `Z.ImLang.Workbench.exe` 正常启动时自动开放内置 Streamable HTTP MCP 服务（默认 `127.0.0.1:19892/mcp`，状态栏绿色 `MCP · 已开启` 可点击开关），同一个 exe 也可用 `--mcp`（stdio）或 `--mcp-http` 直接作为 MCP 服务运行；独立命令行服务 `imlang-mcp.exe` 提供 15 个结构化工具（含 `imlang_auto_compose`、`imlang_sd_status`、`imlang_sd_generate`、`imlang_ai_compose`）、9 种导出格式与 Alpha 透明
 - **随装 Z-AgentHub 智能体闭环**：安装包把 Z-AgentHub 运行时（`agenthub\`）与便携 Python（`tools\python\`）一起打包，安装时自动生成指向 `imlang-mcp.exe --stdio` 的配置；用户在 Z-AgentHub 里提出宣传卡片等需求，智能体编写 Z.ImLang 代码并通过 MCP 渲染出图片，全流程离线可用（模型后端可由用户自选）
+
+---
+
+## Z.ImLang 1.10.0 新特性（自动匹配模式：数据 → 模板 → 脚本 → 预览）
+
+- **自动匹配核心（`src/Z.ImLang.AutoMatch.pas`）**：输入数据文件夹、单个文件、内联文本、图片、Markdown / TXT / CSV / TSV / JSON，自动递归扫描并分析数据画像（标题、副标题、标签、正文、列表、指标、表格、图片数量与类型），按 61 个场景模板逐项打分，返回 Top 3 候选与中文匹配理由。
+- **智能填槽与可搬移工程**：根据模板族（`data-*` / `story-*` / `wide-*` / `compact-*` / 皮肤海报 / Full HD 展示）自动拼装 `title / body / number / image / avatar` 等字段；选中的图片按封面优先、头像/图标降权排序后复制到 `<脚本名>.assets/`，脚本内使用相对路径，整个目录可直接拷走运行。
+- **CLI 自动匹配**：`imlang-cli --auto <路径> [--auto-text "<文本>"] [--intent "<意图>"] [--top N] [--name <基点名>] [--no-render]`，输出画像摘要、Top 候选清单、选中的模板、生成的 `.ims` 脚本与渲染结果。
+- **MCP 第 15 个工具 `imlang_auto_compose`**：支持 `data_path` / `text` / `intent` / `top` / `theme` / `output_file` / `script_file` / `render`，返回 `profile`、`candidates[]`、`selected`、`script_file`、`image_file` 等结构化字段，智能体可直接把收集到的一批资料丢给工具完成组图。
+- **Studio 1.10.0「自动匹配」弹窗**：顶栏新增「自动匹配」按钮；可选目录、选文件或粘贴文本，填写意图关键词，一键得到画像摘要、Top 3 候选（含得分、尺寸与中文理由）；点击「插入脚本并渲染」把生成脚本写入编辑器并立即预览。支持 `--ui-state=auto` / `autorun` / `autoinsert` 无头状态用于截图与回归。
+- **实测与回归**：`tests/test_automatch.lpr` 13 项、`scripts/test-mcp.ps1` 46 项全部通过（含 `imlang_auto_compose`）；CLI 冒烟覆盖 KPI 看板、产品主视觉、多图画廊、价格套餐、竖屏封面 5 类场景，均自动命中预期模板并生成 `.ims`、`.png` 与 `.assets`；Studio 实机截图见文末。
+- **发布产物**：`release/Z.ImLang-Workbench-Setup-1.10.0.exe`（43,972,564 字节，SHA-256 `5A322C628D67F07BB6226FDB6E6E046B2DE704C8C6461009090ECB54A3000057`）；Windows 安装版端到端 `scripts/test-installed-flow.py` 27 项全部通过（含 CLI、GUI、内置 MCP、随装 Z-AgentHub 智能体闭环）。
 
 ---
 
@@ -144,7 +156,7 @@ imlang-mcp.exe --http 127.0.0.1:19892 --http-path /mcp --token mcp-demo-token --
 - 完整接口与调用示例：[`docs/MCP_API.md`](docs/MCP_API.md)
 - 产品设计、评审与实测证据：[`docs/MCP_PRODUCT_DESIGN.md`](docs/MCP_PRODUCT_DESIGN.md)
 - Z-AgentHub 接入配置：[`integrations/z-agenthub/`](integrations/z-agenthub/)
-- 端到端测试脚本：[`scripts/test-mcp.ps1`](scripts/test-mcp.ps1)（启动真实 HTTP/stdio 与 Z-AgentHub 进程，Windows 实测 45 项全部通过）
+- 端到端测试脚本：[`scripts/test-mcp.ps1`](scripts/test-mcp.ps1)（启动真实 HTTP/stdio 与 Z-AgentHub 进程，Windows 实测 46 项全部通过）
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-AgentHub 路径>
@@ -215,7 +227,7 @@ Unix 下控制台演示已按 `{$IFDEF UNIX}cthreads,{$ENDIF}` 引入线程单�
 
 每个 `.lpi` 的单元搜索路径已写为相对路径（`..\..\..\src`、`..\..\..\dep`、`..\Common`），仓库可整体搬迁后直接编译。可执行文件输出到 `demos/lazarus/Binary/`，中间文件在 `demos/lazarus/Temp/`，两者已被 `.gitignore` 忽略。
 
-Windows 可执行文件图标与版本资源：`assets/imlang.rc` 引用 `assets/imlang.ico` 并声明 1.8.0 资源版本，`tools/build-resource.ps1` 调用 `windres.exe` 生成 `assets/imlang.res`；全部 8 个 `.lpr` 通过 `{$R '..\..\..\assets\imlang.res'}` 把图标与版本信息嵌进 PE 本体，因此 GUI 与 CLI/MCP 控制台程序在资源管理器里都有独立图标（`.lpi` 的 `Icon` 只影响 IDE/窗体，不等同于 exe 图标）。
+Windows 可执行文件图标与版本资源：`assets/imlang.rc` 引用 `assets/imlang.ico` 并声明 1.10.0 资源版本，`tools/build-resource.ps1` 调用 `windres.exe` 生成 `assets/imlang.res`；全部 8 个 `.lpr` 通过 `{$R '..\..\..\assets\imlang.res'}` 把图标与版本信息嵌进 PE 本体，因此 GUI 与 CLI/MCP 控制台程序在资源管理器里都有独立图标（`.lpi` 的 `Icon` 只影响 IDE/窗体，不等同于 exe 图标）。
 
 ---
 
@@ -455,3 +467,13 @@ GPL-3.0-or-later。第三方组件（AggPasMod / Anti-Grain Geometry 2.4、pasca
 **Studio 1.9.0：顶栏新增「SD 生图」「AI 编排」，弹窗输入自然语言即可调用 zSD / LLM 生成脚本并渲染**
 
 ![Studio 1.9.0 AI 编排弹窗](demos/screenshots/studio_v190_ai.png)
+
+### v1.10.0 升级验证（自动匹配模式：数据 → 模板 → 脚本）
+
+**Studio 1.10.0 自动匹配弹窗：粘贴任务数据与意图关键词，自动分析画像并给出 Top 3 模板候选、得分与中文理由**
+
+![Studio 1.10.0 自动匹配弹窗](demos/screenshots/studio_v110_auto.png)
+
+**Studio 1.10.0 自动匹配结果：一键插入脚本并渲染，自动命中 `kpi-dashboard-fhd`，1920×1080 KPI 看板直接出图**
+
+![Studio 1.10.0 自动匹配结果](demos/screenshots/studio_v110_auto_result.png)

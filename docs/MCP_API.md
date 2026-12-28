@@ -1,6 +1,6 @@
-# Z.ImLang MCP API 参考（v1.9.0）
+# Z.ImLang MCP API 参考（v1.10.0）
 
-> 服务名：`imlang-mcp` · MCP 协议版本：`2025-06-18` · 语言版本：`1.9.0`
+> 服务名：`imlang-mcp` · MCP 协议版本：`2025-06-18` · 语言版本：`1.10.0`
 > 基础库单元：`src/Z.ImLang.MCP.pas`（`TImMCPCore`、`TImMCPHttpServer`）  
 > 可执行文件：`Z.ImLang.Workbench.exe`（GUI 自带同款 MCP）与 `imlang-mcp.exe`（独立命令行服务，Windows x64 / Linux x86_64）
 
@@ -22,9 +22,9 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 - `--http-listen HOST:PORT` 等价于 `--http`。
 - `--token TOKEN` 启用 Bearer 鉴权：请求头 `Authorization: Bearer <TOKEN>`（也接受 `X-MCP-Token: <TOKEN>`）；未带或错误返回 HTTP 401。`GET /health` 不需要鉴权。
 - `OPTIONS` 返回 204；请求体上限 8 MiB；`--run-ms` > 0 时到时优雅停止（测试用），0 表示常驻。
-- `--version` 打印 `Z.ImLang MCP 1.9.0 language 1.9.0`；`--help` 打印用法。
+- `--version` 打印 `Z.ImLang MCP 1.10.0 language 1.10.0`；`--help` 打印用法。
 
-### 1.1 工作台 GUI 自带 MCP（v1.4.0 起，当前 v1.9.0）
+### 1.1 工作台 GUI 自带 MCP（v1.4.0 起，当前 v1.10.0）
 
 `Z.ImLang.Workbench.exe` 与 `imlang-mcp.exe` 链接同一套 `Z.ImLang.MCP` 单元，因此 GUI 程序本体就是 MCP 服务：
 
@@ -39,9 +39,9 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 
 ## 2. JSON-RPC 方法
 
-- `initialize`：返回 `protocolVersion=2025-06-18`、`capabilities.tools`、`serverInfo={name:"imlang-mcp",version:"1.8.0"}`、`instructions`
+- `initialize`：返回 `protocolVersion=2025-06-18`、`capabilities.tools`、`serverInfo={name:"imlang-mcp",version:"1.10.0"}`、`instructions`
 - `notifications/initialized`：无 `id` 通知；HTTP 返回 202 空体，stdio 不回包
-- `tools/list`：返回 14 个工具及其 JSON Schema（`additionalProperties=false`）
+- `tools/list`：返回 15 个工具及其 JSON Schema（`additionalProperties=false`）
 - `tools/call`：参数 `{name, arguments}`；结果 `content:[{type:"text",text:"<ResultEnvelope JSON>"}]`，失败时 `isError=true`
 
 
@@ -64,7 +64,7 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 
 失败时 `ok=false`，`diagnostics` 带 `{line,col,fatal,message}`，或顶层返回 `{ok:false,error:"..."}`。
 
-## 4. 工具清单（11）
+## 4. 工具清单（15）
 
 ### 4.1 发现类
 
@@ -134,6 +134,25 @@ imlang-mcp --http 127.0.0.1:19892 [--http-path /mcp] [--token TOKEN]
 - `format` / `quality` / `matte`：导出格式与选项
 
 
+### 4.3 自动匹配类（v1.10.0）
+
+**`imlang_auto_compose`** — 自动分析输入数据并匹配模板、生成脚本与图片。
+
+- `data_path`：string；数据文件夹或单个文件路径（目录递归最多 3 层、最多 400 文件；支持图片与 `.txt/.md/.csv/.tsv/.json` 等文本）
+- `text`：string；内联文本 / 数据（与 `data_path` 至少填一个；两者都有时路径优先生效）
+- `intent`：string；可选意图关键词（如 `季度看板` / `产品海报` / `竖屏封面` / `报价单`），用于提高模板排序精度
+- `top`：integer；返回候选数量，默认 3，限制 1–10
+- `theme`：string；可选，覆盖选中模板的推荐色板
+- `output_file`：string；输出图片路径，默认 `auto_match.png`；同时决定输出目录与脚本基点名
+- `script_file`：string；可选脚本路径，默认与 `output_file` 同目录同基点名 `.ims`
+- `render`：boolean；默认 true，生成 `.ims` 后立即渲染图片
+- 返回：`{ok, source_kind, source_path, summary, profile{title,subtitle,tag,body,number,image_count,text_chars,metric_count,table_rows,bullets}, candidates[{rank,template,style,theme,width,height,score,reason,selected}], selected, script_file, script, image_file, rendered, outputs, error}`；选中的图片会复制到 `<脚本名>.assets/`，脚本内使用相对路径，整个目录可搬移。
+
+```json
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{
+  "name":"imlang_auto_compose",
+  "arguments":{"text":"标题: 2026 Q4 经营指标\n- 营收: 1280万\n- 活跃用户: 42万\n- 留存率: 68%","intent":"季度数据看板 KPI 1080","output_file":"auto_kpi.png"}}}
+```
 ## 5. 调用示例
 
 **stdio**（一行一个 JSON-RPC）：
@@ -168,7 +187,7 @@ curl -s http://127.0.0.1:19892/mcp \
 }
 ```
 
-启动 Hub 后，客户端在 Hub `/mcp` 看到 `mcp__imlang__imlang_capabilities` 等 10 个代理工具；完整示例配置见 `integrations/z-agenthub/z_agenthub.imlang.json`。
+启动 Hub 后，客户端在 Hub `/mcp` 看到 `mcp__imlang__imlang_capabilities` 等代理工具（数量取决于 Hub 的源配置，随安装包配置可暴露全部 15 个）；完整示例配置见 `integrations/z-agenthub/z_agenthub.imlang.json`。
 
 ## 6. 安全与路径规则
 
@@ -184,13 +203,13 @@ lazbuild demos\lazarus\_344_ImLangMCP\_344_ImLangMCP.lpi
 powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-AgentHub 路径>
 ```
 
-测试脚本启动真实 `imlang-mcp`（HTTP/stdio）与 Z-AgentHub 进程，覆盖协议、鉴权、11 工具（含 `imlang_list_templates`）、25 示例、9 格式、Alpha、模板渲染、错误路径与 Hub 代理调用；Windows 实测 45 项全部通过。
+测试脚本启动真实 `imlang-mcp`（HTTP/stdio）与 Z-AgentHub 进程，覆盖协议、鉴权、15 工具（含 `imlang_list_templates` 与 `imlang_auto_compose`）、25 示例、9 格式、Alpha、模板渲染、错误路径与 Hub 代理调用；Windows 实测 46 项全部通过。
 
 ## 8. 平台与版本
 
 - Windows x64（Lazarus 4.8 / FPC 3.2.2）：编译、stdio、HTTP、Z-AgentHub 联调通过。
 - Linux x86_64（FPC 3.2.2，内核 6.x）：编译、stdio、HTTP 渲染通过；未测试 macOS / ARM64（L3）。
-- 版本：MCP 服务与语言均为 `1.9.0`；C API 常量 `C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.8.0'`、`C_IMLANG_MCP_TOOL_COUNT=11`。
+- 版本：MCP 服务与语言均为 `1.10.0`；C API 常量 `C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.10.0'`、`C_IMLANG_MCP_TOOL_COUNT=15`。
 ## 9. v1.7.0 增量
 - 字体工具链切换为 **Z-FontStudio**：`imlang_capabilities.font_system`、`font_dir`、`font_file` 参数描述统一改为 Z-FontStudio `.zFont` 口径；服务与语言版本升至 `1.7.0`。
 - 字体生成由独立项目 `zfontstudio-cli.exe` 完成（如 `fonts --json --limit=N`、`build <族名> --preset=sample-ascii-28 --out=<目录> --overwrite --json`）；MCP 渲染端继续只读取 `.zFont` 并光栅化，支持在脚本中使用 `font dir=` + `font name=` 或 `font file="demo.fonts/xxx.zFont"`。
@@ -247,3 +266,8 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-Ag
 - `imlang_sd_generate`：参数 `prompt`、`negative_prompt`、`model`、`width`、`height`、`steps`、`cfg_scale`、`seed`、`timeout_seconds`、`output_file`，可选 `endpoint`、`token`；调用 zSD 异步任务并等待结果，返回 `{ok, path, file, job_id, width, height, elapsed_ms, error, bytes}`。
 - `imlang_ai_compose`：参数 `prompt`、`template`、`theme`、`width`、`height`、`output_file`、`script_file`、`render`（默认 true）、`endpoint`、`model`、`max_tokens`；让本地 OpenAI 兼容 LLM 生成 ImLang 脚本（可包含 `sd_image`），写 `.ims` 并按需渲染，返回 `{ok, script_file, script, llm{endpoint,model,elapsed_ms}, rendered, render:{...}}`。
 - `imlang_capabilities` 的 `scene_primitives` 增加 `sd_image` / `llm` / `llm_script`，并返回 `sd_api`、`llm_api`、`ai_chain`。
+
+## v1.10.0 新增 MCP 工具（共 15 个）
+
+- `imlang_auto_compose`：数据（文件夹/单文件/内联文本/图片/Markdown/CSV/JSON）→ 数据画像 → 61 模板打分 Top N → 自动填槽 → 复制资源到 `<name>.assets/` → 写 `.ims` → 可选渲染。参数与返回字段见 §4.3。
+- 服务版本与语言版本升至 `1.10.0`，`C_IMLANG_MCP_TOOL_COUNT = 15`；`scripts/test-mcp.ps1` 增至 46 项并全部通过。

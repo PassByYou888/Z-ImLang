@@ -2,7 +2,7 @@
 
 > 适用项目：`Z-ImLang`（Gitee：`passbyyou888/Z-ImLang`）
 > 规范版本：Z 系 Gitee 开源项目《平台与编译器兼容性统一规范》v1.0（2026-12-21）
-> 整理基线：`main` 分支 `v1.8.0` 版本
+> 整理基线：`main` 分支 `v1.10.0` 版本
 
 ## 1. 规范摘要
 
@@ -11,7 +11,7 @@
 - 已验证平台与编译器：见第 3 节（只列仓库有记录者）。
 - 源码设计或可移植目标：见第 4 节。
 - 明确不支持或未实测：见第 4 节。
-- 统一结论：Windows x64 上 Lazarus 4.8 / FPC 3.2.2 v1.8.0 八个演示（`_337`–`_344`）编译通过并逐一运行验证（MCP 端到端 45 项断言、模板单元测试 15 项、安装版端到端 27 项全部通过）；字体生成与入库由独立 Z-FontStudio 项目提供（安装包随带 `tools\zfontstudio-cli.exe` 1.0.0），不再随本仓库编译。Linux x86_64（Ubuntu 22.04）上 FPC 3.2.2 于 v1.6.1 验证 CLI / Batch / API / MCP 四个控制台程序与 Z.ImLang 基础库（L1），MCP 完成 stdio 与 HTTP 实际渲染；v1.7.0 新增的 `Z.ImLang.ProjectFonts` 仅依赖 SysUtils/Classes，本轮未在 Linux 重编复测；3 个 LCL 图形界面演示与人类工作台未在 Linux 编译（未装 LCL）；macOS、FreeBSD、ARM64 与 Delphi 未验证。
+- 统一结论：Windows x64 上 Lazarus 4.8 / FPC 3.2.2 v1.10.0 八个演示（`_337`–`_344`）编译通过并逐一运行验证（MCP 端到端 46 项断言、CLI 自动匹配 5 类场景冒烟、自动匹配单元测试 13 项、模板单元测试 15 项、安装版端到端 27 项全部通过）；`Z.ImLang.AutoMatch` 仅依赖 SysUtils/Classes/Math 等 FPC RTL 单元，并随 CLI / MCP / Studio 编译验证；字体生成与入库由独立 Z-FontStudio 项目提供，不再随本仓库编译。Linux x86_64（Ubuntu 22.04）上 FPC 3.2.2 于 v1.6.1 验证 CLI / Batch / API / MCP 四个控制台程序与 Z.ImLang 基础库（L1），MCP 完成 stdio 与 HTTP 实际渲染；v1.7.0 新增的 `Z.ImLang.ProjectFonts` 与 v1.10.0 新增的 `Z.ImLang.AutoMatch` 只依赖 FPC RTL，本轮未在 Linux 重编复测；3 个 LCL 图形界面演示与人类工作台未在 Linux 编译（未装 LCL）；macOS、FreeBSD、ARM64 与 Delphi 未验证。
 
 ## 2. 兼容性分级图例
 

@@ -1,10 +1,10 @@
-# Z.ImLang API 参考（v1.9.0）
+# Z.ImLang API 参考（v1.10.0）
 
-九个基础库单元位于 `src/`（含原生 MCP 服务单元与工程字体打包单元），门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
+十个基础库单元位于 `src/`（含原生 MCP 服务单元、工程字体打包单元与自动匹配单元），门面单元为 `src/Z.ImLang.pas`。在工程 `OtherUnitFiles` 中加入 `src`（以及 Z 渲染闭包 `src`、`dep`）即可 `uses Z.ImLang;`。
 
 ## 1. 门面函数（Z.ImLang.pas）
 
-- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.9.0`。
+- `function ZImLangVersion: string;` 返回版本字符串，例如 `1.10.0`。
 - `function ImRunText(const Src: string; const OutputDir: string = ''): TImRunResult;` 执行一段脚本文本；`OutputDir` 为空时使用当前目录。返回 `TImRunResult`，含 `Ok`、`Outputs`、`Diags`、`StmtCount`。
 - `function ImRunScriptFile(const FileName: string; const OutputDir: string = ''): TImRunResult;` 读取并执行脚本文件。
 - `function ImLanguageReference: string;` 返回多行语言参考文本（由结构化的单元信息生成）。
@@ -70,9 +70,9 @@ end;
 
 原生 MCP 服务单元，不依赖第三方网络库：
 
-- `TImMCPCore`：构造 `Create(const AServerName, AWorkspace: string)`；`HandleJson(const AReqText: string; out ARespText: string): Boolean` 处理一行 JSON-RPC 2.0（无回复的通知返回 False 且 `ARespText` 为空）；属性 `Workspace`。内部实现 MCP `initialize`、`notifications/*`、`tools/list`、`tools/call`，内置 10 个工具、7 个可运行示例与语言参考。
+- `TImMCPCore`：构造 `Create(const AServerName, AWorkspace: string)`；`HandleJson(const AReqText: string; out ARespText: string): Boolean` 处理一行 JSON-RPC 2.0（无回复的通知返回 False 且 `ARespText` 为空）；属性 `Workspace`。内部实现 MCP `initialize`、`notifications/*`、`tools/list`、`tools/call`，内置 15 个工具、7 个可运行示例与语言参考。
 - `TImMCPHttpServer`：构造 `Create(ACore: TImMCPCore; const ABindAddr: string; const APath: string = '/mcp'; const AToken: string = '')`（`ABindAddr` 形如 `127.0.0.1:19892`）；`Start: Boolean` / `Stop`；属性 `BindHost`、`Port`、`Path`、`LastError`、`RequestCount`。提供 `POST <Path>`（JSON-RPC）、`GET /health`（健康状态，无需鉴权）、`OPTIONS` 204 与 Bearer / `X-MCP-Token` 鉴权。
-- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.9.0'`、`C_IMLANG_MCP_TOOL_COUNT=11`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
+- 常量：`C_IMLANG_MCP_PROTOCOL_DEFAULT='2025-06-18'`、`C_IMLANG_MCP_VERSION='1.10.0'`、`C_IMLANG_MCP_TOOL_COUNT=15`、`C_IMLANG_MCP_HTTP_PATH='/mcp'`。
 - 工具调用的返回信封与各工具参数见 [`MCP_API.md`](MCP_API.md)。
 
 ## 3. 典型集成方式
@@ -81,7 +81,7 @@ end;
 2. **文本驱动**：在软件里拼接语句字符串交给 `ImRunText`，适合模板填空、批量换文案。
 3. **模板驱动**：直接用 `ImPaletteOf` + `ImDrawCardWithPalette` 绘制单张卡片，或调用 `TImSurface` 原语完全自绘。
 4. **嵌入图形界面**：参考 `_338_ImLangStudio`、`_339_ImLangPack`、`_340_ImLangFusion` 与 `_343_ImLangWorkbench` 的窗体实现，把脚本编辑、学习文档、实时预览与多格式导出绑定到门面调用。
-5. **接入 AI 客户端（MCP）**：运行 `imlang-mcp --stdio` 或 `imlang-mcp --http 127.0.0.1:19892 --token ...`，由 MCP 客户端调用 `imlang_render_card` / `imlang_render` / `imlang_render_pack` / `imlang_fuse_images` 等 10 个工具；协议与参数见 [`MCP_API.md`](MCP_API.md)。
+5. **接入 AI 客户端（MCP）**：运行 `imlang-mcp --stdio` 或 `imlang-mcp --http 127.0.0.1:19892 --token ...`，由 MCP 客户端调用 `imlang_render_card` / `imlang_render` / `imlang_render_pack` / `imlang_fuse_images` 等 15 个工具；协议与参数见 [`MCP_API.md`](MCP_API.md)。
 ## v1.5.0 接口增量
 - `TImImageFx`（`Z.ImLang.Surface.pas`）：`Brightness / Contrast / Saturation` 改为倍率语义（默认 1.0），新增 `Hue / Blur / Sharpen / Pixelate / Vignette / Grain / Invert / Sepia / Duotone / DuoDark / DuoLight / FlipX / FlipY`；`ImImageFxInit` 返回中性滤镜，`ImImageFxIdentity` 判断是否无效果。
 - `TImImageFx` 通过 `TImSurface.DrawImageEx` 应用；16 种混合模式由 `TImBlendMode` / `ImBlendOf` 映射到 AGG 图像混合。
@@ -128,3 +128,18 @@ end;
 - `Z.ImLang.Engine`：`ImLangVersion = '1.9.0'`；新增语句 `sd_image` / `ai_image`、`llm` / `ai_text`、`llm_script` / `ai_script`。
 - `Z.ImLang.MCP`：`C_IMLANG_MCP_VERSION = '1.9.0'`、`C_IMLANG_MCP_TOOL_COUNT = 14`；新增 `imlang_sd_status`、`imlang_sd_generate`、`imlang_ai_compose`；`imlang_capabilities` 增加 `sd_api`、`llm_api`、`ai_chain`。
 - 环境变量：`Z_SD_API_URL`（默认 `http://127.0.0.1:8795`）、`Z_SD_API_TOKEN`、`Z_IMLANG_LLM_URL`、`Z_IMLANG_LLM_MODEL`、`Z_IMLANG_LLM_KEY` / `OPENAI_API_KEY`。
+
+## v1.10.0 接口增量（自动匹配模式）
+
+- 新增单元 `Z.ImLang.AutoMatch`：
+  - `TImAutoProfile`：数据画像（`Title`、`Subtitle`、`Tag`、`Body`、`Number`、`Quote`、`Author`、`Date`、`Footer`、`Items`、`Paragraphs`、`Metrics`、`TableRows`、`Images`、`AvatarIndex`、`TextChars`、`MetricCount`、`TableRowCount` 等）。
+  - `TImAutoCandidate`：候选模板（`Template`、`Style`、`Theme`、`W`、`H`、`Score`、`Reason`）。
+  - `TImAutoResult`：`Ok`、`Profile`、`Candidates`、`SelectedIndex`、`Selected`、`ScriptPath`、`ImagePath`、`Script`、`Error`、`Intent`、`RenderOk`、`Outputs`。
+  - `ImAutoAnalyze(const DataSource, InlineText, Intent: string; TopN: Integer; out Res: TImAutoResult): Boolean`：只分析画像并给模板打分，不写文件。
+  - `ImAutoRun(const DataSource, InlineText, Intent, ThemeOverride, OutDir, OutName: string; TopN: Integer; Render: Boolean; out Res: TImAutoResult): Boolean`：完整流水线：分析 → 选模板 → 填槽 → 复制图片到 `<OutName>.assets/` → 写 `<OutName>.ims` → 可选渲染 `<OutName>.png`。
+  - `ImAutoProfileLine(const P: TImAutoProfile): string`：返回中文画像摘要（文本字符数 / 图片数 / 指标数 / 表格行数）。
+- 数据源：目录（递归 3 层、最多 400 文件，忽略 `.git/node_modules/__pycache__/release/demos/assets` 与隐藏文件）、单文件或内联文本；支持图片 `.png/.jpg/.jpeg/.webp/.bmp/.gif/.tga/.tif` 与文本 `.txt/.md/.csv/.tsv/.json/.log/.ini/.yaml/.yml/.xml/.html/.rst`。
+- `Z.ImLang.Engine`：`ImLangVersion = '1.10.0'`。
+- `Z.ImLang.MCP`：`C_IMLANG_MCP_VERSION = '1.10.0'`、`C_IMLANG_MCP_TOOL_COUNT = 15`；新增 `imlang_auto_compose`（参数 `data_path` / `text` / `intent` / `top` / `theme` / `output_file` / `script_file` / `render`）。
+- CLI：`imlang-cli --auto <路径> [--auto-text <文本>] [--intent <意图>] [--top N] [--name <基点名>] [--no-render]`。
+- Studio：顶栏「自动匹配」弹窗；无头状态 `--ui-state=auto` / `autorun` / `autoinsert`。

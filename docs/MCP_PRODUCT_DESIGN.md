@@ -58,7 +58,7 @@
 
 **边界与异常**：未知方法返回 `-32601`；非法 JSON 返回 `-32700`；未知工具返回 `isError=true` 与错误文本；缺脚本参数返回 `isError=true`；非法 `format` 明确拒绝；HTTP 缺/错 token 返回 401；请求体上限 8 MiB；只读/写图路径按 `--workspace` 解析相对路径。
 
-**验收标准**：`scripts/test-mcp.ps1` 全部断言 PASS（当前 45 项 0 失败）；`scripts/test-installed-flow.py` 27 项 0 失败；Linux 使用 FPC 3.2.2 编译成功且 stdio/HTTP 各完成一次渲染；Z-AgentHub 暴露 11 个代理工具并代理生成卡片、模板与卡包。
+**验收标准**：`scripts/test-mcp.ps1` 全部断言 PASS（当前 46 项 0 失败）；`scripts/test-installed-flow.py` 27 项 0 失败；Linux 使用 FPC 3.2.2 编译成功且 stdio/HTTP 各完成一次渲染；Z-AgentHub 暴露 11 个代理工具并代理生成卡片、模板与卡包。
 
 ## 5. 信息架构与任务路径
 

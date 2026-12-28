@@ -92,7 +92,7 @@ _337_ImLangCLI.exe --list-templates
 - 工具（11）：`imlang_capabilities`、`imlang_render`、`imlang_render_card`（支持 `template` / `image2`）、`imlang_render_pack`、`imlang_fuse_images`、`imlang_list_styles`、`imlang_list_templates`、`imlang_list_palettes`、`imlang_list_examples`、`imlang_get_example`、`imlang_language_reference`。
 - 内嵌 25 个可运行示例（含 4 个 v1.8 模板示例）；支持 `font_dir`/`font_file`、`arrow`/`callout`/`hud` 复合场景原语与 `template` 场景模板。
 - 点击路径 / 调用路径：启动 `imlang-mcp.exe --http 127.0.0.1:19892 --token mcp-demo-token` → 浏览器或 curl 访问 `http://127.0.0.1:19892/health` 确认 `tools=11` → MCP 客户端接入 `http://127.0.0.1:19892/mcp`，或按 `integrations/z-agenthub/` 注册到 Z-AgentHub。
-- 测试：`powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1`（真实 HTTP/stdio/Z-AgentHub 进程，45 项断言）。
+- 测试：`powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1`（真实 HTTP/stdio/Z-AgentHub 进程，46 项断言）。
 - 文档：[`docs/MCP_API.md`](../docs/MCP_API.md)、[`docs/MCP_PRODUCT_DESIGN.md`](../docs/MCP_PRODUCT_DESIGN.md)。
 
 ### 外部字体工具：Z-FontStudio

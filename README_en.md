@@ -28,9 +28,21 @@ Z-ImLang is the procedural image language branch of the Z graphics stack. It tar
 - **Image compositing**: cover / contain / stretch fit, rounded corners, circular avatars, shadow, opacity, grayscale, tint, focus point and sixteen blend modes
 - **Multi-format export**: `export` / `exportall` / `save` write PNG, PNG24, WebP (lossless/lossy), JPG, BMP (32/24-bit), GIF and TGA (9 formats) with quality and matte colour controls
 - **Alpha channel**: `canvas ... bg=transparent`, RGBA colours, alpha-preserving fusion and transparent card backgrounds for game UI, icons and stickers
-- **Human workbench (Z.ImLang Studio 1.9.0)**: a dark professional IDE drawn entirely with Z.DrawEngine: example library (25 examples), 10 embedded tutorials, 109 real card-style thumbnails with 8 category filters, syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard, 4 layouts and a detachable preview window, a 9-format export matrix, quality slider and an HSV/alpha color picker; integrated **Z-FontStudio** font library and one-click generation, with automatic `<project>.fonts/` packaging on save so projects render cross-platform; new **SD Image / AI Compose** dialogs connect zSD Studio diffusion generation and LLM script composition; one script works across Studio, CLI, API and MCP
-- **Embedded MCP in the GUI binary**: the normal Studio launch automatically exposes the built-in Streamable HTTP MCP server at `127.0.0.1:19892/mcp` (green status-bar pill toggles it); the same exe also runs headless as `--mcp` (stdio) or `--mcp-http`; the standalone `imlang-mcp.exe` exposes the same 14 tools (including `imlang_sd_status`, `imlang_sd_generate` and `imlang_ai_compose`), 9 export formats and Alpha transparency
+- **Human workbench (Z.ImLang Studio 1.10.0)**: a dark professional IDE drawn entirely with Z.DrawEngine: example library (25 examples), 10 embedded tutorials, 109 real card-style thumbnails with 8 category filters, syntax-highlighted editor, live preview with rulers/grid/alpha checkerboard, 4 layouts and a detachable preview window, a 9-format export matrix, quality slider and an HSV/alpha color picker; integrated **Z-FontStudio** font library and one-click generation, with automatic `<project>.fonts/` packaging on save so projects render cross-platform; top-bar **Auto Match / SD Image / AI Compose** dialogs: Auto Match reads folders, files or pasted text, profiles the data, ranks the 61 templates, fills slots and emits a portable `.ims` script plus preview; one script works across Studio, CLI, API and MCP
+- **Embedded MCP in the GUI binary**: the normal Studio launch automatically exposes the built-in Streamable HTTP MCP server at `127.0.0.1:19892/mcp` (green status-bar pill toggles it); the same exe also runs headless as `--mcp` (stdio) or `--mcp-http`; the standalone `imlang-mcp.exe` exposes the same 15 tools (including `imlang_auto_compose`, `imlang_sd_status`, `imlang_sd_generate` and `imlang_ai_compose`), 9 export formats and Alpha transparency
 - **Bundled Z-AgentHub agent loop**: the installer ships the Z-AgentHub runtime (`agenthub\`) and portable Python (`tools\python\`) and generates `agenthub\z_agenthub.json` pointing at `imlang-mcp.exe --stdio`; a user describes a card in Z-AgentHub, the agent writes Z.ImLang code, and MCP renders the image (offline-capable with any model backend the user configures)
+
+---
+
+## What's new in Z.ImLang 1.10.0 (Auto Match mode: data → template → script → preview)
+
+- **Auto Match core (`src/Z.ImLang.AutoMatch.pas`)**: accepts a data folder, a single file, inline text, images, Markdown / TXT / CSV / TSV / JSON; recursively scans and profiles the input (title, subtitle, tags, body, list items, metrics, table rows, image count and roles) and scores all 61 scene templates, returning Top 3 candidates with human-readable Chinese reasons.
+- **Slot filling and portable projects**: template families (`data-*` / `story-*` / `wide-*` / `compact-*` / skin posters / Full HD showcase) get tailored `title / body / number / image / avatar` fields; selected images are ranked (covers first, avatars/icons demoted), copied into `<script>.assets/` and referenced by relative paths so the whole folder can be moved and re-rendered anywhere.
+- **CLI Auto Match**: `imlang-cli --auto <path> [--auto-text "<text>"] [--intent "<intent>"] [--top N] [--name <base>] [--no-render]` prints the profile summary, Top candidates, selected template, generated `.ims` script and rendered image.
+- **MCP tool #15 `imlang_auto_compose`**: accepts `data_path` / `text` / `intent` / `top` / `theme` / `output_file` / `script_file` / `render` and returns structured `profile`, `candidates[]`, `selected`, `script_file`, `image_file` and `outputs`; agents can feed a pile of collected materials and get a composed image in one call.
+- **Studio 1.10.0 Auto Match dialog**: new top-bar **自动匹配** button; pick a directory, pick a file or paste text, add intent keywords, and get the profile summary plus Top 3 candidates with scores, sizes and Chinese reasons; **插入脚本并渲染** writes the generated script into the editor and renders it. Headless states `--ui-state=auto`, `autorun` and `autoinsert` are available for screenshots and regression.
+- **Verification**: `tests/test_automatch.lpr` passes 13 checks; `scripts/test-mcp.ps1` passes 46 checks including `imlang_auto_compose`; CLI smoke covers KPI dashboard, product hero, gallery, pricing and portrait cover scenarios, each hitting the expected template and writing `.ims`, `.png` and `.assets`; Studio screenshots are at the end of this file.
+- **Release artifact**: `release/Z.ImLang-Workbench-Setup-1.10.0.exe` (43,972,564 bytes, SHA-256 `5A322C628D67F07BB6226FDB6E6E046B2DE704C8C6461009090ECB54A3000057`); the installed end-to-end test `scripts/test-installed-flow.py` passes 27 checks (CLI, GUI, built-in MCP and the bundled Z-AgentHub agent loop).
 
 ---
 
@@ -132,7 +144,7 @@ imlang-mcp.exe --http 127.0.0.1:19892 --http-path /mcp --token mcp-demo-token --
 - MCP API reference: [`docs/MCP_API.md`](docs/MCP_API.md)
 - Product design, review and test evidence: [`docs/MCP_PRODUCT_DESIGN.md`](docs/MCP_PRODUCT_DESIGN.md)
 - Z-AgentHub sample config: [`integrations/z-agenthub/`](integrations/z-agenthub/)
-- End-to-end test script: [`scripts/test-mcp.ps1`](scripts/test-mcp.ps1) (real HTTP/stdio + Z-AgentHub processes; 45 checks pass on Windows)
+- End-to-end test script: [`scripts/test-mcp.ps1`](scripts/test-mcp.ps1) (real HTTP/stdio + Z-AgentHub processes; 46 checks pass on Windows)
 - Installed-package test: [`scripts/test-installed-flow.py`](scripts/test-installed-flow.py) (uses the bundled Python; 27 checks cover workbench `--mcp` stdio, built-in HTTP, bundled Z-FontStudio 1.0.0 version/font-list/build/render, installed Z-AgentHub + stdio MCP render, and the prompt → agent writes Z.ImLang code → image flow)
 
 ### Embedding the workbench GUI itself as an MCP server
@@ -452,3 +464,13 @@ GPL-3.0-or-later. Third-party components (AggPasMod / Anti-Grain Geometry 2.4, p
 **Studio 1.9.0: new SD / AI Compose top-bar actions; describe an image in natural language and let the LLM compose and render an ImLang script**
 
 ![Studio 1.9.0 AI Compose dialog](demos/screenshots/studio_v190_ai.png)
+
+### v1.10.0 verification (Auto Match mode: data → template → script)
+
+**Studio 1.10.0 Auto Match dialog: paste task data and intent keywords, get a profile summary plus Top 3 template candidates with scores and Chinese reasons**
+
+![Studio 1.10.0 Auto Match dialog](demos/screenshots/studio_v110_auto.png)
+
+**Studio 1.10.0 Auto Match result: one click inserts the script and renders `kpi-dashboard-fhd` as a 1920x1080 KPI dashboard**
+
+![Studio 1.10.0 Auto Match result](demos/screenshots/studio_v110_auto_result.png)

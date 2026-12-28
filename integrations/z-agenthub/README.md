@@ -41,7 +41,7 @@
 powershell -ExecutionPolicy Bypass -File scripts\test-mcp.ps1 -AgentHubDir <Z-AgentHub 路径>
 ```
 
-最近一次实测结果：HTTP + stdio + Z-AgentHub 共 45 项断言全部通过（FAIL=0）。详见 [`docs/MCP_API.md`](../../docs/MCP_API.md) 与 [`docs/MCP_PRODUCT_DESIGN.md`](../../docs/MCP_PRODUCT_DESIGN.md)。
+最近一次实测结果：HTTP + stdio + Z-AgentHub 共 46 项断言全部通过（FAIL=0）。详见 [`docs/MCP_API.md`](../../docs/MCP_API.md) 与 [`docs/MCP_PRODUCT_DESIGN.md`](../../docs/MCP_PRODUCT_DESIGN.md)。
 
 > 注意：示例中的 `mcp-demo-token` 只是占位符，请替换为你自己的随机 token，并不要把真实 token 提交到仓库。
 

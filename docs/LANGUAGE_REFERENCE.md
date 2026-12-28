@@ -1,4 +1,4 @@
-# Z.ImLang 语言参考（v1.9.0）
+# Z.ImLang 语言参考（v1.10.0）
 
 Z.ImLang 是一种面向程序制图的文本语言：一行一条语句，直接用简单字符串描述画布、图形、图片、卡片、卡包与多图融合。本页是语言手册；也可以运行 `_337_ImLangCLI.exe --ref` 或 `--cheatsheet` 查看内置版本。v1.2.0 起同一套语法可通过原生 MCP 服务调用（`imlang_render` 接受完整脚本，`imlang_render_card` / `imlang_render_pack` / `imlang_fuse_images` 接受结构化字段；详见 [`MCP_API.md`](MCP_API.md)）。
 
@@ -229,3 +229,21 @@ llm_script "做一张科技产品海报：主标题 Z.ImLang 1.9，副标题 集
 
 - `llm`/`ai_text`：调用 OpenAI 兼容 `/chat/completions`，结果默认写入 `$ai`，可用 `out=` 写文件、`emit=true` 加入输出；参数 `prompt`/`text`、`endpoint`、`model`、`key`、`system`、`maxtokens`。
 - `llm_script`/`ai_script`：让 LLM 输出 ImLang 脚本，默认写 `ai_script.ims` 并立即执行（`run=false` 只输出脚本文件）；参数 `prompt`/`request`、`endpoint`、`model`、`key`、`template`、`theme`、`w`、`h`、`maxtokens`、`out`。系统提示内置语法、109 样式、64 色板、61 模板与 `sd_image` 说明。
+
+## 15. v1.10.0 增量：自动匹配模式（数据 → 模板 → 脚本）
+
+自动匹配不是新的脚本关键字，而是「数据 → 模板 → 脚本」的前置生成链路：`Z.ImLang.AutoMatch` 分析用户给的数据并选模板、填槽，输出可直接运行的 `.ims` 脚本。
+
+- 数据源：目录、单文件或内联文本；支持图片与 Markdown/TXT/CSV/TSV/JSON/日志/配置等文本。
+- 模板打分：全部 61 个模板按数据特征（指标、表格、列表、图片数量、头像）、意图关键词（看板/周报/产品/海报/画廊/报价/竖屏/1080 等）与画幅打分，返回 Top N 候选与中文理由。
+- 生成脚本示例：
+
+```
+# Z.ImLang AutoMatch script
+# template=kpi-dashboard-fhd style=data-dashboard score=125
+# 文本 122 字符 · 图片 0 张 · 指标 5 项 · 表格 0 行
+card template=kpi-dashboard-fhd theme="cobalt" title="2026 Q4 经营指标" body="营收|1280万|—\n活跃用户|42万|—\n留存率|68%|—" number="1280万" w=1920 h=1080 out="auto_kpi.png"
+```
+
+- 有图片时，选中的图片复制到 `<脚本名>.assets/`（封面/主图优先，头像/图标降权），脚本使用相对路径：`card template=gallery-1080 image="auto_match.assets/img1_cover.png" ...`，整个目录可直接搬移或发给别人运行。
+- 入口：CLI `--auto` / `--auto-text` / `--intent` / `--top` / `--name` / `--no-render`；MCP `imlang_auto_compose`；Studio 顶栏「自动匹配」弹窗。
